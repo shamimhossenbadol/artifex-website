@@ -11,11 +11,14 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { cn } from "@/lib/utils";
 import {
   ADVANCE_METHODS,
+  DOCUMENT_KINDS,
   INVOICE_TERMS,
   INVOICE_UNITS,
   advanceMethodLabel,
+  documentKindLabel,
   SIGNATURE_LIFT_MAX_MM,
   SIGNATURE_LIFT_STEP_MM,
   TERMS_GAP_MAX_MM,
@@ -30,6 +33,7 @@ import {
   nextSignaturePlacement,
   signatureLayout,
   type AdvanceMethod,
+  type DocumentKind,
   type InvoiceDraft,
   type InvoiceItem,
   type InvoiceReAdvance,
@@ -66,6 +70,7 @@ const emptyReAdvance = (date: string): InvoiceReAdvance => ({
 
 function newDraft(at: Date): InvoiceDraft {
   return {
+    kind: "invoice",
     date: invoiceDateInput(at),
     invoiceNumber: "",
     customerName: "",
@@ -129,6 +134,44 @@ function measurePreview(liftMm: number) {
     bottomRoom: BOTTOM_SIGNATURE_EXTRA + signatureHeight + liftMm * PX_PER_MM,
     emptySpace,
   };
+}
+
+/**
+ * Invoice | Quotation (ADR-092): a segmented control of two toggle buttons; the pressed one is
+ * filled with ink, like the catalogue's sort chips.
+ */
+function KindSwitch({
+  value,
+  onChange,
+}: {
+  value: DocumentKind;
+  onChange: (kind: DocumentKind) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Document type"
+      className="border-line bg-surface grid grid-cols-2 gap-1 rounded-md border p-1"
+    >
+      {DOCUMENT_KINDS.map((kind) => {
+        const active = kind.value === value;
+        return (
+          <button
+            key={kind.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(kind.value)}
+            className={cn(
+              "text-small focus-visible:focus-ring min-h-11 rounded-sm px-4 font-medium transition-colors duration-200 ease-out",
+              active ? "bg-ink text-bg" : "text-ink-soft hover:text-ink",
+            )}
+          >
+            {kind.label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 /**
@@ -262,6 +305,7 @@ export function InvoiceMaker({
   }, []);
 
   const totals = invoiceTotals(draft);
+  const title = documentKindLabel(draft.kind);
   const itemCount = filledInvoiceItems(draft.items).length;
   const problems = invoicePrintProblems(draft, overflows);
   const set = <K extends keyof InvoiceDraft>(key: K, value: InvoiceDraft[K]) =>
@@ -308,6 +352,9 @@ export function InvoiceMaker({
           print();
         }}
       >
+        {/* Invoice when actually sold, quotation for a price idea (ADR-092). */}
+        <KindSwitch value={draft.kind} onChange={(kind) => set("kind", kind)} />
+
         <section className="admin-card flex flex-col gap-5 p-5">
           <h2 className="text-h3">Customer</h2>
           <Field label="Name">
@@ -345,7 +392,7 @@ export function InvoiceMaker({
               <Input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
             </Field>
             {/* Digits only, shown and printed as 6 digits: 88 → 000088 (ADR-082). */}
-            <Field label="Invoice no. (optional)">
+            <Field label={`${title} no. (optional)`}>
               <Input
                 inputMode="numeric"
                 value={draft.invoiceNumber}
@@ -706,15 +753,17 @@ export function InvoiceMaker({
         <div className="flex flex-wrap gap-3">
           <Button type="submit">
             <Printer aria-hidden strokeWidth={1.5} className="size-4" />
-            Print invoice
+            Print {title.toLowerCase()}
           </Button>
           <Button
             type="button"
             variant="secondary"
             onClick={() => {
-              // A new invoice keeps the signature, terms and salesman choices (ADR-081, ADR-084).
+              // A new invoice keeps the type, signature, terms and salesman choices (ADR-081,
+              // ADR-084, ADR-092).
               setDraft((d) => ({
                 ...newDraft(new Date()),
+                kind: d.kind,
                 signatureSide: d.signatureSide,
                 signaturePosition: d.signaturePosition,
                 signatureLift: d.signatureLift,

@@ -6,6 +6,7 @@
 // signature goes (ADR-080, ADR-081). Every right-aligned value ends exactly on the right margin.
 import {
   advanceMethodLabel,
+  documentKindLabel,
   filledInvoiceItems,
   filledReAdvances,
   formatAmount,
@@ -113,6 +114,8 @@ export function InvoiceSheet({
   const totals = invoiceTotals(draft);
   const date = formatInvoiceDate(draft.date);
   const terms = selectedInvoiceTerms(draft.terms);
+  // "Invoice" or "Quotation" (ADR-092): only the title and the number label change.
+  const title = documentKindLabel(draft.kind);
   const right = draft.signatureSide === "right";
   // "Beside" needs the totals: without items the signature stays at the bottom.
   const up = signature === "beside" && items.length > 0;
@@ -134,17 +137,17 @@ export function InvoiceSheet({
 
   return (
     // Less space above the letterhead than the challan (ADR-078): more room for items.
-    <article id={id} aria-label="Invoice" className={cn(A4_SHEET_CLASS, "pt-[9mm]", className)}>
+    <article id={id} aria-label={title} className={cn(A4_SHEET_CLASS, "pt-[9mm]", className)}>
       <SheetWatermark />
       <SheetLetterhead business={business} />
 
       {/* One compact line: a large "Invoice" title, then the invoice no. on the right (ADR-078;
           the date moved to the customer line, ADR-088). */}
       <div className="mt-4 flex items-baseline justify-between gap-6">
-        <h2 className="text-h2 leading-none">Invoice</h2>
+        <h2 className="text-h2 leading-none">{title}</h2>
         {formatInvoiceNumber(draft.invoiceNumber) && (
           <dl className="text-body flex shrink-0 items-baseline gap-2">
-            <dt className={SHEET_LABEL}>Invoice no.</dt>
+            <dt className={SHEET_LABEL}>{title} no.</dt>
             <dd className="text-ink font-semibold tabular-nums">
               {formatInvoiceNumber(draft.invoiceNumber)}
             </dd>

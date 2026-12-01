@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-11-26 |
+| **Last updated** | 2026-12-01 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -86,6 +86,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-01 — ADR-092: Invoice | Quotation segmented switch on the invoice maker (title, number label and Print button follow it). Typecheck, lint and invoice unit tests pass; not checked in the browser (local admin password unknown) — src/lib/invoice.ts, InvoiceMaker, InvoiceSheet, tests/unit/invoice.test.ts, docs
 - 2026-11-26 — ADR-091: phone hero back to 60vw, one-line centred © / credit with bottom padding above the floating buttons, /blog title and intro hidden on phones, smaller Bangla title sizes. Checked at 375 px with a temporary no-DB page (removed) — HeroSlider, Footer, blog page, globals.css, admin homepage hint, tests/e2e/layout.spec.ts, docs
 - 2026-11-26 — ADR-090: uncropped 7:3 phone hero, 16:9 object-contain journal covers/cards, centred balanced phone credit, homepage "Journal" one-line title. Checked at 375 px with a temporary no-DB page (removed) — src/components/{home,blog,site}, src/app/(site)/{page,blog}, admin homepage hint, tests/e2e/home.spec.ts, docs
 - 2026-11-26 — ADR-089: phone layout (photos-only hero, image-only 16:9 promo, grid-only listings, breadcrumbs hidden on phones, © / credit clear of the floating buttons) and Hind Siliguri for Bangla journal titles/excerpts. Checked at 375 and 768 px with a temporary no-DB page (removed); unit tests, typecheck, lint pass; e2e added for CI — src/components/{home,product,site,blog,ui}, src/app/(site)/*, src/app/layout.tsx, src/styles/globals.css, tests/e2e, docs

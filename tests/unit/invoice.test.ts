@@ -32,6 +32,7 @@ const item = (over: Partial<InvoiceItem> = {}): InvoiceItem => ({
 });
 
 const draft = (over: Partial<InvoiceDraft> = {}): InvoiceDraft => ({
+  kind: "invoice",
   date: "2026-11-15",
   invoiceNumber: "",
   customerName: "Abu Kashem",

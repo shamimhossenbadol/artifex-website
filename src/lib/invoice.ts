@@ -136,7 +136,24 @@ export function selectedInvoiceTerms(ids: readonly InvoiceTermId[]) {
   return INVOICE_TERMS.filter((term) => ids.includes(term.id));
 }
 
+/**
+ * What the sheet is (ADR-092): an "invoice" when the goods are actually sold, or a "quotation"
+ * that only gives the customer an idea of the price. Only the title and number label change.
+ */
+export const DOCUMENT_KINDS = [
+  { value: "invoice", label: "Invoice" },
+  { value: "quotation", label: "Quotation" },
+] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]["value"];
+
+/** "Invoice" or "Quotation". */
+export function documentKindLabel(kind: DocumentKind): string {
+  return kind === "quotation" ? "Quotation" : "Invoice";
+}
+
 export type InvoiceDraft = {
+  /** Invoice or quotation (ADR-092); invoice by default. */
+  kind: DocumentKind;
   date: string; // YYYY-MM-DD (Dhaka calendar day)
   invoiceNumber: string;
   customerName: string;

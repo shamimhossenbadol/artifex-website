@@ -748,3 +748,9 @@ The measured free space now runs from the end of everything after the items (tot
 - **Bangla titles:** elements with `lang="bn"` get a step-smaller size than the Latin scale (Hind Siliguri reads larger than Cormorant): `text-h1` 28/40 px, `text-h2` 24/32 px, `text-h3` 19/22 px (phones/md+), as unlayered rules in globals.css.
 - ADR-090's 16:9 uncropped journal images and one-line "Journal" homepage title are kept.
 **Consequences:** No new dependency. The phone footer e2e test checks one-line © and that the floating buttons sit below the credit. 03 and 05 are updated.
+
+### ADR-092 — Invoice maker prints an Invoice or a Quotation
+**Date:** 2026-12-01 · **Status:** Accepted
+**Context:** The owner gives customers price quotations as well as invoices for actual sales, and wants both from the same screen.
+**Decision:** A segmented control (Invoice | Quotation, two `aria-pressed` toggle buttons, Invoice by default) sits at the top of the invoice form. It only changes the words: the sheet title, the "Invoice no." / "Quotation no." label (form and sheet) and the Print button. Items, totals, payments, signature, terms and the one-page check are unchanged. "Clear" keeps the chosen type, like the signature and terms. Still nothing is stored (ADR-067).
+**Consequences:** No new dependency. `InvoiceDraft` gains `kind`; `DOCUMENT_KINDS` and `documentKindLabel` live in `src/lib/invoice.ts`. 07 §3.9 is updated.

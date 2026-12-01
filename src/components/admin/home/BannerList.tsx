@@ -44,25 +44,21 @@ export function BannerList({ banners }: { banners: AdminBannerVM[] }) {
           key={banner.id}
           className="border-line flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-center"
         >
-          <div className="bg-sand relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-sm sm:w-36">
+          {/* Image-only banners (ADR-093): the picture leads, with its state and description. */}
+          <div className="bg-sand ring-line relative aspect-[2/1] w-full shrink-0 overflow-hidden rounded-md ring-1 sm:w-52">
             <Image
               src={banner.imagePath}
               alt=""
               fill
-              sizes="(min-width: 640px) 9rem, 100vw"
+              sizes="(min-width: 640px) 13rem, 100vw"
               className="object-cover"
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-ink truncate font-medium">{banner.title}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Badge variant={banner.state === "live" ? "new" : "neutral"}>
-                {STATE_LABEL[banner.state]}
-              </Badge>
-              {banner.subtitle && (
-                <span className="text-small text-muted truncate">{banner.subtitle}</span>
-              )}
-            </div>
+            <Badge variant={banner.state === "live" ? "new" : "neutral"}>
+              {STATE_LABEL[banner.state]}
+            </Badge>
+            <p className="text-small text-muted mt-1.5 line-clamp-2">{banner.title}</p>
           </div>
           <div className="flex items-center gap-1">
             <button

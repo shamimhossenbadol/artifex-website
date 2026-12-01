@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
+- 2026-12-01 — Admin refresh: compact page headers without intro text, no welcome block on the dashboard, no "Admin"/"Manage" labels in the sidebar, a one-line products toolbar that applies filters straight away, a Journal list without search, pill tabs in Settings and a summary card on Account. Promo banners are image only on the site and in the form (ADR-093).
 - 2026-12-01 — Admin invoice maker: an Invoice | Quotation switch at the top of the form. Quotation prints the same sheet titled "Quotation" with "Quotation no." (ADR-092).
 - 2026-11-26 — Phones: the hero slider is back to its previous height; the © line and developer credit each sit on one centred line, above the floating buttons; the Journal page shows the posts without its title and intro. Bangla journal titles are a little smaller on all screens (ADR-091).
 - 2026-11-26 — Phones: the hero slider shows the whole photo (7:3) and the © / developer credit is centred. Journal covers and thumbnails are 16:9 and never cropped. The homepage Journal section title is just "Journal" (ADR-090).

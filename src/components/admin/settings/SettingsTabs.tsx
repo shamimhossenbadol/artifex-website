@@ -20,8 +20,9 @@ export function SettingsTabs() {
 
 export function SettingsTabLinks({ pathname }: { pathname: string | null }) {
   return (
+    // A segmented bar (ADR-093): the current section is a raised white pill on the sand track.
     <nav aria-label="Settings sections" className="-mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <ul className="border-line flex min-w-max gap-1 border-b">
+      <ul className="bg-sand flex w-max min-w-max gap-1 rounded-lg p-1">
         {SETTINGS_TABS.map(({ href, label }) => {
           const active = pathname === href;
           return (
@@ -30,8 +31,8 @@ export function SettingsTabLinks({ pathname }: { pathname: string | null }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px flex min-h-11 items-center border-b-2 px-4 text-sm font-medium transition-colors",
-                  active ? "border-ink text-ink" : "text-muted hover:text-ink border-transparent",
+                  "focus-visible:focus-ring flex min-h-11 items-center rounded-md px-4 text-sm font-medium transition-colors duration-200 ease-out",
+                  active ? "bg-surface text-ink shadow-card" : "text-ink-soft hover:text-ink",
                 )}
               >
                 {label}

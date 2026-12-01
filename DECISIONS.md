@@ -754,3 +754,16 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner gives customers price quotations as well as invoices for actual sales, and wants both from the same screen.
 **Decision:** A segmented control (Invoice | Quotation, two `aria-pressed` toggle buttons, Invoice by default) sits at the top of the invoice form. It only changes the words: the sheet title, the "Invoice no." / "Quotation no." label (form and sheet) and the Print button. Items, totals, payments, signature, terms and the one-page check are unchanged. "Clear" keeps the chosen type, like the signature and terms. Still nothing is stored (ADR-067).
 **Consequences:** No new dependency. `InvoiceDraft` gains `kind`; `DOCUMENT_KINDS` and `documentKindLabel` live in `src/lib/invoice.ts`. 07 §3.9 is updated.
+
+### ADR-093 — Compact, cleaner admin; image-only promo banners
+**Date:** 2026-12-01 · **Status:** Accepted
+**Context:** The owner wanted a more modern, premium admin: less text, smaller headers, and list tools sized to the content (a few journal posts, a modest catalogue).
+**Decision:** Amends ADR-055 (admin look).
+- **Header:** `AdminPageHeader` is one compact line (`text-h3` title + action), no gold rule; intro descriptions removed from section pages (Products, Journal, Categories, Homepage, Settings, Challan). Edit pages may keep one small line.
+- **Sidebar:** no "Admin" badge next to the wordmark and no "Manage" label.
+- **Dashboard:** no welcome heading or intro; the h1 is screen-reader only.
+- **Products:** one toolbar (search with icon, category, status, show-only, sort); dropdowns size to their text and submit on change (`AutoSubmitForm`, a GET form that still works without JS via Enter); rows get ringed thumbnails and stronger titles; the count line is gone.
+- **Journal:** no search or status filter; the list is newest first with pagination.
+- **Panels and form sections:** title (and optional one-line hint) above a hairline. Settings tabs are a segmented pill bar. Account opens with a dark summary card (initials, name, email) and shows Profile and Password side by side on wide screens.
+- **Promo banners:** image only, on the site and in the form. The form keeps the image, its description (alt text, for SEO and screen readers), an optional link and visibility. No schema change: the required `title` column stores the image description; `subtitle` and `linkLabel` are saved empty. Supersedes the desktop title overlay of ADR-089.
+**Consequences:** No new dependency, no migration. Unit and e2e tests updated (dashboard h1, banner form, journal delete by row).

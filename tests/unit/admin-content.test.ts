@@ -208,11 +208,8 @@ describe("banner dates (Dhaka, UTC+6)", () => {
 
   const banner = (startsAt: string, endsAt: string) =>
     bannerSchema.safeParse({
-      title: "Eid sale",
-      subtitle: "",
       imageAlt: "Sofa",
       linkHref: "",
-      linkLabel: "",
       isActive: "on",
       startsAt,
       endsAt,
@@ -318,18 +315,22 @@ describe("homepage image changes", () => {
 
   it("replaces a banner image and deletes the banner's image on delete", async () => {
     repo.findBannerById.mockResolvedValue({ id: 3, imagePath: OLD });
+    // Image-only banners (ADR-093): the image description is stored as the title.
     const input = {
-      title: "Sale",
-      subtitle: null,
       imageAlt: "Sofa",
       linkHref: null,
-      linkLabel: null,
       isActive: true,
       startsAt: null,
       endsAt: null,
     };
     await updateBanner(3, input, file);
-    expect(repo.updateBanner).toHaveBeenCalledWith(3, { ...input, imagePath: NEW });
+    expect(repo.updateBanner).toHaveBeenCalledWith(3, {
+      ...input,
+      title: "Sofa",
+      subtitle: null,
+      linkLabel: null,
+      imagePath: NEW,
+    });
     expect(media.discardImage).toHaveBeenCalledWith(OLD);
 
     media.discardImage.mockClear();

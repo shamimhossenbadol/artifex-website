@@ -67,13 +67,12 @@ const checkbox = z
   .optional()
   .transform((v) => v === "on");
 
+// Image-only banners (ADR-093): no title, subtitle or link text; the image description (alt
+// text) is the only text, and doubles as the stored title.
 export const bannerSchema = z
   .object({
-    title: requiredText(100, "Title"),
-    subtitle: optionalText(200),
     imageAlt: requiredText(160, "Image description"),
     linkHref: optionalLink(),
-    linkLabel: optionalText(40),
     isActive: checkbox,
     startsAt: dateInput.transform((v) => (v ? dhakaStartOfDay(v) : null)),
     endsAt: dateInput.transform((v) => (v ? dhakaEndOfDay(v) : null)),

@@ -12,10 +12,7 @@ export default async function ChallanPage() {
   const { business, products, issuedAt } = await getChallanSetup();
   return (
     <>
-      <AdminPageHeader
-        title="Delivery challan"
-        description="Fill in the customer and items, check the preview, then print. Nothing is saved; the form stays filled until you press Clear."
-      />
+      <AdminPageHeader title="Delivery challan" />
       <ChallanMaker business={business} products={products} issuedAt={issuedAt} />
     </>
   );

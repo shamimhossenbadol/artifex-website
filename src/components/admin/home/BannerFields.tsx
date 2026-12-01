@@ -9,25 +9,11 @@ export function BannerFields({ banner }: { banner: AdminBannerRow | null }) {
   return (
     <>
       {banner && <input type="hidden" name="id" value={banner.id} />}
-      <FormSection title="Content">
-        <AdminField name="title" label="Title">
-          <Input name="title" defaultValue={banner?.title ?? ""} required maxLength={100} />
-        </AdminField>
-        <AdminField name="subtitle" label="Subtitle (optional)">
-          <Input name="subtitle" defaultValue={banner?.subtitle ?? ""} maxLength={200} />
-        </AdminField>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <AdminField name="linkLabel" label="Link text (optional)" hint="e.g. Shop sofas">
-            <Input name="linkLabel" defaultValue={banner?.linkLabel ?? ""} maxLength={40} />
-          </AdminField>
-          <AdminField name="linkHref" label="Link (optional)" hint="e.g. /categories/sofas">
-            <Input name="linkHref" defaultValue={banner?.linkHref ?? ""} maxLength={255} />
-          </AdminField>
-        </div>
-      </FormSection>
+      {/* Image only (ADR-093): no title, subtitle or link text; the image description is for
+          search engines and screen readers. */}
       <FormSection
         title="Image"
-        description="Wide images work best: 2400×1200 px (2:1). Shown at 2:1 with the title over it on desktop, and at 16:9 as the image alone on phones, so keep key content away from the far left and right."
+        description="2400×1200 px (2:1). Phones show it at 16:9, so keep key content away from the far left and right."
       >
         <ImageField
           key={banner?.imagePath ?? "new"}
@@ -40,9 +26,16 @@ export function BannerFields({ banner }: { banner: AdminBannerRow | null }) {
         <AdminField
           name="imageAlt"
           label="Image description"
-          hint="What the image shows, for screen readers."
+          hint="What the image shows (SEO and screen readers)."
         >
           <Input name="imageAlt" defaultValue={banner?.imageAlt ?? ""} required maxLength={160} />
+        </AdminField>
+        <AdminField
+          name="linkHref"
+          label="Link (optional)"
+          hint="Opens on tap, e.g. /categories/sofas"
+        >
+          <Input name="linkHref" defaultValue={banner?.linkHref ?? ""} maxLength={255} />
         </AdminField>
       </FormSection>
       <FormSection

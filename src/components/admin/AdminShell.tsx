@@ -19,11 +19,8 @@ const CLOSE = { commandfor: DRAWER_ID, command: "close" } as Record<string, stri
 
 function Brand() {
   return (
-    <Link href="/admin" className="inline-flex items-center gap-3 rounded-md py-1">
+    <Link href="/admin" className="inline-flex items-center rounded-md py-1">
       <Image src={wordmark} alt="Artifex Furniture" className="h-8 w-auto" priority />
-      <span className="text-eyebrow border-gold/40 text-gold rounded-sm border px-1.5 py-0.5 text-[10px]">
-        Admin
-      </span>
     </Link>
   );
 }
@@ -32,7 +29,6 @@ function Brand() {
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
-      <p className="text-eyebrow text-espresso-muted/70 mb-2 px-3 text-[10px]">Manage</p>
       <Suspense fallback={<AdminNavLinks pathname={null} onNavigate={onNavigate} />}>
         <AdminNav onNavigate={onNavigate} />
       </Suspense>

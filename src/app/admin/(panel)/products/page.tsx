@@ -1,12 +1,12 @@
-import { ExternalLink, ImageOff, Pencil, Plus } from "lucide-react";
+import { ExternalLink, ImageOff, Pencil, Plus, Search, X } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminPageHeader";
+import { AutoSubmitForm } from "@/components/admin/AutoSubmitForm";
 import { ProductStatusToggle } from "@/components/admin/products/ProductStatusToggle";
 import { ProductRowActions } from "@/components/admin/products/ProductRowActions";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
@@ -31,7 +31,10 @@ function listHref(query: AdminProductQuery, page: number): string {
   return qs ? `/admin/products?${qs}` : "/admin/products";
 }
 
-const ICON_LINK = "text-ink-soft hover:text-ink inline-flex size-11 items-center justify-center";
+const ICON_LINK =
+  "text-ink-soft hover:text-ink hover:bg-sand inline-flex size-11 items-center justify-center rounded-md transition-colors duration-200";
+/** Toolbar dropdowns size to their text so the whole toolbar fits one line (ADR-093). */
+const FILTER = "w-auto";
 
 /** Products (07 §3.2): search, filters, sort, 20 per page. */
 export default async function ProductsAdminPage({ searchParams }: PageProps<"/admin/products">) {
@@ -39,13 +42,11 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
   const query = adminProductQuerySchema.parse(await searchParams);
   const [list, categories] = await Promise.all([listAdminProducts(query), getCategoryOptions()]);
   const filtered = Boolean(query.q || query.category || query.status || query.flag);
-  const countText = `${list.total} product${list.total === 1 ? "" : "s"}${filtered ? " match these filters" : ""}.`;
 
   return (
     <>
       <AdminPageHeader
         title="Products"
-        description={countText}
         action={
           <ButtonLink href="/admin/products/new">
             <Plus aria-hidden strokeWidth={1.5} className="size-4" />
@@ -54,26 +55,33 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
         }
       />
 
-      {/* A plain GET form: filters work without JavaScript and the URL can be bookmarked. */}
-      <form
+      {/* One compact toolbar (ADR-093): a GET form, so the URL can be bookmarked; dropdowns apply
+          straight away and the search applies on Enter. */}
+      <AutoSubmitForm
         action="/admin/products"
         role="search"
         aria-label="Filter products"
-        className="admin-card mb-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6"
+        className="mb-4 flex flex-wrap items-center gap-2"
       >
-        <label className="lg:col-span-2">
+        <label className="relative min-w-48 flex-1">
           <span className="sr-only">Search by title</span>
+          <Search
+            aria-hidden
+            strokeWidth={1.5}
+            className="text-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+          />
           <Input
             name="q"
             type="search"
             defaultValue={query.q ?? ""}
-            placeholder="Search by title"
+            placeholder="Search products"
             maxLength={60}
+            className="pl-9"
           />
         </label>
         <label>
           <span className="sr-only">Category</span>
-          <Select name="category" defaultValue={query.category ?? ""}>
+          <Select name="category" defaultValue={query.category ?? ""} className={FILTER}>
             <option value="">All categories</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
@@ -84,7 +92,7 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
         </label>
         <label>
           <span className="sr-only">Status</span>
-          <Select name="status" defaultValue={query.status ?? ""}>
+          <Select name="status" defaultValue={query.status ?? ""} className={FILTER}>
             <option value="">Any status</option>
             <option value="PUBLISHED">Published</option>
             <option value="DRAFT">Draft</option>
@@ -92,7 +100,7 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
         </label>
         <label>
           <span className="sr-only">Show only</span>
-          <Select name="flag" defaultValue={query.flag ?? ""}>
+          <Select name="flag" defaultValue={query.flag ?? ""} className={FILTER}>
             <option value="">All products</option>
             <option value="popular">Popular</option>
             <option value="new">New arrivals</option>
@@ -102,31 +110,31 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
         </label>
         <label>
           <span className="sr-only">Sort</span>
-          <Select name="sort" defaultValue={query.sort ?? "updated"}>
+          <Select name="sort" defaultValue={query.sort ?? "updated"} className={FILTER}>
             <option value="updated">Recently updated</option>
             <option value="title">Title A–Z</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>
           </Select>
         </label>
-        <div className="flex gap-3 sm:col-span-2 lg:col-span-6">
-          <Button type="submit" variant="secondary">
-            Apply
-          </Button>
-          {filtered && (
-            <Link
-              href="/admin/products"
-              className="text-small text-ink-soft hover:text-ink inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              Clear filters
-            </Link>
-          )}
-        </div>
-      </form>
+        {/* Enter in the search box submits through this; dropdowns submit themselves. */}
+        <button type="submit" className="sr-only">
+          Apply filters
+        </button>
+        {filtered && (
+          <Link
+            href="/admin/products"
+            className="text-small text-ink-soft hover:text-ink inline-flex min-h-11 items-center gap-1 px-2"
+          >
+            <X aria-hidden strokeWidth={1.5} className="size-4" />
+            Clear
+          </Link>
+        )}
+      </AutoSubmitForm>
 
-      <AdminPanel>
+      <AdminPanel className="sm:p-3">
         {list.items.length === 0 ? (
-          <p className="text-muted">
+          <p className="text-muted p-3">
             {filtered ? "No products match these filters." : "No products yet. Add your first one."}
           </p>
         ) : (
@@ -136,10 +144,10 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
               return (
                 <li
                   key={p.id}
-                  className="hover:bg-bg -mx-3 flex flex-col gap-3 rounded-md px-3 py-3 transition-colors duration-200 md:flex-row md:items-center"
+                  className="hover:bg-bg flex flex-col gap-3 rounded-lg p-3 transition-colors duration-200 md:flex-row md:items-center md:gap-5"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="bg-sand relative size-16 shrink-0 overflow-hidden rounded-sm">
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <div className="bg-sand ring-line relative size-16 shrink-0 overflow-hidden rounded-md ring-1">
                       {p.imagePath ? (
                         <Image
                           src={p.imagePath}
@@ -159,11 +167,11 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
                     <div className="min-w-0">
                       <Link
                         href={`/admin/products/${p.id}`}
-                        className="text-ink block truncate font-medium hover:underline"
+                        className="text-ink block truncate font-semibold tracking-tight hover:underline"
                       >
                         {p.title}
                       </Link>
-                      <p className="text-small text-muted truncate">
+                      <p className="text-small text-muted mt-0.5 truncate">
                         {p.category.name} · Updated {formatPostDate(p.updatedAt)}
                         {p.imageCount === 0 && " · No photos"}
                         {p.status === "PUBLISHED" &&
@@ -182,7 +190,7 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
                     regularPrice={p.regularPrice}
                     discountPrice={p.discountPrice}
                     maxPrice={p.maxPrice}
-                    className="text-small md:w-44 md:justify-end md:text-right"
+                    className="text-small font-medium md:w-44 md:justify-end md:text-right"
                   />
                   <ProductStatusToggle id={p.id} title={p.title} status={p.status} />
                   <div className="flex items-center gap-1">

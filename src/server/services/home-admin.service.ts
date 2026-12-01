@@ -140,7 +140,14 @@ export async function getBanner(id: number): Promise<AdminBannerRow | null> {
 }
 
 function toBannerData(input: BannerInput, imagePath: string): BannerData {
-  return { ...input, imagePath };
+  // Image-only (ADR-093): the required title column keeps the image description for the list.
+  return {
+    ...input,
+    title: input.imageAlt.slice(0, 100),
+    subtitle: null,
+    linkLabel: null,
+    imagePath,
+  };
 }
 
 export async function createBanner(

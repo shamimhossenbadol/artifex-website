@@ -19,13 +19,14 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 ## 2. Layout
 
 - Left sidebar (collapsible to a drawer on mobile): Dashboard · Products · Categories · Blog · Homepage · Challan · Invoice · Settings · Account · "View site ↗" · Logout.
-- Top bar: page title, primary action button (e.g. "New product").
+- Top bar: page title, primary action button (e.g. "New product"). Compact (ADR-093): one line, no gold rule, no intro text on section pages; the sidebar shows the wordmark and links only (no "Admin" badge or "Manage" label).
 - It uses the same tokens as the public site, with a denser layout (Inter 14 px, `bg-surface` panels on `bg-bg`).
 - Must be usable on a phone (the owner may update products from mobile). Tables become stacked cards below md.
 
 ## 3. Screens
 
 ### 3.1 Dashboard
+- No welcome heading or intro (ADR-093): the page opens on the warnings and visitor numbers (the h1 "Dashboard" is screen-reader only).
 - Counts: published/draft products, categories, published posts.
 - Quick links: Add product, Write post, Edit homepage.
 - "Recently updated products" (5).
@@ -33,7 +34,7 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - Warnings: products without images, the WhatsApp number not set, no hero photos.
 
 ### 3.2 Products
-- **List:** search by title, filter by category/status/flags, and sort by updated/price. Columns: thumb, title, category, price, status, flags (Popular, New), updated. Row actions: Edit, View, Duplicate, Delete (with confirmation). Paginated at 20.
+- **List:** search by title, filter by category/status/flags, and sort by updated/price, in one compact toolbar above the list; a dropdown applies as soon as it changes and the search applies on Enter (ADR-093). Columns: thumb, title, category, price, status, flags (Popular, New), updated. Row actions: Edit, View, Duplicate, Delete (with confirmation). Paginated at 20.
 - **Status switch (ADR-056):** each row has a Draft/Published switch that changes the status straight from the list (optimistic, with a toast; same publish-date rule and cache revalidation as the form).
 - **Create/Edit form** (one page with sections; Save in a sticky top bar, top right, ADR-059):
   1. *Basic info*: title, slug (auto, editable, with a warning on change after publish), category, full description (Markdown textarea with a toolbar: bold, italic, heading, list, link, and preview tab), search keywords (comma-separated synonyms), made-to-order.
@@ -55,14 +56,14 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - Renaming a category recomputes `searchText` for its products (04 §4).
 
 ### 3.4 Blog
-- List: title, status, published date, updated; search plus a status filter.
+- List: title, status, published date, updated; newest first, no search or filter (only a few posts, ADR-093).
 - Form: title, slug, excerpt, cover image + alt, author name (defaults to the admin's name), tags, content (Markdown editor with preview and "Insert image"), status, publish date (editable for back-dating), SEO.
 - **As built (ADR-036):** the publish date can be today or earlier, never in the future (no scheduling). "Insert image" uploads one photo to R2 (`blog/` folder) and inserts `![Describe the image](blog/…)`; images removed from the Markdown are deleted from R2 when the post is saved, and all of a post's images when it is deleted. Blank cover description uses the title.
 
 ### 3.5 Homepage
 - **Hero:** heading, eyebrow, subheading, two CTA label/link pairs, with a live preview card over the first photo.
 - **Hero photos (ADR-039):** up to 5 slides managed like product photos (multi-upload queue, alt text, move up/down, delete; changes save immediately).
-- **Promo banners:** list + form (title, subtitle, image, link, active, date range, order).
+- **Promo banners:** list + form (image, image description, optional link, active, date range, order). Image only (ADR-093): no title, subtitle or link text in the form or on the site; the image description is the alt text and is stored as the title.
 - ~~Featured content~~: not built (7f skipped); the Featured/Most loved rails were removed (ADR-035) and the Featured flag dropped (ADR-042).
 - **Home categories:** shortcut to the category ordering and visibility.
 

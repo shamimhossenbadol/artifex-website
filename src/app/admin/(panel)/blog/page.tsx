@@ -5,41 +5,31 @@ import Link from "next/link";
 import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminPageHeader";
 import { PostRowActions } from "@/components/admin/blog/PostRowActions";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { Input } from "@/components/ui/Input";
 import { Pagination } from "@/components/ui/Pagination";
-import { Select } from "@/components/ui/Select";
 import { formatPostDate } from "@/lib/blog";
-import { adminPostQuerySchema, type AdminPostQuery } from "@/lib/validation/blog";
+import { adminPostQuerySchema } from "@/lib/validation/blog";
 import { requireAdmin } from "@/server/services/auth.service";
 import { listAdminPosts } from "@/server/services/blog-admin.service";
 
 export const metadata: Metadata = { title: "Journal" };
 
-function listHref(query: AdminPostQuery, page: number): string {
-  const params = new URLSearchParams();
-  if (query.q) params.set("q", query.q);
-  if (query.status) params.set("status", query.status);
-  if (page > 1) params.set("page", String(page));
-  const qs = params.toString();
-  return qs ? `/admin/blog?${qs}` : "/admin/blog";
-}
+const listHref = (page: number) => (page > 1 ? `/admin/blog?page=${page}` : "/admin/blog");
 
-const ICON_LINK = "text-ink-soft hover:text-ink inline-flex size-11 items-center justify-center";
+const ICON_LINK =
+  "text-ink-soft hover:text-ink hover:bg-sand inline-flex size-11 items-center justify-center rounded-md transition-colors duration-200";
 
-/** Journal (07 §3.4): search, status filter, 20 per page. */
+/** Journal (07 §3.4): newest first, 20 per page. No search or filters: there are only a few
+ * posts (ADR-093). */
 export default async function BlogAdminPage({ searchParams }: PageProps<"/admin/blog">) {
   await requireAdmin();
   const query = adminPostQuerySchema.parse(await searchParams);
-  const list = await listAdminPosts(query);
-  const filtered = Boolean(query.q || query.status);
+  const list = await listAdminPosts({ q: undefined, page: query.page });
 
   return (
     <>
       <AdminPageHeader
         title="Journal"
-        description={`${list.total} post${list.total === 1 ? "" : "s"}${filtered ? " match these filters" : ""}.`}
         action={
           <ButtonLink href="/admin/blog/new">
             <Plus aria-hidden strokeWidth={1.5} className="size-4" />
@@ -48,50 +38,9 @@ export default async function BlogAdminPage({ searchParams }: PageProps<"/admin/
         }
       />
 
-      <form
-        action="/admin/blog"
-        role="search"
-        aria-label="Filter posts"
-        className="admin-card mb-6 grid gap-3 p-4 sm:grid-cols-[1fr_12rem_auto]"
-      >
-        <label>
-          <span className="sr-only">Search by title</span>
-          <Input
-            name="q"
-            type="search"
-            defaultValue={query.q ?? ""}
-            placeholder="Search by title"
-            maxLength={60}
-          />
-        </label>
-        <label>
-          <span className="sr-only">Status</span>
-          <Select name="status" defaultValue={query.status ?? ""}>
-            <option value="">Any status</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="DRAFT">Draft</option>
-          </Select>
-        </label>
-        <div className="flex gap-3">
-          <Button type="submit" variant="secondary">
-            Apply
-          </Button>
-          {filtered && (
-            <Link
-              href="/admin/blog"
-              className="text-small text-ink-soft hover:text-ink inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              Clear
-            </Link>
-          )}
-        </div>
-      </form>
-
-      <AdminPanel>
+      <AdminPanel className="sm:p-3">
         {list.items.length === 0 ? (
-          <p className="text-muted">
-            {filtered ? "No posts match these filters." : "No posts yet. Write your first one."}
-          </p>
+          <p className="text-muted p-3">No posts yet. Write your first one.</p>
         ) : (
           <ul className="admin-stagger divide-line flex flex-col divide-y">
             {list.items.map((post) => {
@@ -99,10 +48,10 @@ export default async function BlogAdminPage({ searchParams }: PageProps<"/admin/
               return (
                 <li
                   key={post.id}
-                  className="hover:bg-bg -mx-3 flex flex-col gap-3 rounded-md px-3 py-3 transition-colors duration-200 md:flex-row md:items-center"
+                  className="hover:bg-bg flex flex-col gap-3 rounded-lg p-3 transition-colors duration-200 md:flex-row md:items-center md:gap-5"
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <div className="bg-sand relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-sm">
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
+                    <div className="bg-sand ring-line relative aspect-[4/3] w-20 shrink-0 overflow-hidden rounded-md ring-1">
                       {post.coverImagePath ? (
                         <Image
                           src={post.coverImagePath}
@@ -122,7 +71,7 @@ export default async function BlogAdminPage({ searchParams }: PageProps<"/admin/
                     <div className="min-w-0">
                       <Link
                         href={`/admin/blog/${post.id}`}
-                        className="text-ink block truncate font-medium hover:underline"
+                        className="text-ink block truncate font-semibold tracking-tight hover:underline"
                       >
                         {post.title}
                       </Link>
@@ -155,11 +104,7 @@ export default async function BlogAdminPage({ searchParams }: PageProps<"/admin/
             })}
           </ul>
         )}
-        <Pagination
-          page={list.page}
-          pageCount={list.pageCount}
-          hrefFor={(page) => listHref(query, page)}
-        />
+        <Pagination page={list.page} pageCount={list.pageCount} hrefFor={listHref} />
       </AdminPanel>
     </>
   );

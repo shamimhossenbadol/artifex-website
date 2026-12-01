@@ -43,7 +43,7 @@ async function loadAnalytics(range: unknown) {
 }
 
 export default async function DashboardPage({ searchParams }: PageProps<"/admin">) {
-  const admin = await requireAdmin();
+  await requireAdmin();
   const [{ counts, recent, warnings }, analytics] = await Promise.all([
     getDashboard(),
     searchParams.then((params) => loadAnalytics(params.range)),
@@ -57,10 +57,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
 
   return (
     <>
-      <AdminPageHeader
-        title={`Welcome, ${admin.name}`}
-        description="Here's your site at a glance."
-      />
+      {/* No welcome block (ADR-093): the page opens on the numbers. */}
+      <AdminPageHeader title="Dashboard" srOnly />
 
       {warnings.length > 0 && (
         <ul className="mb-6 flex flex-col gap-2">

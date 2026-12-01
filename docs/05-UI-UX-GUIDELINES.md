@@ -32,7 +32,7 @@
 3. New arrivals (heading only, no eyebrow): rail of 8 cards (mobile horizontal scroll; desktop 4-col grid).
    Then one rail per category that has published products (ADR-072): the category name as title, "View all" to the category, up to 8 cards, same layout; desktop padding 48 px (not 96 px) between stacked rails.
 4. Brand introduction: split image/text, with "Our story →". On phones, one centred sand card (logo, walnut rule, eyebrow, heading, text, outlined "Our story" pill), ADR-050.
-5. Promo banner(s): 1–2 wide banners (active and in date range). Phones: the image alone at 16:9 (text screen-reader only, ADR-089); from md 2:1 with title, subtitle and link text over a scrim.
+5. Promo banner(s): 1–2 wide banners (active and in date range), the image alone on every screen (ADR-093): 16:9 on phones (ADR-089), 2:1 from md; the alt text names the banner and its optional link.
 6. WhatsApp CTA band: sand background, "Not sure what fits your space? Talk to us." with a WhatsApp button and the phone number. On phones it is an inset sand card inside the container, like the story card (ADR-052).
    Phone spacing (ADR-053, supersedes ADR-052): one 32 px gap between sections (each adds only top padding; sand bands keep 32 px inside); no floating contact buttons on the phone homepage. md+ keeps the larger desktop spacing and the floating buttons.
 7. Latest from the journal: 3 blog cards.

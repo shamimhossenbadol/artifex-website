@@ -17,7 +17,6 @@ export default async function CategoriesAdminPage() {
     <>
       <AdminPageHeader
         title="Categories"
-        description="The order here is the order in the menu and on the homepage. Changes go live straight away."
         action={
           <ButtonLink href="/admin/categories/new">
             <Plus aria-hidden strokeWidth={1.5} className="size-4" />

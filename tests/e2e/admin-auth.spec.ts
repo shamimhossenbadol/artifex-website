@@ -109,7 +109,7 @@ test("first login forces a password change and logs out other sessions", async (
   await page.getByLabel("Confirm new password").fill(NEW_PASSWORD);
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Welcome");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
 
   // The other device's session was invalidated (sessionVersion bumped).
   await other.goto("/admin");
@@ -190,7 +190,6 @@ test("homepage editor saves the hero and validates new banners", async ({ page }
 
   await page.getByRole("link", { name: "New banner" }).click();
   await expect(page).toHaveURL(/\/admin\/homepage\/banners\/new$/);
-  await page.getByLabel("Title", { exact: true }).fill("Test banner");
   await page.getByLabel("Image description").fill("A sofa");
   await page.getByRole("button", { name: "Create banner" }).click();
   await expect(page.getByText("Choose an image for the banner.").first()).toBeVisible();
@@ -358,11 +357,13 @@ test("journal: write a draft, publish it, then delete it", async ({ page }) => {
   await page.goto("/blog/e2e-caring-for-rattan");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Caring for Rattan");
 
-  await page.goto("/admin/blog?q=E2E+Caring");
-  await page.getByRole("button", { name: "Delete" }).first().click();
+  // The Journal list has no search (ADR-093): pick the post's own row.
+  await page.goto("/admin/blog");
+  const postRow = page.getByRole("listitem").filter({ hasText: "E2E Caring for Rattan" }).first();
+  await postRow.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Post deleted.").first()).toBeVisible();
-  await expect(page.getByText("No posts match these filters.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "E2E Caring for Rattan" })).toHaveCount(0);
 });
 
 // --- ADR-040: dashboard KPIs and the Meta Pixel setting. ----------------------------------------

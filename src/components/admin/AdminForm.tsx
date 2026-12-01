@@ -215,7 +215,8 @@ export function FormSection({
   return (
     <fieldset className="admin-card flex min-w-0 flex-col gap-5 p-5 sm:p-6">
       <legend className="sr-only">{title}</legend>
-      <div aria-hidden>
+      {/* Title above a hairline, like AdminPanel (ADR-093). */}
+      <div aria-hidden className="border-line border-b pb-4">
         <p className="text-ink text-[15px] font-semibold tracking-tight">{title}</p>
         {description && <p className="text-small text-muted mt-1">{description}</p>}
       </div>

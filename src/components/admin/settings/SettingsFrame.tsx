@@ -6,14 +6,11 @@ import { SettingsTabLinks, SettingsTabs } from "./SettingsTabs";
 export function SettingsFrame({ children }: { children: ReactNode }) {
   return (
     <>
-      <AdminPageHeader
-        title="Settings"
-        description="Business details shown across the website. Changes go live when you save."
-      />
+      <AdminPageHeader title="Settings" />
       <Suspense fallback={<SettingsTabLinks pathname={null} />}>
         <SettingsTabs />
       </Suspense>
-      <div className="max-w-3xl">{children}</div>
+      <div className="max-w-4xl">{children}</div>
     </>
   );
 }

@@ -131,6 +131,8 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] Seven-dot trigger; search saved invoices by number, name or phone (ADR-096)
 - [x] Borderless search focus; graduated dots (ADR-097)
 - [x] Challan: Challan / Gate Pass switch, units, invoice-size title (ADR-098)
+- [x] Category page grid only; premium desktop product cards (ADR-099)
+- [x] Preset values for five sofa specifications (ADR-100)
 
 ## Phase 8 — SEO, security & performance hardening
 - [x] `sitemap.ts`, `robots.ts`, canonical audit (ADR-037) — [ ] OG image check in the Facebook Sharing Debugger (owner, after the domain is final)

@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-02 — Admin: a new sofa starts with Frame Material, Upholstery, Foam, Legs and Pillow Filling already filled in with the usual values, still editable (ADR-100).
+- 2026-12-02 — Category pages show only the products on desktop too (no path, title, subtitle or sort bar), and desktop product cards are more refined: category eyebrow, an ink line under the photo on hover and a "View" cue. Phones are unchanged (ADR-099).
 - 2026-12-02 — Challan: a Challan | Gate Pass switch sets the printed title, items have a unit (pcs, set, feet…) and quantities can have decimals; the title matches the invoice's size without the red line, and the "Nothing is saved" note is gone (ADR-098).
 - 2026-12-02 — Invoice screen: the saved-invoice search shows no border or glow when focused, and the seven header dots grow towards the larger centre dot (ADR-097).
 - 2026-12-02 — Invoice screen: the hidden button is now the 4th of seven small dots in the header, and it opens a wide search bar that finds a saved invoice by number, customer name or phone (ADR-096).

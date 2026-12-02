@@ -41,9 +41,11 @@ The Featured and Most loved rails were removed from the homepage (ADR-035); the 
 Sections with no content are **hidden**, never left empty.
 
 ### Category / All products
-- Breadcrumbs, title, short description, and product count. Phones (ADR-089): none of these and no sort bar, just the grid and pagination (the h1 stays for screen readers).
-- Toolbar: sort chips (Newest, Price low→high, Price high→low) and an "On sale" toggle, rendered as plain links (ADR-025). Both are URL params so they're shareable, SSR-friendly and work without JavaScript.
-- Grid: 2 cols mobile, 3 cols md, 4 cols xl.
+- **All products** (md+): breadcrumbs, title, short description, and product count. Phones (ADR-089): none of these and no sort bar, just the grid and pagination (the h1 stays for screen readers).
+- **Category pages** (ADR-099): the grid and pagination alone on every screen — no breadcrumbs, title, description, count or sort bar (h1 screen-reader only; breadcrumb JSON-LD kept; sort/sale URLs still work). Cards there skip the category name from md.
+- Toolbar (All products only): sort chips (Newest, Price low→high, Price high→low) and an "On sale" toggle, rendered as plain links (ADR-025). Both are URL params so they're shareable, SSR-friendly and work without JavaScript.
+- Grid: 2 cols mobile, 3 cols md, 4 cols xl; from lg 32 px column and 64 px row gaps (ADR-099).
+- Product cards from md (ADR-099): the category as a small eyebrow above the title, a thin ink line draws under the photo on hover, and a "View →" cue fades in beside the price. Phone cards are unchanged.
 - Pagination: numbered links (`?page=2`) with Prev/Next, 24 per page. No infinite scroll (bad for SEO and the back button).
 
 ### Product detail

@@ -5,7 +5,7 @@ import { EmptyListing } from "./EmptyListing";
 import { ProductGrid } from "./ProductGrid";
 import { SortBar } from "./SortBar";
 
-/** Sort bar + grid + pagination for /products and /categories/[slug] (05 §3). */
+/** Sort bar + grid + pagination for /products; grid + pagination for /categories/[slug] (05 §3). */
 export function ProductListing({
   basePath,
   query,
@@ -19,16 +19,19 @@ export function ProductListing({
   emptyMessage: string;
   categorySlug?: string;
 }) {
+  // A category page (ADR-099) is the grid alone on every screen: no count or sort bar, and the
+  // cards skip the category name from md.
+  const isCategory = categorySlug !== undefined;
   return (
     <>
-      <SortBar basePath={basePath} query={query} total={listing.total} />
+      {!isCategory && <SortBar basePath={basePath} query={query} total={listing.total} />}
       {listing.items.length === 0 ? (
         <EmptyListing
           message={query.onSale ? "Nothing on sale here right now." : emptyMessage}
           excludeSlug={categorySlug}
         />
       ) : (
-        <ProductGrid products={listing.items} />
+        <ProductGrid products={listing.items} showCategory={!isCategory} />
       )}
       <Pagination
         page={listing.page}

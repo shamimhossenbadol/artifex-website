@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ListingSkeleton } from "@/components/product/ListingHeaderSkeleton";
 import { ProductListing } from "@/components/product/ProductListing";
-import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/ui/JsonLd";
 import { absoluteImageUrl, breadcrumbJsonLd } from "@/lib/seo";
@@ -58,20 +57,10 @@ async function CategoryContent({ params, searchParams }: Props) {
           { name: category.name, path: category.href },
         ])}
       />
-      {/* Phones (ADR-089): straight to the grid; the heading stays for screen readers. */}
-      <Breadcrumbs
-        hideOnPhones
-        items={[
-          { label: "Home", href: "/" },
-          { label: "All furniture", href: "/products" },
-          { label: category.name },
-        ]}
-      />
-      <h1 className="text-h1 max-md:sr-only md:mt-6">{category.name}</h1>
-      {category.description && (
-        <p className="text-body-lg mt-3 mb-10 max-w-2xl max-md:hidden">{category.description}</p>
-      )}
-      {!category.description && <div className="md:mb-10" />}
+      {/* Straight to the grid on every screen (ADR-089 phones, ADR-099 desktop): no breadcrumb,
+          title, description or sort bar. The heading stays for screen readers; breadcrumb
+          JSON-LD and the meta description still carry the rest. */}
+      <h1 className="sr-only">{category.name}</h1>
       <ProductListing
         basePath={category.href}
         query={query}
@@ -86,7 +75,7 @@ async function CategoryContent({ params, searchParams }: Props) {
 export default function CategoryPage(props: Props) {
   return (
     <Container className="pt-4 pb-8 md:py-12">
-      <Suspense fallback={<ListingSkeleton />}>
+      <Suspense fallback={<ListingSkeleton bare />}>
         <CategoryContent {...props} />
       </Suspense>
     </Container>

@@ -86,6 +86,8 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-02 — ADR-100: preset values for five sofa spec rows (new products only). Typecheck, lint, 360 unit tests pass — spec-presets, RowsEditor, admin-products test, 07, docs
+- 2026-12-02 — ADR-099: category page grid-only on desktop (no breadcrumb/title/description/sort), premium md+ product cards, roomier lg grid. Typecheck, lint, 358 unit tests pass; catalogue e2e updated; not viewed locally (no local DB) — category page, ProductListing/Grid/Card, skeletons, docs
 - 2026-12-02 — ADR-098: challan Challan | Gate Pass switch (shared SegmentedSwitch), units and decimal quantities, h2 title without red bar, helper text removed. Typecheck, lint, 358 unit tests pass; e2e updated — challan lib/maker/sheet, SegmentedSwitch, InvoiceMaker, tests, docs
 - 2026-12-02 — ADR-097: no focus border/glow on the saved-invoice search field; dots 4-6-8-10-8-6-4 px with the centre one as the button — SavedInvoices, globals.css, docs
 - 2026-12-02 — ADR-096: seven-dot header trigger (4th dot is the button), header-less wide search bar finding saved invoices by number, name or phone. Typecheck, lint, 356 unit tests pass; e2e updated — SavedInvoices, InvoiceMaker, invoice repo/service/actions/validation, tests, docs

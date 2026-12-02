@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { ActionResult } from "@/lib/action-result";
-import { defaultSpecsFor } from "@/lib/spec-presets";
+import { defaultSpecRowsFor, isUntouchedSpecValue } from "@/lib/spec-presets";
 import { useAdminFormState } from "../AdminForm";
 import { fieldError } from "../FormMessage";
 
@@ -38,7 +38,7 @@ function useRows(initial: { a: string; b: string }[]) {
   return {
     rows,
     /** Automatic default rows: not an edit, so the unsaved-changes guard stays quiet. */
-    replace: (labels: string[]) => setRows(withKeys(labels.map((a) => ({ a, b: "" })))),
+    replace: (next: { a: string; b: string }[]) => setRows(withKeys(next)),
     add: (a = "", b = "") => update([...rows, { key: nextKey++, a, b }]),
     change: (key: number, patch: Partial<Row>) =>
       setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r))),
@@ -162,12 +162,14 @@ export function SpecsEditor({
     const first = lastCategory.current === null;
     lastCategory.current = categoryId;
     if (first && !fillDefaultsOnStart) return;
-    const untouched = rows.every((r) => r.b.trim() === "");
+    // Preset values (ADR-100) count as untouched, so switching category still swaps the rows.
+    const untouched = rows.every((r) => isUntouchedSpecValue(r.a, r.b));
     if (!untouched) return;
-    const defaults = defaultSpecsFor(slug);
+    const defaults = defaultSpecRowsFor(slug);
     const same =
-      defaults.length === rows.length && defaults.every((label, i) => rows[i]?.a === label);
-    if (!same) replace(defaults);
+      defaults.length === rows.length &&
+      defaults.every((d, i) => rows[i]?.a === d.label && rows[i]?.b === d.value);
+    if (!same) replace(defaults.map((d) => ({ a: d.label, b: d.value })));
     // Only reacts to category changes; rows are read as they are at that moment.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoryId, slug]);

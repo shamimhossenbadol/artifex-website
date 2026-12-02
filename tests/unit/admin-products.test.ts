@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defaultSpecsFor } from "@/lib/spec-presets";
+import { defaultSpecRowsFor, defaultSpecsFor, isUntouchedSpecValue } from "@/lib/spec-presets";
 import { adminProductQuerySchema, productSchema } from "@/lib/validation/product";
 
 const repo = vi.hoisted(() => ({
@@ -213,6 +213,26 @@ describe("defaultSpecsFor", () => {
       "Pillow Filling",
       "Pillow Quantity",
     ]);
+  });
+
+  it("prefills the usual sofa values (ADR-100)", () => {
+    const rows = defaultSpecRowsFor("sofas");
+    expect(rows).toHaveLength(11);
+    const value = (label: string) => rows.find((r) => r.label === label)?.value;
+    expect(value("Frame Material")).toBe("Gorjon Wood and Board");
+    expect(value("Upholstery")).toBe("Premium Artificial Leather");
+    expect(value("Foam")).toBe("Super Soft Foam");
+    expect(value("Legs")).toBe("Imported Legs");
+    expect(value("Pillow Filling")).toBe("Fiber Cotton Pillow");
+    expect(value("Product Type")).toBe("");
+    expect(defaultSpecRowsFor("dining-tables").every((r) => r.value === "")).toBe(true);
+  });
+
+  it("treats empty and preset values as untouched", () => {
+    expect(isUntouchedSpecValue("Foam", "")).toBe(true);
+    expect(isUntouchedSpecValue("Foam", "Super Soft Foam")).toBe(true);
+    expect(isUntouchedSpecValue("Foam", "High density foam")).toBe(false);
+    expect(isUntouchedSpecValue("Product Type", "Sofa")).toBe(false);
   });
 
   it("gives other categories no default rows", () => {

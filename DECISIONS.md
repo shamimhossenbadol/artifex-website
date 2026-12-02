@@ -815,3 +815,18 @@ The measured free space now runs from the end of everything after the items (tot
 - **Units:** each item has a unit from `INVOICE_UNITS` (pcs by default) in a Unit dropdown beside Qty, and a Unit column on the sheet. Quantities may have up to two decimals (e.g. 27.5 yds), still above 0 and at most 999. The total quantity (form and sheet) shows only when every item has the same unit, with that unit.
 - The helper line under the buttons ("Nothing is saved…") is removed.
 **Consequences:** No new dependency, no data change. Unit tests cover the title, decimals and the common unit; the challan e2e test switches to Gate Pass and picks a unit.
+
+### ADR-099 — Category pages: grid only on every screen; premium desktop product cards
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** The owner found the desktop category page ordinary and cluttered (breadcrumb path, title, subtitle and sort bar) and wanted just the products, shown in a more premium way. Phones already looked right and must not change.
+**Decision:** Extends ADR-089 to desktop for category pages only (`/categories/[slug]`); `/products` keeps its header and toolbar.
+- **Category page:** no breadcrumbs, visible title, description, count or sort/"On sale" bar on any screen. The h1 stays screen-reader only; breadcrumb JSON-LD and the meta description are unchanged; sort/sale URLs still work. The loading skeleton is the grid alone (`ListingSkeleton bare`).
+- **Cards from md** (everywhere cards appear): the category name becomes a small eyebrow above the title (hidden on a category's own page), a 2 px ink line draws left-to-right under the photo on hover (CSS transition only), and an aria-hidden "View →" cue fades in beside the price. Phone cards keep their exact classes.
+- **Grid from lg:** 32 px column and 64 px row gaps (was 24/56).
+**Consequences:** No new dependency or token. `catalogue.spec` now expects no count, breadcrumb or sort bar on the category page on every screen. 05 is updated.
+
+### ADR-100 — Preset values for five sofa specifications
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** Most Artifex sofas share the same build, and the owner was typing the same five specification values on every new sofa.
+**Decision:** Amends ADR-075. A new product in **Sofas** starts with these values already filled in (spelling corrected from the owner's note: "Lather" → "Leather"): Frame Material "Gorjon Wood and Board" (the local spelling customers use for garjan wood), Upholstery "Premium Artificial Leather", Foam "Super Soft Foam", Legs "Imported Legs", Pillow Filling "Fiber Cotton Pillow". The other six sofa rows stay empty. Values are ordinary text the admin can change per product. Preset values count as untouched, so changing the category of a new product still swaps the default rows. Existing products are not changed.
+**Consequences:** No schema change or dependency. `defaultSpecRowsFor` and `isUntouchedSpecValue` in `src/lib/spec-presets.ts` with unit tests. 07 §3.2 updated.

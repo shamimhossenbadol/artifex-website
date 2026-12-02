@@ -5,7 +5,7 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
   return (
     <ul
       aria-hidden
-      className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 lg:gap-x-8 lg:gap-y-16 xl:grid-cols-4"
     >
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="flex flex-col gap-3">

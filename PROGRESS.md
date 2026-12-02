@@ -86,6 +86,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-02 — ADR-101: editorial desktop footer (statement band + four columns), phone block unchanged. Typecheck and lint pass; layout e2e extended; not viewed locally (no local DB) — Footer, layout.spec, 05, docs
 - 2026-12-02 — ADR-100: preset values for five sofa spec rows (new products only). Typecheck, lint, 360 unit tests pass — spec-presets, RowsEditor, admin-products test, 07, docs
 - 2026-12-02 — ADR-099: category page grid-only on desktop (no breadcrumb/title/description/sort), premium md+ product cards, roomier lg grid. Typecheck, lint, 358 unit tests pass; catalogue e2e updated; not viewed locally (no local DB) — category page, ProductListing/Grid/Card, skeletons, docs
 - 2026-12-02 — ADR-098: challan Challan | Gate Pass switch (shared SegmentedSwitch), units and decimal quantities, h2 title without red bar, helper text removed. Typecheck, lint, 358 unit tests pass; e2e updated — challan lib/maker/sheet, SegmentedSwitch, InvoiceMaker, tests, docs

@@ -830,3 +830,12 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** Most Artifex sofas share the same build, and the owner was typing the same five specification values on every new sofa.
 **Decision:** Amends ADR-075. A new product in **Sofas** starts with these values already filled in (spelling corrected from the owner's note: "Lather" → "Leather"): Frame Material "Gorjon Wood and Board" (the local spelling customers use for garjan wood), Upholstery "Premium Artificial Leather", Foam "Super Soft Foam", Legs "Imported Legs", Pillow Filling "Fiber Cotton Pillow". The other six sofa rows stay empty. Values are ordinary text the admin can change per product. Preset values count as untouched, so changing the category of a new product still swaps the default rows. Existing products are not changed.
 **Consequences:** No schema change or dependency. `defaultSpecRowsFor` and `isUntouchedSpecValue` in `src/lib/spec-presets.ts` with unit tests. 07 §3.2 updated.
+
+### ADR-101 — Editorial desktop footer
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** The owner wanted a more premium, modern desktop footer; the phone footer already looks right and must not change.
+**Decision:** Replaces the md+ part of ADR-049/ADR-050's footer. Phones keep ADR-061/064/071/091 exactly.
+- **Statement band:** the tagline (settings, else `SITE_TAGLINE`) as a large serif line, with a filled ink "Chat on WhatsApp" pill and an outlined phone pill on the right, over a hairline.
+- **Four columns** (two on tablets): brand (logo, aboutShort) · Showroom (address, up to three opening-hours rows) · Contact (phone, email, "Find the showroom" → /contact) · Follow (round social icons, ink fill on hover). Labels are eyebrow text, not headings, so the page outline is unchanged. Still no category links (ADR-035).
+- Phone and desktop are separate blocks (`md:hidden` / `hidden md:block`); the © and credit bar is shared, only a little taller from md. The streaming fallback matches both.
+**Consequences:** No new dependency or token; stays on sand (the logo artwork is for light backgrounds). The desktop e2e layout test checks the WhatsApp button and the Showroom column. 05 is updated.

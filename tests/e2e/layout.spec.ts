@@ -99,8 +99,11 @@ test.describe("desktop header and floating buttons (ADR-035)", () => {
     await expect(messenger).toHaveAttribute("href", "https://m.me/artifexfurniturebd");
     await expect(page.getByRole("link", { name: /Chat with .* on WhatsApp/ })).toBeVisible();
 
-    // The footer is compact: no category list.
-    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Sofas" })).toHaveCount(0);
+    // The footer has no category list; from md it leads with WhatsApp and Call (ADR-101).
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: "Sofas" })).toHaveCount(0);
+    await expect(footer.getByRole("link", { name: "Chat on WhatsApp" })).toBeVisible();
+    await expect(footer.getByText("Showroom", { exact: true })).toBeVisible();
   });
 });
 

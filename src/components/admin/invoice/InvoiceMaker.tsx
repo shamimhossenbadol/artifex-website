@@ -413,8 +413,8 @@ export function InvoiceMaker({
 
   return (
     <>
-      {/* Title, a blank button in the centre that reopens a saved invoice, and the counts at the
-          end (ADR-095). On phones the counts take their own line. */}
+      {/* Title, seven dots in the centre (the 4th reopens a saved invoice, ADR-096), and the
+          counts at the end (ADR-095). On phones the counts take their own line. */}
       <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 lg:mb-6">
         <h1 className="text-h3 text-ink font-semibold tracking-tight">Invoice</h1>
         <SavedInvoices onOpen={reopen} />

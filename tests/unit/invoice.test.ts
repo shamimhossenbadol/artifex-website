@@ -22,7 +22,7 @@ import {
   type InvoiceItem,
   type InvoiceReAdvance,
 } from "@/lib/invoice";
-import { invoiceDraftSchema, savedInvoiceNumberSchema } from "@/lib/validation/invoice";
+import { invoiceDraftSchema, savedInvoiceSearchSchema } from "@/lib/validation/invoice";
 
 const item = (over: Partial<InvoiceItem> = {}): InvoiceItem => ({
   key: 1,
@@ -316,12 +316,12 @@ describe("dhakaMonthStarts", () => {
   });
 });
 
-describe("saved invoice number box (ADR-095)", () => {
-  it("takes 1 to 6 digits", () => {
-    expect(savedInvoiceNumberSchema.safeParse("88").success).toBe(true);
-    expect(savedInvoiceNumberSchema.safeParse(" 000088 ").success).toBe(true);
-    expect(savedInvoiceNumberSchema.safeParse("").success).toBe(false);
-    expect(savedInvoiceNumberSchema.safeParse("INV-1").success).toBe(false);
-    expect(savedInvoiceNumberSchema.safeParse("1234567").success).toBe(false);
+describe("saved invoice search (ADR-096)", () => {
+  it("takes a number, name or phone, not an empty box", () => {
+    expect(savedInvoiceSearchSchema.safeParse("88").success).toBe(true);
+    expect(savedInvoiceSearchSchema.safeParse(" Abu Kashem ").success).toBe(true);
+    expect(savedInvoiceSearchSchema.safeParse("01878077889").success).toBe(true);
+    expect(savedInvoiceSearchSchema.safeParse("   ").success).toBe(false);
+    expect(savedInvoiceSearchSchema.safeParse("x".repeat(81)).success).toBe(false);
   });
 });

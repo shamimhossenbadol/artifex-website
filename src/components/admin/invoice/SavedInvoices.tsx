@@ -1,59 +1,76 @@
 "use client";
-// Reopen a saved invoice (ADR-094, ADR-095): a blank, unlabelled area in the centre of the
-// invoice maker's header opens a small box that takes an invoice number and loads that invoice
-// straight into the form. No list or preview, so only people who know a number can reopen one.
-import { ArrowRight, X } from "lucide-react";
+// Reopen a saved invoice (ADR-094 to ADR-096). The centre of the invoice maker's header is a row
+// of seven small dots; only the 4th is a button. It opens a wide search bar with no heading: type
+// an invoice number, customer name or phone, press Find, and the latest match loads straight into
+// the form (no list or preview), so only people who know about it can reopen invoices.
+import { Search } from "lucide-react";
 import { useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { invoiceNumberInput, type InvoiceDraft } from "@/lib/invoice";
-import { loadInvoiceByNumberAction } from "@/server/actions/invoice.actions";
+import type { InvoiceDraft } from "@/lib/invoice";
+import { cn } from "@/lib/utils";
+import { findSavedInvoiceAction } from "@/server/actions/invoice.actions";
+
+const DOTS = 7;
+/** The dot that opens the search (1-based). */
+const SECRET_DOT = 4;
 
 export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceDraft) => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const errorId = useId();
-  const [number, setNumber] = useState("");
+  const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  function close() {
-    dialogRef.current?.close();
-  }
+  const close = () => dialogRef.current?.close();
 
   return (
     <>
-      {/* Deliberately blank: no icon or text. The accessible name keeps it usable by keyboard and
-          screen reader for the people who know about it. */}
-      <button
-        type="button"
-        aria-label="Saved invoices"
-        data-saved-invoices
-        onClick={() => {
-          setNumber("");
-          setError("");
-          dialogRef.current?.showModal();
-        }}
-        className="focus-visible:focus-ring size-11 shrink-0 rounded-md"
-      />
+      {/* Seven dots; the 4th is the button. All look the same, and its hit area is padded with a
+          pseudo-element so it stays easy to tap. */}
+      <div className="flex items-center gap-2.5">
+        {Array.from({ length: DOTS }, (_, i) =>
+          i + 1 === SECRET_DOT ? (
+            <button
+              key={i}
+              type="button"
+              aria-label="Saved invoices"
+              data-saved-invoices
+              onClick={() => {
+                setQuery("");
+                setError("");
+                dialogRef.current?.showModal();
+                inputRef.current?.focus();
+              }}
+              className="bg-line focus-visible:focus-ring relative size-1.5 rounded-full before:absolute before:-inset-3 before:content-['']"
+            />
+          ) : (
+            <span key={i} aria-hidden className="bg-line size-1.5 rounded-full" />
+          ),
+        )}
+      </div>
+
+      {/* No heading: just the search bar. Esc or a click outside closes it. */}
       <dialog
         ref={dialogRef}
-        aria-labelledby={titleId}
+        aria-label="Find a saved invoice"
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
-        className="bg-surface backdrop:bg-ink/40 shadow-card m-auto w-[min(21rem,calc(100vw-2rem))] rounded-[0.875rem] p-0"
+        className="backdrop:bg-ink/40 mx-auto mt-[18vh] w-[min(40rem,calc(100vw-2rem))] bg-transparent p-0 backdrop:backdrop-blur-[2px]"
       >
         <form
-          className="flex flex-col gap-4 p-5"
+          role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!number) {
-              setError("Enter the invoice number.");
+            const term = query.trim();
+            if (!term) {
+              setError("Type an invoice number, name or phone.");
+              inputRef.current?.focus();
               return;
             }
             startTransition(async () => {
-              const result = await loadInvoiceByNumberAction(number);
+              const result = await findSavedInvoiceAction(term);
               if (!result.ok || !result.data) {
                 setError(result.ok ? "That invoice can't be opened." : result.error);
                 return;
@@ -63,47 +80,43 @@ export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceD
             });
           }}
         >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id={titleId} className="text-ink text-[15px] font-semibold tracking-tight">
-              Open invoice
-            </h2>
-            <button
-              type="button"
-              onClick={close}
-              className="text-ink-soft hover:text-ink hover:bg-sand -mr-2 inline-flex size-9 items-center justify-center rounded-md"
-            >
-              <X aria-hidden strokeWidth={1.5} className="size-4" />
-              <span className="sr-only">Close</span>
-            </button>
-          </div>
-          <div className="flex gap-2">
+          <div
+            className={cn(
+              "bg-surface shadow-card flex items-center gap-2 rounded-full border p-1.5 pl-5 transition-colors duration-200",
+              error ? "border-danger" : "border-line focus-within:border-walnut",
+            )}
+          >
+            <Search aria-hidden strokeWidth={1.5} className="text-muted size-5 shrink-0" />
             <label className="min-w-0 flex-1">
-              <span className="sr-only">Invoice number</span>
-              <Input
-                autoFocus
-                inputMode="numeric"
-                value={number}
+              <span className="sr-only">Invoice number, customer name or phone</span>
+              <input
+                ref={inputRef}
+                type="search"
+                value={query}
                 onChange={(e) => {
-                  setNumber(invoiceNumberInput(e.target.value));
+                  setQuery(e.target.value);
                   setError("");
                 }}
-                maxLength={6}
-                placeholder="Invoice no."
+                maxLength={80}
+                placeholder="Invoice no., name or phone"
                 autoComplete="off"
+                enterKeyHint="search"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className="text-center tracking-[0.2em] tabular-nums"
+                className="text-body text-ink placeholder:text-muted h-11 w-full bg-transparent outline-none"
               />
             </label>
-            <Button type="submit" disabled={pending} aria-label="Open">
-              <ArrowRight aria-hidden strokeWidth={1.5} className="size-4" />
+            <Button type="submit" disabled={pending} className="shrink-0 rounded-full px-6">
+              {pending ? "Finding…" : "Find"}
             </Button>
           </div>
-          {error && (
-            <p id={errorId} role="alert" className="text-small text-danger -mt-2">
-              {error}
-            </p>
-          )}
+          <div id={errorId} role="alert" className="mt-3 flex min-h-8 justify-center">
+            {error && (
+              <p className="bg-surface text-small text-danger shadow-card rounded-full px-4 py-1.5 font-medium">
+                {error}
+              </p>
+            )}
+          </div>
         </form>
       </dialog>
     </>

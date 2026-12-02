@@ -271,7 +271,7 @@ model Invoice {                       // saved invoices and quotations, reopened
 - `publishedAt` is set the first time the status becomes `PUBLISHED`.
 - A category can't be deleted while it has products (`onDelete: Restrict`); the admin is told to move the products first.
 - `LoginAttempt` rows older than 30 days are pruned opportunistically during login (no cron).
-- Saved invoices (ADR-094): the `draft` JSON is checked with `invoiceDraftSchema` (`src/lib/validation/invoice.ts`) and `invoiceProblems()` on save, and checked again when reopened. The header counts use `kind = "invoice"` and `createdAt` in Dhaka calendar months (this and last month). Reopening looks up the latest row by `number` (ADR-095). Rows with `updatedAt` older than 60 days are deleted on each save and reopen (no cron).
+- Saved invoices (ADR-094): the `draft` JSON is checked with `invoiceDraftSchema` (`src/lib/validation/invoice.ts`) and `invoiceProblems()` on save, and checked again when reopened. The header counts use `kind = "invoice"` and `createdAt` in Dhaka calendar months (this and last month). Reopening looks up the latest row by `number`, else by `customerName`/`customerPhone` containing the search (ADR-096). Rows with `updatedAt` older than 60 days are deleted on each save and reopen (no cron).
 - Slugs: auto-generated from the title (`slugify`, lowercase ASCII, hyphens) and editable; uniqueness is checked with a `-2`, `-3` suffix.
 
 ## 5. Key queries & indexes

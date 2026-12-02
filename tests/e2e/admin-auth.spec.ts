@@ -597,17 +597,18 @@ test("invoice: items × prices, discount and advance, print only the sheet, keep
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
 
-  // ADR-094/095: the header counts this and last month's invoices, and the blank button in the
-  // centre reopens a saved invoice by its number (no list).
+  // ADR-094 to 096: the header counts this and last month's invoices; the 4th of the seven dots
+  // opens a search (number, name or phone) that loads the latest match (no list).
   await expect(page.locator('dl[aria-label="Invoices"]')).toContainText("This month");
   await page.getByRole("button", { name: "Saved invoices" }).click();
-  const reopenBox = page.getByRole("dialog", { name: "Open invoice" });
-  await reopenBox.getByLabel("Invoice number").fill("999999");
-  await reopenBox.getByRole("button", { name: "Open" }).click();
-  await expect(reopenBox.getByText("No saved invoice with that number.")).toBeVisible();
-  await reopenBox.getByLabel("Invoice number").fill("1");
-  await reopenBox.getByRole("button", { name: "Open" }).click();
-  await expect(reopenBox).toBeHidden();
+  const finder = page.getByRole("dialog", { name: "Find a saved invoice" });
+  const findField = finder.getByLabel("Invoice number, customer name or phone");
+  await findField.fill("999999");
+  await finder.getByRole("button", { name: "Find" }).click();
+  await expect(finder.getByText("No saved invoice found.")).toBeVisible();
+  await findField.fill("E2E Invoice Cust");
+  await finder.getByRole("button", { name: "Find" }).click();
+  await expect(finder).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("E2E Invoice Customer");
   await expect(page.getByLabel("Item 2")).toHaveValue("Curtain Making");
   await expect(page.getByText("Reopened from saved invoices.")).toBeVisible();

@@ -1,7 +1,7 @@
-// Saved invoices and quotations (07 §3.9, ADR-094, ADR-095). Printing saves the invoice maker's
-// form; the hidden button in the header reopens one by its number so it can be reprinted or
-// adjusted (e.g. a later re-advance). Records not printed for 60 days are deleted on the next
-// save (no cron on shared hosting). The delivery challan is still never stored.
+// Saved invoices and quotations (07 §3.9, ADR-094 to ADR-096). Printing saves the invoice maker's
+// form; the hidden dot in the header opens a search (number, name or phone) that reopens one so
+// it can be reprinted or adjusted (e.g. a later re-advance). Records not printed for 60 days are
+// deleted on the next save or search (no cron on shared hosting). The challan is never stored.
 import { connection } from "next/server";
 import {
   dhakaMonthStarts,
@@ -10,11 +10,13 @@ import {
   invoiceTotals,
   type InvoiceDraft,
 } from "@/lib/invoice";
+import { escapeLike } from "@/lib/search";
 import { invoiceDraftSchema } from "@/lib/validation/invoice";
 import {
   countInvoices,
   createInvoice,
   deleteInvoicesNotUpdatedSince,
+  findInvoiceByCustomer,
   findInvoiceByNumber,
   updateInvoice,
   type InvoiceRecord,
@@ -69,19 +71,26 @@ export async function saveInvoice(
   return { ok: true, id: await createInvoice(record) };
 }
 
+/** Up to 6 digits: an invoice number ("88" or "000088"). */
+const NUMBER_QUERY = /^\d{1,6}$/;
+
 /**
- * The saved form for an invoice number ("88" or "000088"), checked again; null when there is
- * none, it's older than the keep period, or it's no longer valid.
+ * Finds a saved invoice or quotation from the hidden search (ADR-096): up to 6 digits is tried as
+ * an invoice number first; otherwise, or when no number matches, the customer name or phone. The
+ * most recently printed match loads; null when nothing matches or the saved form is no longer
+ * valid. Expired records are cleared first, so they can't be reopened.
  */
-export async function loadInvoiceByNumber(
-  number: string,
+export async function findSavedInvoice(
+  query: string,
   now = new Date(),
 ): Promise<{ id: number; draft: InvoiceDraft } | null> {
-  const formatted = formatInvoiceNumber(number);
-  if (!formatted) return null;
-  // Clear expired records first, so one past the keep period can't be reopened.
+  const term = query.trim();
+  if (!term) return null;
   await deleteInvoicesNotUpdatedSince(savedInvoiceCutoff(now));
-  const row = await findInvoiceByNumber(formatted);
+  const byNumber = NUMBER_QUERY.test(term)
+    ? await findInvoiceByNumber(formatInvoiceNumber(term))
+    : null;
+  const row = byNumber ?? (await findInvoiceByCustomer(escapeLike(term)));
   if (!row) return null;
   const parsed = invoiceDraftSchema.safeParse(row.draft);
   return parsed.success ? { id: row.id, draft: parsed.data } : null;

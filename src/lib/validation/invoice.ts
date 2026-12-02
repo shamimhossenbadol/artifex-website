@@ -61,10 +61,7 @@ export const invoiceDraftSchema = z.object({
   salesman: text(60),
 }) satisfies z.ZodType<InvoiceDraft>;
 
-/** The number typed into the hidden reopen box (ADR-095): 1–6 digits, e.g. "88" or "000088". */
-export const savedInvoiceNumberSchema = z
-  .string()
-  .trim()
-  .regex(/^\d{1,6}$/);
+/** The hidden search (ADR-096): an invoice number, customer name or phone. */
+export const savedInvoiceSearchSchema = z.string().trim().min(1).max(80);
 
 export const savedInvoiceIdSchema = z.number().int().positive();

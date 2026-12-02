@@ -787,3 +787,13 @@ The measured free space now runs from the end of everything after the items (tot
 - **Reopen:** the button opens a small "Open invoice" box with one number field (digits only, up to 6) and an arrow button. The latest saved invoice or quotation with that number (by `updatedAt`) loads straight into the form; a wrong number shows "No saved invoice with that number." The list, search and preview are removed (`listSavedInvoicesAction` → `loadInvoiceByNumberAction`). Invoices printed without a number are still saved and counted but can't be reopened.
 - **Cleanup:** records whose `updatedAt` is more than 60 days old are deleted at the start of every save and every reopen (no cron on shared hosting). Reprinting an invoice resets its 60 days.
 **Consequences:** No schema change. Unit test for the number field; the invoice e2e test reopens by number and checks the not-found message.
+
+### ADR-096 — Seven-dot trigger; one search bar for number, name or phone
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** The owner wanted the hidden trigger to look like decoration and a more premium search that also finds invoices by customer name or phone, with no dialog heading.
+**Decision:** Amends ADR-095.
+- **Trigger:** the centre of the invoice header is a row of seven 6 px dots in the line colour. Only the 4th is a `<button>` (accessible name "Saved invoices", focus ring when focused); its tap area is padded to about 30 px with a pseudo-element. The others are decorative.
+- **Search:** a modal with no heading (`aria-label="Find a saved invoice"`), placed high on the page: one wide rounded bar (up to 40 rem) with a search icon, the field ("Invoice no., name or phone") and a Find button. Errors show in a small pill under it. Esc or a click outside closes it.
+- **Matching** (`findSavedInvoice`): up to 6 digits is tried as an invoice number first; otherwise, or when no number matches, the customer name or phone contains the text (LIKE-escaped). The most recently printed match loads straight into the form; there is still no list. Expired records (60 days) are cleared first.
+- `loadInvoiceByNumberAction` is replaced by `findSavedInvoiceAction`; `savedInvoiceNumberSchema` by `savedInvoiceSearchSchema` (1–80 characters).
+**Consequences:** No schema change. A name shared by several customers opens the most recently printed one; use the number or phone to be exact. Unit test for the search field; the e2e test checks a miss and a name search.

@@ -34,6 +34,20 @@ export function findInvoiceByNumber(number: string) {
   });
 }
 
+/**
+ * The most recently printed invoice or quotation whose customer name or phone contains `term`
+ * (already LIKE-escaped; ADR-096).
+ */
+export function findInvoiceByCustomer(term: string) {
+  return db.invoice.findFirst({
+    where: {
+      OR: [{ customerName: { contains: term } }, { customerPhone: { contains: term } }],
+    },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true, draft: true },
+  });
+}
+
 /** Deletes records not printed or changed since `before` (ADR-095). */
 export async function deleteInvoicesNotUpdatedSince(before: Date): Promise<number> {
   const result = await db.invoice.deleteMany({ where: { updatedAt: { lt: before } } });

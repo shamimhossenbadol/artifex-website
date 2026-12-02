@@ -11,7 +11,6 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { cn } from "@/lib/utils";
 import {
   ADVANCE_METHODS,
   DOCUMENT_KINDS,
@@ -33,7 +32,6 @@ import {
   nextSignaturePlacement,
   signatureLayout,
   type AdvanceMethod,
-  type DocumentKind,
   type InvoiceDraft,
   type InvoiceItem,
   type InvoiceReAdvance,
@@ -45,6 +43,7 @@ import { saveInvoiceAction } from "@/server/actions/invoice.actions";
 import type { ChallanProductOption } from "@/server/services/challan.service";
 import type { InvoiceStats } from "@/server/services/invoice.service";
 import { sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
+import { SegmentedSwitch } from "../SegmentedSwitch";
 import { useToast } from "../Toaster";
 import { INVOICE_PREVIEW_ID, InvoiceSheet } from "./InvoiceSheet";
 import { SavedInvoices } from "./SavedInvoices";
@@ -175,44 +174,6 @@ function measurePreview(liftMm: number) {
     bottomRoom: BOTTOM_SIGNATURE_EXTRA + signatureHeight + liftMm * PX_PER_MM,
     emptySpace,
   };
-}
-
-/**
- * Invoice | Quotation (ADR-092): a segmented control of two toggle buttons; the pressed one is
- * filled with ink, like the catalogue's sort chips.
- */
-function KindSwitch({
-  value,
-  onChange,
-}: {
-  value: DocumentKind;
-  onChange: (kind: DocumentKind) => void;
-}) {
-  return (
-    <div
-      role="group"
-      aria-label="Document type"
-      className="border-line bg-surface grid grid-cols-2 gap-1 rounded-md border p-1"
-    >
-      {DOCUMENT_KINDS.map((kind) => {
-        const active = kind.value === value;
-        return (
-          <button
-            key={kind.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(kind.value)}
-            className={cn(
-              "text-small focus-visible:focus-ring min-h-11 rounded-sm px-4 font-medium transition-colors duration-200 ease-out",
-              active ? "bg-ink text-bg" : "text-ink-soft hover:text-ink",
-            )}
-          >
-            {kind.label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 /**
@@ -431,7 +392,12 @@ export function InvoiceMaker({
           }}
         >
           {/* Invoice when actually sold, quotation for a price idea (ADR-092). */}
-          <KindSwitch value={draft.kind} onChange={(kind) => set("kind", kind)} />
+          <SegmentedSwitch
+            label="Document type"
+            options={DOCUMENT_KINDS}
+            value={draft.kind}
+            onChange={(kind) => set("kind", kind)}
+          />
 
           <section className="admin-card flex flex-col gap-5 p-5">
             <h2 className="text-h3">Customer</h2>

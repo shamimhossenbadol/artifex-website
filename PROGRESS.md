@@ -86,6 +86,8 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-02 — ADR-098: challan Challan | Gate Pass switch (shared SegmentedSwitch), units and decimal quantities, h2 title without red bar, helper text removed. Typecheck, lint, 358 unit tests pass; e2e updated — challan lib/maker/sheet, SegmentedSwitch, InvoiceMaker, tests, docs
+- 2026-12-02 — ADR-097: no focus border/glow on the saved-invoice search field; dots 4-6-8-10-8-6-4 px with the centre one as the button — SavedInvoices, globals.css, docs
 - 2026-12-02 — ADR-096: seven-dot header trigger (4th dot is the button), header-less wide search bar finding saved invoices by number, name or phone. Typecheck, lint, 356 unit tests pass; e2e updated — SavedInvoices, InvoiceMaker, invoice repo/service/actions/validation, tests, docs
 - 2026-12-02 — ADR-095: reopen saved invoices by number (no list), centred blank button, one-line counts pill without Total, 60-day cleanup on save/reopen. Typecheck, lint, 356 unit tests pass; e2e updated — invoice repo/service/actions/validation, SavedInvoices, InvoiceMaker, tests, docs
 - 2026-12-02 — ADR-094: saved invoices (new `Invoice` table + migration), save on Print, hidden blank reopen button with search dialog, header counts (this month / last month / total). Typecheck, lint, 355 unit tests pass; not checked in a browser locally (admin password unknown), invoice e2e test extended — prisma, invoice lib/validation/repo/service/actions, InvoiceMaker, SavedInvoices, invoice page, tests, docs

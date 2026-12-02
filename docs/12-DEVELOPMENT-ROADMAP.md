@@ -129,6 +129,8 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] Saved invoices: save on Print, hidden reopen button, header counts (ADR-094)
 - [x] Reopen by number, centred hidden button, one-line counts, 60-day cleanup (ADR-095)
 - [x] Seven-dot trigger; search saved invoices by number, name or phone (ADR-096)
+- [x] Borderless search focus; graduated dots (ADR-097)
+- [x] Challan: Challan / Gate Pass switch, units, invoice-size title (ADR-098)
 
 ## Phase 8 — SEO, security & performance hardening
 - [x] `sitemap.ts`, `robots.ts`, canonical audit (ADR-037) — [ ] OG image check in the Facebook Sharing Debugger (owner, after the domain is final)

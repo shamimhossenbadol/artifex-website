@@ -10,8 +10,9 @@ import type { InvoiceDraft } from "@/lib/invoice";
 import { cn } from "@/lib/utils";
 import { findSavedInvoiceAction } from "@/server/actions/invoice.actions";
 
-const DOTS = 7;
-/** The dot that opens the search (1-based). */
+/** Seven dots growing towards the centre, 2-3-4-5-4-3-2 (4 to 10 px; ADR-097). */
+const DOT_SIZES = ["size-1", "size-1.5", "size-2", "size-2.5", "size-2", "size-1.5", "size-1"];
+/** The dot that opens the search (1-based): the largest, in the centre. */
 const SECRET_DOT = 4;
 
 export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceDraft) => void }) {
@@ -29,7 +30,7 @@ export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceD
       {/* Seven dots; the 4th is the button. All look the same, and its hit area is padded with a
           pseudo-element so it stays easy to tap. */}
       <div className="flex items-center gap-2.5">
-        {Array.from({ length: DOTS }, (_, i) =>
+        {DOT_SIZES.map((size, i) =>
           i + 1 === SECRET_DOT ? (
             <button
               key={i}
@@ -42,10 +43,13 @@ export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceD
                 dialogRef.current?.showModal();
                 inputRef.current?.focus();
               }}
-              className="bg-line focus-visible:focus-ring relative size-1.5 rounded-full before:absolute before:-inset-3 before:content-['']"
+              className={cn(
+                "bg-line focus-visible:focus-ring relative shrink-0 rounded-full before:absolute before:-inset-2.5 before:content-['']",
+                size,
+              )}
             />
           ) : (
-            <span key={i} aria-hidden className="bg-line size-1.5 rounded-full" />
+            <span key={i} aria-hidden className={cn("bg-line shrink-0 rounded-full", size)} />
           ),
         )}
       </div>
@@ -83,7 +87,8 @@ export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceD
           <div
             className={cn(
               "bg-surface shadow-card flex items-center gap-2 rounded-full border p-1.5 pl-5 transition-colors duration-200",
-              error ? "border-danger" : "border-line focus-within:border-walnut",
+              // No focus border or glow on the bar (ADR-097): the caret shows where to type.
+              error ? "border-danger" : "border-line",
             )}
           >
             <Search aria-hidden strokeWidth={1.5} className="text-muted size-5 shrink-0" />
@@ -103,7 +108,8 @@ export function SavedInvoices({ onOpen }: { onOpen: (id: number, draft: InvoiceD
                 enterKeyHint="search"
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? errorId : undefined}
-                className="text-body text-ink placeholder:text-muted h-11 w-full bg-transparent outline-none"
+                data-bare-field
+                className="text-body text-ink placeholder:text-muted h-11 w-full bg-transparent outline-none focus-visible:outline-none"
               />
             </label>
             <Button type="submit" disabled={pending} className="shrink-0 rounded-full px-6">

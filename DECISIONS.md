@@ -797,3 +797,21 @@ The measured free space now runs from the end of everything after the items (tot
 - **Matching** (`findSavedInvoice`): up to 6 digits is tried as an invoice number first; otherwise, or when no number matches, the customer name or phone contains the text (LIKE-escaped). The most recently printed match loads straight into the form; there is still no list. Expired records (60 days) are cleared first.
 - `loadInvoiceByNumberAction` is replaced by `findSavedInvoiceAction`; `savedInvoiceNumberSchema` by `savedInvoiceSearchSchema` (1–80 characters).
 **Consequences:** No schema change. A name shared by several customers opens the most recently printed one; use the number or phone to be exact. Unit test for the search field; the e2e test checks a miss and a name search.
+
+### ADR-097 — Borderless focus in the saved-invoice search; graduated dots
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** The owner saw a coloured border and glow when the search field was focused and wanted none, and wanted the seven dots to grow towards the centre.
+**Decision:** Amends ADR-096.
+- **Search field:** the bar keeps its hairline border but no longer turns walnut on focus, and the field has no outline or gold halo (the admin-wide field halo skips inputs marked `data-bare-field`). The caret and the open dialog show where focus is; this is an owner-approved exception to the visible-focus rule (05 §5) for this one field. The red error border is kept.
+- **Dots:** sizes 4, 6, 8, 10, 8, 6, 4 px (the requested 2-3-4-5-4-3-2 ratio). The largest, centre (4th) dot is the button; its tap area is about 30 px.
+**Consequences:** CSS and component only; no data change.
+
+### ADR-098 — Challan: Challan | Gate Pass switch, units, invoice-size title
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** The owner wanted the challan maker to work like the invoice maker: a dedicated choice between a delivery challan and a gate pass, units on items, the same title size, no red line under the title and no "nothing is saved" helper text.
+**Decision:** Amends ADR-046.
+- **Switch:** a shared `SegmentedSwitch` (now also used by the invoice's Invoice | Quotation) sets `kind` = "challan" | "gatepass". Only the printed title ("Delivery Challan" / "Gate Pass"), the sheet's accessible name and the Print button change. Clear keeps the choice. Still nothing is stored.
+- **Title:** `text-h2` with `leading-none`, like the invoice; the short brand-red bar under it is removed.
+- **Units:** each item has a unit from `INVOICE_UNITS` (pcs by default) in a Unit dropdown beside Qty, and a Unit column on the sheet. Quantities may have up to two decimals (e.g. 27.5 yds), still above 0 and at most 999. The total quantity (form and sheet) shows only when every item has the same unit, with that unit.
+- The helper line under the buttons ("Nothing is saved…") is removed.
+**Consequences:** No new dependency, no data change. Unit tests cover the title, decimals and the common unit; the challan e2e test switches to Gate Pass and picks a unit.

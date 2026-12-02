@@ -9,19 +9,23 @@ import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import {
+  CHALLAN_KINDS,
   MAX_CHALLAN_ITEMS,
-  MAX_CHALLAN_QUANTITY,
   challanDateInput,
   challanProblems,
+  commonUnit,
   filledItems,
   totalQuantity,
   type ChallanBusiness,
   type ChallanDraft,
   type ChallanItem,
 } from "@/lib/challan";
+import { INVOICE_UNITS } from "@/lib/invoice";
 import type { ChallanProductOption } from "@/server/services/challan.service";
+import { SegmentedSwitch } from "../SegmentedSwitch";
 import { CHALLAN_PREVIEW_ID, ChallanSheet, sheetOverflows } from "./ChallanSheet";
 
 export const CHALLAN_PRINT_ROOT_ID = "challan-print-root";
@@ -32,10 +36,13 @@ const emptyItem = (): ChallanItem => ({
   description: "",
   note: "",
   quantity: "1",
+  // The invoice's unit list, "pcs" by default (ADR-098).
+  unit: "pcs",
 });
 
 function newDraft(at: Date): ChallanDraft {
   return {
+    kind: "challan",
     date: challanDateInput(at),
     customerName: "",
     customerPhone: "",
@@ -104,6 +111,10 @@ export function ChallanMaker({
       items: d.items.map((item) => (item.key === key ? { ...item, ...patch } : item)),
     }));
 
+  const items = filledItems(draft.items);
+  const unit = commonUnit(draft.items);
+  const printLabel = draft.kind === "gatepass" ? "Print gate pass" : "Print challan";
+
   function print() {
     if (problems.length > 0) {
       setShowProblems(true);
@@ -121,6 +132,14 @@ export function ChallanMaker({
           print();
         }}
       >
+        {/* Challan or gate pass (ADR-098): only the printed title changes. */}
+        <SegmentedSwitch
+          label="Document type"
+          options={CHALLAN_KINDS}
+          value={draft.kind}
+          onChange={(kind) => set("kind", kind)}
+        />
+
         <section className="admin-card flex flex-col gap-5 p-5">
           <h2 className="text-h3">Customer</h2>
           <Field label="Name">
@@ -155,10 +174,8 @@ export function ChallanMaker({
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-h3">Items</h2>
             <p className="text-small text-muted tabular-nums">
-              {filledItems(draft.items).length === 1
-                ? "1 item"
-                : `${filledItems(draft.items).length} items`}{" "}
-              · {totalQuantity(draft.items)} pcs
+              {items.length === 1 ? "1 item" : `${items.length} items`}
+              {unit && ` · ${totalQuantity(draft.items)} ${unit}`}
             </p>
           </div>
           <p className="text-small text-muted -mt-2">
@@ -172,30 +189,39 @@ export function ChallanMaker({
           <ol className="flex flex-col gap-4">
             {draft.items.map((item, index) => (
               <li key={item.key} className="border-line flex flex-col gap-3 border-b pb-4">
-                <div className="flex items-end gap-2">
-                  <div className="min-w-0 flex-1">
-                    <Field label={`Item ${index + 1}`}>
-                      <Input
-                        list={listId}
-                        value={item.description}
-                        onChange={(e) => setItem(item.key, { description: e.target.value })}
-                        maxLength={120}
-                        autoComplete="off"
-                      />
-                    </Field>
-                  </div>
-                  <div className="w-20 shrink-0">
-                    <Field label="Qty">
-                      <Input
-                        inputMode="numeric"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          setItem(item.key, { quantity: e.target.value.replace(/\D/g, "") })
-                        }
-                        maxLength={3}
-                      />
-                    </Field>
-                  </div>
+                <Field label={`Item ${index + 1}`}>
+                  <Input
+                    list={listId}
+                    value={item.description}
+                    onChange={(e) => setItem(item.key, { description: e.target.value })}
+                    maxLength={120}
+                    autoComplete="off"
+                  />
+                </Field>
+                {/* Quantity (up to two decimals) and unit, like the invoice (ADR-098). */}
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Qty">
+                    <Input
+                      inputMode="decimal"
+                      value={item.quantity}
+                      onChange={(e) =>
+                        setItem(item.key, { quantity: e.target.value.replace(/[^\d.]/g, "") })
+                      }
+                      maxLength={6}
+                    />
+                  </Field>
+                  <Field label="Unit">
+                    <Select
+                      value={item.unit}
+                      onChange={(e) => setItem(item.key, { unit: e.target.value })}
+                    >
+                      {INVOICE_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                 </div>
                 <div className="flex items-end gap-2">
                   <div className="min-w-0 flex-1">
@@ -233,9 +259,7 @@ export function ChallanMaker({
             <Plus aria-hidden strokeWidth={1.5} className="size-4" />
             Add item
           </Button>
-          <p className="text-small text-muted">
-            Up to {MAX_CHALLAN_ITEMS} items, quantities 1–{MAX_CHALLAN_QUANTITY}.
-          </p>
+          <p className="text-small text-muted">Up to {MAX_CHALLAN_ITEMS} items.</p>
         </section>
 
         <section className="admin-card flex flex-col gap-5 p-5">
@@ -317,13 +341,14 @@ export function ChallanMaker({
         <div className="flex flex-wrap gap-3">
           <Button type="submit">
             <Printer aria-hidden strokeWidth={1.5} className="size-4" />
-            Print challan
+            {printLabel}
           </Button>
           <Button
             type="button"
             variant="secondary"
             onClick={() => {
-              setDraft(newDraft(new Date()));
+              // A new one keeps the Challan / Gate Pass choice (ADR-098).
+              setDraft((d) => ({ ...newDraft(new Date()), kind: d.kind }));
               setShowProblems(false);
             }}
           >
@@ -331,10 +356,6 @@ export function ChallanMaker({
             Clear
           </Button>
         </div>
-        <p className="text-small text-muted">
-          Nothing is saved: the challan exists only on this page. Printing keeps the form; use Clear
-          to start a new one.
-        </p>
       </form>
 
       <section aria-label="Preview" className="xl:sticky xl:top-6">

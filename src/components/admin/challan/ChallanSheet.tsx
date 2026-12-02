@@ -1,9 +1,12 @@
 // The printable delivery challan (ADR-046): an A4 sheet in the style of the shop's letterhead
 // (shared with the invoice, print/Letterhead.tsx) —
 // logo left, address/phones/email right, a brand-red rule, a faint logo watermark — then the
-// customer, the items, signatures and the website on a red band. Exactly one A4 page (210 × 297 mm)
+// title (Delivery Challan or Gate Pass, ADR-098), the customer, the items with units, signatures
+// and the website on a red band. Exactly one A4 page (210 × 297 mm)
 // for both the on-screen preview and the print copy; it renders the form and keeps nothing.
 import {
+  challanTitle,
+  commonUnit,
   filledItems,
   formatChallanDate,
   parseQuantity,
@@ -85,22 +88,20 @@ export function ChallanSheet({
   const items = filledItems(draft.items);
   const total = totalQuantity(draft.items);
   const date = formatChallanDate(draft.date);
+  // "Delivery Challan" or "Gate Pass" (ADR-098).
+  const title = challanTitle(draft.kind);
+  // A total only when every item has the same unit.
+  const unit = commonUnit(draft.items);
 
   return (
-    <article
-      id={id}
-      aria-label="Delivery challan / gate pass"
-      className={cn(A4_SHEET_CLASS, className)}
-    >
+    <article id={id} aria-label={title} className={cn(A4_SHEET_CLASS, className)}>
       <SheetWatermark />
       <SheetLetterhead business={business} />
 
-      {/* Title with a brand-red accent; salesman and date as labelled blocks with a hairline. */}
+      {/* A large title like the invoice's, no red accent (ADR-098); salesman and date as labelled
+          blocks with a hairline. */}
       <div className="mt-7 flex items-end justify-between gap-6">
-        <div className="min-w-0">
-          <h2 className="text-h3 leading-tight whitespace-nowrap">Delivery Challan / Gate Pass</h2>
-          <div aria-hidden className="bg-brand mt-3 h-[0.7mm] w-[14mm]" />
-        </div>
+        <h2 className="text-h2 min-w-0 leading-none whitespace-nowrap">{title}</h2>
         <dl className="flex shrink-0 items-stretch">
           <div className="pr-6 text-right">
             <dt className={LABEL}>Salesman</dt>
@@ -139,15 +140,18 @@ export function ChallanSheet({
             <th scope="col" className="text-small px-3 py-2.5 font-semibold">
               Item description
             </th>
-            <th scope="col" className="text-small w-[24mm] px-3 py-2.5 text-right font-semibold">
+            <th scope="col" className="text-small w-[22mm] px-3 py-2.5 text-right font-semibold">
               Qty
+            </th>
+            <th scope="col" className="text-small w-[18mm] px-3 py-2.5 font-semibold">
+              Unit
             </th>
           </tr>
         </thead>
         <tbody>
           {items.length === 0 ? (
             <tr className="border-line border-b">
-              <td colSpan={3} className="text-small text-muted px-3 py-6 text-center">
+              <td colSpan={4} className="text-small text-muted px-3 py-6 text-center">
                 Items appear here as you add them.
               </td>
             </tr>
@@ -164,11 +168,12 @@ export function ChallanSheet({
                 <td className="text-ink px-3 py-2 text-right font-medium tabular-nums">
                   {parseQuantity(item.quantity) ?? "—"}
                 </td>
+                <td className="text-small text-ink-soft px-3 py-2">{item.unit}</td>
               </tr>
             ))
           )}
         </tbody>
-        {items.length > 0 && (
+        {items.length > 0 && unit && (
           <tfoot>
             <tr>
               <td />
@@ -176,6 +181,7 @@ export function ChallanSheet({
                 Total quantity
               </td>
               <td className="text-ink px-3 py-3 text-right font-semibold tabular-nums">{total}</td>
+              <td className="text-small text-ink-soft px-3 py-3">{unit}</td>
             </tr>
           </tfoot>
         )}

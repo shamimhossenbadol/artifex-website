@@ -454,7 +454,14 @@ test("challan: fill, preview, print only the sheet, keep the form, clear on dema
   await expect(preview.getByText("E2E Customer")).toBeVisible();
   await expect(preview.getByText("Signature L-Shape Sofa")).toBeVisible();
   await expect(preview.getByText(/^Email: /)).toBeVisible();
-  await expect(preview.getByText("Delivery Challan / Gate Pass")).toBeVisible();
+  // ADR-098: Challan | Gate Pass switch sets the printed title; items have a unit.
+  await expect(preview.getByRole("heading", { name: "Delivery Challan" })).toBeVisible();
+  await page.getByLabel("Unit").selectOption("set");
+  await expect(preview.getByRole("cell", { name: "set", exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Gate Pass" }).click();
+  await expect(preview.getByRole("heading", { name: "Gate Pass" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print gate pass" })).toBeVisible();
+  await page.getByRole("button", { name: "Challan", exact: true }).click();
 
   // Driver details are optional (ADR-066): off by default, printed under the items when on.
   await expect(preview.getByText("Driver & vehicle")).toHaveCount(0);

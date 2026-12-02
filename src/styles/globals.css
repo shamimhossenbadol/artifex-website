@@ -335,7 +335,8 @@ html:has(dialog[open]:modal) {
     border-color 150ms var(--ease-out),
     box-shadow 200ms var(--ease-out);
 }
-.admin-root :is(input, select, textarea):focus {
+/* [data-bare-field]: a field inside its own styled bar (the saved-invoice search, ADR-097). */
+.admin-root :is(input, select, textarea):not([data-bare-field]):focus {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-gold) 22%, transparent);
 }
 .admin-root button:not(:disabled) {

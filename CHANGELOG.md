@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-02 — Challan: a Challan | Gate Pass switch sets the printed title, items have a unit (pcs, set, feet…) and quantities can have decimals; the title matches the invoice's size without the red line, and the "Nothing is saved" note is gone (ADR-098).
+- 2026-12-02 — Invoice screen: the saved-invoice search shows no border or glow when focused, and the seven header dots grow towards the larger centre dot (ADR-097).
 - 2026-12-02 — Invoice screen: the hidden button is now the 4th of seven small dots in the header, and it opens a wide search bar that finds a saved invoice by number, customer name or phone (ADR-096).
 - 2026-12-02 — Invoice screen: the hidden button sits in the centre of the header and reopens a saved invoice by typing its number (no list). The counts are one compact line (this month, last month). Saved invoices not printed for 60 days are deleted automatically (ADR-095).
 - 2026-12-02 — Invoices and quotations are saved when printed and can be reopened (to reprint or add a re-advance) from a hidden button in the invoice screen header, which also shows invoices made this month, last month and in total. New `Invoice` table (ADR-094).

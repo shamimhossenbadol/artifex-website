@@ -1,8 +1,11 @@
-// Delivery challan helpers (ADR-046): dates, quantities and the "ready to print" checks.
+// Delivery challan helpers (ADR-046, ADR-098): dates, quantities, units, the title and the
+// "ready to print" checks.
 import { describe, expect, it } from "vitest";
 import {
   challanDateInput,
   challanProblems,
+  challanTitle,
+  commonUnit,
   filledItems,
   formatChallanDate,
   parseQuantity,
@@ -11,14 +14,16 @@ import {
   type ChallanItem,
 } from "@/lib/challan";
 
-const item = (description: string, quantity = "1", note = ""): ChallanItem => ({
+const item = (description: string, quantity = "1", note = "", unit = "pcs"): ChallanItem => ({
   key: Math.random(),
   description,
   quantity,
   note,
+  unit,
 });
 
 const ready: ChallanDraft = {
+  kind: "challan",
   date: "2026-11-14",
   customerName: "Rahim Uddin",
   customerPhone: "01711-223344",
@@ -46,17 +51,36 @@ describe("challan dates", () => {
   });
 });
 
+describe("title (ADR-098)", () => {
+  it("prints Delivery Challan or Gate Pass", () => {
+    expect(challanTitle("challan")).toBe("Delivery Challan");
+    expect(challanTitle("gatepass")).toBe("Gate Pass");
+  });
+});
+
 describe("items", () => {
-  it("parses quantities from 1 to 999", () => {
+  it("parses quantities above 0 up to 999, with up to two decimals (ADR-098)", () => {
     expect(parseQuantity("1")).toBe(1);
     expect(parseQuantity("999")).toBe(999);
-    for (const bad of ["0", "1000", "", "2.5", "-1", "abc"]) expect(parseQuantity(bad)).toBeNull();
+    expect(parseQuantity("2.5")).toBe(2.5);
+    expect(parseQuantity("27.75")).toBe(27.75);
+    for (const bad of ["0", "0.00", "1000", "", "2.555", "-1", "abc", "1."]) {
+      expect(parseQuantity(bad)).toBeNull();
+    }
   });
 
   it("ignores blank rows and totals the quantities", () => {
     const items = [item("Sofa", "2"), item("   ", "5"), item("Chair", "6")];
     expect(filledItems(items)).toHaveLength(2);
     expect(totalQuantity(items)).toBe(8);
+    expect(totalQuantity([item("Fabric", "27.5"), item("Fabric", "0.25")])).toBe(27.75);
+  });
+
+  it("only has a common unit when every filled item shares it", () => {
+    expect(commonUnit([item("Sofa"), item("Chair")])).toBe("pcs");
+    expect(commonUnit([item("Sofa"), item("Fabric", "10", "", "yds")])).toBeNull();
+    expect(commonUnit([item("Fabric", "10", "", "yds"), item("  ", "1", "", "pcs")])).toBe("yds");
+    expect(commonUnit([])).toBeNull();
   });
 });
 
@@ -76,7 +100,7 @@ describe("ready to print", () => {
     expect(problems).toEqual([
       "Add the customer's name.",
       "Add the delivery address.",
-      "Every item needs a quantity from 1 to 999.",
+      "Every item needs a quantity above 0, up to 999 (two decimals at most).",
       "Choose the date.",
     ]);
     expect(challanProblems({ ...ready, items: [item("")] })).toContain("Add at least one item.");

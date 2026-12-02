@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-01 |
+| **Last updated** | 2026-12-02 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -86,6 +86,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-02 — ADR-094: saved invoices (new `Invoice` table + migration), save on Print, hidden blank reopen button with search dialog, header counts (this month / last month / total). Typecheck, lint, 355 unit tests pass; not checked in a browser locally (admin password unknown), invoice e2e test extended — prisma, invoice lib/validation/repo/service/actions, InvoiceMaker, SavedInvoices, invoice page, tests, docs
 - 2026-12-01 — ADR-093: compact admin headers, no dashboard welcome or sidebar labels, one-line auto-applying products toolbar, journal list without search, hairline panel titles, pill settings tabs, account summary card, image-only promo banners (no migration). Typecheck, lint, 351 unit tests pass; not checked in a browser locally (admin password unknown), CI e2e covers the admin flows — admin pages/components, PromoBanners, validation/home.ts, home-admin.service.ts, tests, docs
 - 2026-12-01 — ADR-092: Invoice | Quotation segmented switch on the invoice maker (title, number label and Print button follow it). Typecheck, lint and invoice unit tests pass; not checked in the browser (local admin password unknown) — src/lib/invoice.ts, InvoiceMaker, InvoiceSheet, tests/unit/invoice.test.ts, docs
 - 2026-11-26 — ADR-091: phone hero back to 60vw, one-line centred © / credit with bottom padding above the floating buttons, /blog title and intro hidden on phones, smaller Bangla title sizes. Checked at 375 px with a temporary no-DB page (removed) — HeroSlider, Footer, blog page, globals.css, admin homepage hint, tests/e2e/layout.spec.ts, docs

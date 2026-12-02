@@ -17,10 +17,12 @@ import {
   parseAmount,
   reAdvanceLabel,
   roundMoney,
+  dhakaMonthStarts,
   type InvoiceDraft,
   type InvoiceItem,
   type InvoiceReAdvance,
 } from "@/lib/invoice";
+import { invoiceDraftSchema } from "@/lib/validation/invoice";
 
 const item = (over: Partial<InvoiceItem> = {}): InvoiceItem => ({
   key: 1,
@@ -275,5 +277,41 @@ describe("re-advances (ADR-086)", () => {
     expect(invoiceProblems(draft({ reAdvances: [row({ date: "" })] }))).toContain(
       "Every re-advance needs a date.",
     );
+  });
+});
+
+// --- ADR-094: saved invoices. -------------------------------------------------------------------
+
+describe("saved invoice form", () => {
+  it("accepts the form as the maker builds it, quotations included", () => {
+    expect(invoiceDraftSchema.safeParse(draft()).success).toBe(true);
+    expect(invoiceDraftSchema.safeParse(draft({ kind: "quotation" })).success).toBe(true);
+  });
+
+  it("rejects values the form can't produce", () => {
+    expect(invoiceDraftSchema.safeParse({ ...draft(), kind: "receipt" }).success).toBe(false);
+    expect(invoiceDraftSchema.safeParse(draft({ items: [item({ unit: "tons" })] })).success).toBe(
+      false,
+    );
+    expect(invoiceDraftSchema.safeParse(draft({ invoiceNumber: "INV-1" })).success).toBe(false);
+    expect(invoiceDraftSchema.safeParse(draft({ customerName: "x".repeat(81) })).success).toBe(
+      false,
+    );
+    expect(invoiceDraftSchema.safeParse(draft({ items: [] })).success).toBe(false);
+  });
+});
+
+describe("dhakaMonthStarts", () => {
+  it("uses Dhaka calendar months (UTC+6)", () => {
+    // 1 Dec 2026, 02:00 in Dhaka is still 30 Nov in UTC.
+    const { thisMonth, lastMonth } = dhakaMonthStarts(new Date("2026-11-30T20:00:00Z"));
+    expect(thisMonth.toISOString()).toBe("2026-11-30T18:00:00.000Z");
+    expect(lastMonth.toISOString()).toBe("2026-10-31T18:00:00.000Z");
+  });
+
+  it("rolls back across the new year", () => {
+    const { thisMonth, lastMonth } = dhakaMonthStarts(new Date("2027-01-15T06:00:00Z"));
+    expect(thisMonth.toISOString()).toBe("2026-12-31T18:00:00.000Z");
+    expect(lastMonth.toISOString()).toBe("2026-11-30T18:00:00.000Z");
   });
 });

@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- 2026-12-02 — Invoices and quotations are saved when printed and can be reopened (to reprint or add a re-advance) from a hidden button in the invoice screen header, which also shows invoices made this month, last month and in total. New `Invoice` table (ADR-094).
+
 ### Changed
 - 2026-12-01 — Admin refresh: compact page headers without intro text, no welcome block on the dashboard, no "Admin"/"Manage" labels in the sidebar, a one-line products toolbar that applies filters straight away, a Journal list without search, pill tabs in Settings and a summary card on Account. Promo banners are image only on the site and in the form (ADR-093).
 - 2026-12-01 — Admin invoice maker: an Invoice | Quotation switch at the top of the form. Quotation prints the same sheet titled "Quotation" with "Quotation no." (ADR-092).

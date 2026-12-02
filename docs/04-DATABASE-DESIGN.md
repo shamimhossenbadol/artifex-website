@@ -12,6 +12,7 @@ HomeHero (singleton)   HomeHeroSlide *   PromoBanner *
 SiteSetting (singleton)
 AdminUser   LoginAttempt
 SiteEvent (first-party visit/click counts, ADR-040)
+Invoice (saved invoices and quotations, ADR-094)
 ```
 
 ## 2. Conventions
@@ -238,6 +239,24 @@ model SiteEvent {                     // first-party, cookieless visit/click cou
   @@index([type, createdAt])
 }
 // Replaces the planned InquiryClick table. Rows older than 400 days are pruned while recording.
+
+model Invoice {                       // saved invoices and quotations, reopened from the invoice maker (ADR-094)
+  id            Int      @id @default(autoincrement())
+  kind          String   @db.VarChar(10)               // "invoice" | "quotation"
+  number        String?  @db.VarChar(6)                // optional, printed as 6 digits
+  customerName  String   @db.VarChar(80)
+  customerPhone String?  @db.VarChar(30)
+  issuedOn      DateTime @db.Date                      // the date printed on the sheet (Dhaka day)
+  subtotal      Decimal  @db.Decimal(12, 2)
+  due           Decimal  @db.Decimal(12, 2)
+  draft         Json                                   // the whole form, validated on save and load
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([kind, createdAt])
+  @@index([updatedAt])
+}
+// Migration 20261202000000_saved_invoices. The listing columns are copied from `draft` on every save.
 ```
 
 > Implemented with Prisma 7.10 (ADR-018): the live schema is `prisma/schema.prisma`, the connection URL lives in `prisma.config.ts`, and `engineType` is no longer needed because Prisma 7 is Rust-free by default. The first migration is `prisma/migrations/20261112000000_init`.
@@ -252,6 +271,7 @@ model SiteEvent {                     // first-party, cookieless visit/click cou
 - `publishedAt` is set the first time the status becomes `PUBLISHED`.
 - A category can't be deleted while it has products (`onDelete: Restrict`); the admin is told to move the products first.
 - `LoginAttempt` rows older than 30 days are pruned opportunistically during login (no cron).
+- Saved invoices (ADR-094): the `draft` JSON is checked with `invoiceDraftSchema` (`src/lib/validation/invoice.ts`) and `invoiceProblems()` on save, and checked again when reopened. The header counts use `kind = "invoice"` and `createdAt` in Dhaka calendar months.
 - Slugs: auto-generated from the title (`slugify`, lowercase ASCII, hyphens) and editable; uniqueness is checked with a `-2`, `-3` suffix.
 
 ## 5. Key queries & indexes

@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { cn } from "@/lib/utils";
 import {
   ADVANCE_METHODS,
@@ -41,9 +42,13 @@ import {
   type SignaturePosition,
   type SignatureSide,
 } from "@/lib/invoice";
+import { saveInvoiceAction } from "@/server/actions/invoice.actions";
 import type { ChallanProductOption } from "@/server/services/challan.service";
+import type { InvoiceStats } from "@/server/services/invoice.service";
 import { sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
+import { useToast } from "../Toaster";
 import { INVOICE_PREVIEW_ID, InvoiceSheet } from "./InvoiceSheet";
+import { SavedInvoices } from "./SavedInvoices";
 
 export const INVOICE_PRINT_ROOT_ID = "invoice-print-root";
 
@@ -67,6 +72,41 @@ const emptyReAdvance = (date: string): InvoiceReAdvance => ({
   date,
   method: "",
 });
+
+/** A reopened invoice gets fresh row keys, so rows added later never clash with saved ones. */
+function rekey(draft: InvoiceDraft): InvoiceDraft {
+  return {
+    ...draft,
+    items: draft.items.map((item) => ({ ...item, key: nextKey++ })),
+    reAdvances: draft.reAdvances.map((row) => ({ ...row, key: nextReAdvanceKey++ })),
+  };
+}
+
+/**
+ * Invoices made this month, last month and in total (ADR-094), as one compact strip in the
+ * header. Quotations aren't counted.
+ */
+function InvoiceCounts({ stats }: { stats: InvoiceStats }) {
+  const cells = [
+    { label: "This month", value: stats.thisMonth },
+    { label: "Last month", value: stats.lastMonth },
+    { label: "Total", value: stats.total },
+  ];
+  return (
+    <dl aria-label="Invoices" className="admin-card divide-line flex divide-x overflow-hidden">
+      {cells.map((cell) => (
+        <div key={cell.label} className="px-4 py-2 sm:px-5">
+          <dt className="text-muted tracking-badge text-[11px] font-medium uppercase">
+            {cell.label}
+          </dt>
+          <dd className="text-ink text-lg leading-tight font-semibold tabular-nums">
+            {cell.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function newDraft(at: Date): InvoiceDraft {
   return {
@@ -223,11 +263,19 @@ export function InvoiceMaker({
   business,
   products,
   issuedAt,
+  stats,
 }: {
   business: LetterheadBusiness;
   products: ChallanProductOption[];
   issuedAt: string;
+  stats: InvoiceStats;
 }) {
+  const toast = useToast();
+  // The saved record this form updates when printed (ADR-094): set by the first print or by
+  // reopening a saved invoice; "Clear" starts a new one.
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [reopened, setReopened] = useState(false);
+  const [saving, setSaving] = useState(false);
   const productListId = useId();
   // Same starting date on the server and in the browser (from the request time).
   const [draft, setDraft] = useState<InvoiceDraft>(() => newDraft(new Date(issuedAt)));
@@ -321,7 +369,8 @@ export function InvoiceMaker({
       reAdvances: d.reAdvances.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     }));
 
-  function print() {
+  async function print() {
+    if (saving) return;
     // Measure the sheet now, not the last observed state, so Print never sends a sheet that
     // doesn't fit one A4 page (ADR-077).
     let m = measurePreview(draft.signatureLift);
@@ -340,467 +389,511 @@ export function InvoiceMaker({
       requestAnimationFrame(() => alertRef.current?.scrollIntoView({ block: "nearest" }));
       return;
     }
+    // Save first (ADR-094), then print. A failed save doesn't block printing.
+    setSaving(true);
+    try {
+      const result = await saveInvoiceAction(savedId, draft);
+      if (result.ok && result.data) setSavedId(result.data.id);
+      else toast.error(result.ok ? "The invoice wasn't saved." : `Not saved: ${result.error}`);
+    } catch {
+      toast.error("The invoice wasn't saved. Check the connection.");
+    } finally {
+      setSaving(false);
+    }
     window.print();
   }
 
+  function reopen(id: number, saved: InvoiceDraft) {
+    setDraft(rekey(saved));
+    setSavedId(id);
+    setReopened(true);
+    setShowProblems(false);
+  }
+
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-[minmax(24rem,28rem)_1fr]">
-      <form
-        className="flex flex-col gap-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          print();
-        }}
-      >
-        {/* Invoice when actually sold, quotation for a price idea (ADR-092). */}
-        <KindSwitch value={draft.kind} onChange={(kind) => set("kind", kind)} />
+    <>
+      {/* Counts, then a blank corner that opens the saved invoices (ADR-094). */}
+      <AdminPageHeader
+        title="Invoice"
+        action={
+          <div className="ml-auto flex items-center gap-2">
+            <InvoiceCounts stats={stats} />
+            <SavedInvoices onOpen={reopen} />
+          </div>
+        }
+      />
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(24rem,28rem)_1fr]">
+        <form
+          className="flex flex-col gap-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void print();
+          }}
+        >
+          {/* Invoice when actually sold, quotation for a price idea (ADR-092). */}
+          <KindSwitch value={draft.kind} onChange={(kind) => set("kind", kind)} />
 
-        <section className="admin-card flex flex-col gap-5 p-5">
-          <h2 className="text-h3">Customer</h2>
-          <Field label="Name">
-            <Input
-              value={draft.customerName}
-              onChange={(e) => set("customerName", e.target.value)}
-              maxLength={80}
-              autoComplete="off"
-            />
-          </Field>
-          <Field label="Phone (optional)">
-            <Input
-              type="tel"
-              inputMode="tel"
-              value={draft.customerPhone}
-              onChange={(e) => set("customerPhone", e.target.value)}
-              maxLength={30}
-              autoComplete="off"
-            />
-          </Field>
-          <Field label="Address (optional)">
-            <Textarea
-              value={draft.customerAddress}
-              onChange={(e) => set("customerAddress", e.target.value)}
-              rows={2}
-              maxLength={240}
-            />
-          </Field>
-        </section>
-
-        <section className="admin-card flex flex-col gap-5 p-5">
-          <h2 className="text-h3">Details</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Date">
-              <Input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
-            </Field>
-            {/* Digits only, shown and printed as 6 digits: 88 → 000088 (ADR-082). */}
-            <Field label={`${title} no. (optional)`}>
+          <section className="admin-card flex flex-col gap-5 p-5">
+            <h2 className="text-h3">Customer</h2>
+            <Field label="Name">
               <Input
-                inputMode="numeric"
-                value={draft.invoiceNumber}
-                onChange={(e) => set("invoiceNumber", invoiceNumberInput(e.target.value))}
-                onBlur={() => set("invoiceNumber", formatInvoiceNumber(draft.invoiceNumber))}
-                maxLength={6}
-                placeholder="000001"
+                value={draft.customerName}
+                onChange={(e) => set("customerName", e.target.value)}
+                maxLength={80}
                 autoComplete="off"
               />
             </Field>
-          </div>
-          {/* Printed under "Authorised signature" (ADR-084). Clear keeps it. */}
-          <Field label="Salesman (optional)">
-            <Input
-              value={draft.salesman}
-              onChange={(e) => set("salesman", e.target.value)}
-              maxLength={60}
-              autoComplete="off"
-            />
-          </Field>
-        </section>
-
-        <section className="admin-card flex flex-col gap-4 p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-h3">Items</h2>
-            <p className="text-small text-muted tabular-nums">
-              {itemCount === 1 ? "1 item" : `${itemCount} items`} · ৳{" "}
-              {formatAmount(totals.subtotal)}
-            </p>
-          </div>
-          <datalist id={productListId}>
-            {products.map((product) => (
-              <option key={product.id} value={product.label} />
-            ))}
-          </datalist>
-          <ol className="flex flex-col gap-4">
-            {draft.items.map((item, index) => {
-              const total = lineTotal(item);
-              return (
-                <li key={item.key} className="border-line flex flex-col gap-3 border-b pb-4">
-                  <div className="flex items-end gap-2">
-                    <div className="min-w-0 flex-1">
-                      <Field label={`Item ${index + 1}`}>
-                        <Input
-                          list={productListId}
-                          value={item.description}
-                          onChange={(e) => setItem(item.key, { description: e.target.value })}
-                          maxLength={120}
-                          autoComplete="off"
-                        />
-                      </Field>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={draft.items.length === 1}
-                      onClick={() =>
-                        setDraft((d) => ({
-                          ...d,
-                          items: d.items.filter((i) => i.key !== item.key),
-                        }))
-                      }
-                      className="text-ink-soft hover:text-danger inline-flex size-11 shrink-0 items-center justify-center disabled:opacity-30"
-                    >
-                      <Trash2 aria-hidden strokeWidth={1.5} className="size-5" />
-                      <span className="sr-only">Remove item {index + 1}</span>
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
-                    <Field label="Qty">
-                      <Input
-                        inputMode="decimal"
-                        value={item.quantity}
-                        onChange={(e) =>
-                          setItem(item.key, { quantity: amountOnly(e.target.value) })
-                        }
-                        maxLength={12}
-                      />
-                    </Field>
-                    {/* A fixed list of units, "pcs" by default (ADR-082). */}
-                    <Field label="Unit">
-                      <Select
-                        value={item.unit}
-                        onChange={(e) => setItem(item.key, { unit: e.target.value })}
-                      >
-                        {INVOICE_UNITS.map((unit) => (
-                          <option key={unit} value={unit}>
-                            {unit}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field label="Unit price (৳)">
-                      <Input
-                        inputMode="decimal"
-                        value={item.unitPrice}
-                        onChange={(e) =>
-                          setItem(item.key, { unitPrice: amountOnly(e.target.value) })
-                        }
-                        maxLength={14}
-                      />
-                    </Field>
-                  </div>
-                  <p className="text-small text-muted text-right tabular-nums">
-                    Line total:{" "}
-                    <span className="text-ink font-medium">
-                      {total === null ? "—" : `৳ ${formatAmount(total)}`}
-                    </span>
-                  </p>
-                </li>
-              );
-            })}
-          </ol>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setDraft((d) => ({ ...d, items: [...d.items, emptyItem()] }))}
-          >
-            <Plus aria-hidden strokeWidth={1.5} className="size-4" />
-            Add item
-          </Button>
-        </section>
-
-        <section className="admin-card flex flex-col gap-5 p-5">
-          <h2 className="text-h3">Payment</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Discount (৳, optional)">
+            <Field label="Phone (optional)">
               <Input
-                inputMode="decimal"
-                value={draft.discount}
-                onChange={(e) => set("discount", amountOnly(e.target.value))}
-                maxLength={14}
+                type="tel"
+                inputMode="tel"
+                value={draft.customerPhone}
+                onChange={(e) => set("customerPhone", e.target.value)}
+                maxLength={30}
+                autoComplete="off"
               />
             </Field>
-            <Field label="Advance paid (৳, optional)">
-              <Input
-                inputMode="decimal"
-                value={draft.advance}
-                onChange={(e) => set("advance", amountOnly(e.target.value))}
-                maxLength={14}
+            <Field label="Address (optional)">
+              <Textarea
+                value={draft.customerAddress}
+                onChange={(e) => set("customerAddress", e.target.value)}
+                rows={2}
+                maxLength={240}
               />
             </Field>
-          </div>
-          {/* Printed after "Advance paid", e.g. "Advance paid (Cash)" (ADR-081). */}
-          <Field label="Advance paid by (optional)">
-            <Select
-              value={draft.advanceMethod}
-              onChange={(e) => set("advanceMethod", e.target.value as AdvanceMethod)}
-            >
-              <option value="">Not stated</option>
-              {ADVANCE_METHODS.map((method) => (
-                <option key={method.value} value={method.value}>
-                  {method.label}
-                </option>
+          </section>
+
+          <section className="admin-card flex flex-col gap-5 p-5">
+            <h2 className="text-h3">Details</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Date">
+                <Input
+                  type="date"
+                  value={draft.date}
+                  onChange={(e) => set("date", e.target.value)}
+                />
+              </Field>
+              {/* Digits only, shown and printed as 6 digits: 88 → 000088 (ADR-082). */}
+              <Field label={`${title} no. (optional)`}>
+                <Input
+                  inputMode="numeric"
+                  value={draft.invoiceNumber}
+                  onChange={(e) => set("invoiceNumber", invoiceNumberInput(e.target.value))}
+                  onBlur={() => set("invoiceNumber", formatInvoiceNumber(draft.invoiceNumber))}
+                  maxLength={6}
+                  placeholder="000001"
+                  autoComplete="off"
+                />
+              </Field>
+            </div>
+            {/* Printed under "Authorised signature" (ADR-084). Clear keeps it. */}
+            <Field label="Salesman (optional)">
+              <Input
+                value={draft.salesman}
+                onChange={(e) => set("salesman", e.target.value)}
+                maxLength={60}
+                autoComplete="off"
+              />
+            </Field>
+          </section>
+
+          <section className="admin-card flex flex-col gap-4 p-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-h3">Items</h2>
+              <p className="text-small text-muted tabular-nums">
+                {itemCount === 1 ? "1 item" : `${itemCount} items`} · ৳{" "}
+                {formatAmount(totals.subtotal)}
+              </p>
+            </div>
+            <datalist id={productListId}>
+              {products.map((product) => (
+                <option key={product.id} value={product.label} />
               ))}
-            </Select>
-          </Field>
-          {/* Later payments after the advance: amount, date and method, printed under "Advance
-              paid" and deducted from the amount due (ADR-086). */}
-          {draft.reAdvances.length > 0 && (
+            </datalist>
             <ol className="flex flex-col gap-4">
-              {draft.reAdvances.map((row, index) => (
-                <li key={row.key} className="border-line flex flex-col gap-3 border-t pt-4">
-                  <div className="flex items-end gap-2">
-                    <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
-                      <Field label={`Re-advance ${index + 1} (৳)`}>
+              {draft.items.map((item, index) => {
+                const total = lineTotal(item);
+                return (
+                  <li key={item.key} className="border-line flex flex-col gap-3 border-b pb-4">
+                    <div className="flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <Field label={`Item ${index + 1}`}>
+                          <Input
+                            list={productListId}
+                            value={item.description}
+                            onChange={(e) => setItem(item.key, { description: e.target.value })}
+                            maxLength={120}
+                            autoComplete="off"
+                          />
+                        </Field>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={draft.items.length === 1}
+                        onClick={() =>
+                          setDraft((d) => ({
+                            ...d,
+                            items: d.items.filter((i) => i.key !== item.key),
+                          }))
+                        }
+                        className="text-ink-soft hover:text-danger inline-flex size-11 shrink-0 items-center justify-center disabled:opacity-30"
+                      >
+                        <Trash2 aria-hidden strokeWidth={1.5} className="size-5" />
+                        <span className="sr-only">Remove item {index + 1}</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
+                      <Field label="Qty">
                         <Input
                           inputMode="decimal"
-                          value={row.amount}
+                          value={item.quantity}
                           onChange={(e) =>
-                            setReAdvance(row.key, { amount: amountOnly(e.target.value) })
+                            setItem(item.key, { quantity: amountOnly(e.target.value) })
+                          }
+                          maxLength={12}
+                        />
+                      </Field>
+                      {/* A fixed list of units, "pcs" by default (ADR-082). */}
+                      <Field label="Unit">
+                        <Select
+                          value={item.unit}
+                          onChange={(e) => setItem(item.key, { unit: e.target.value })}
+                        >
+                          {INVOICE_UNITS.map((unit) => (
+                            <option key={unit} value={unit}>
+                              {unit}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <Field label="Unit price (৳)">
+                        <Input
+                          inputMode="decimal"
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            setItem(item.key, { unitPrice: amountOnly(e.target.value) })
                           }
                           maxLength={14}
                         />
                       </Field>
-                      <Field label="Paid on">
-                        <Input
-                          type="date"
-                          value={row.date}
-                          onChange={(e) => setReAdvance(row.key, { date: e.target.value })}
-                        />
-                      </Field>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraft((d) => ({
-                          ...d,
-                          reAdvances: d.reAdvances.filter((r) => r.key !== row.key),
-                        }))
-                      }
-                      className="text-ink-soft hover:text-danger inline-flex size-11 shrink-0 items-center justify-center"
-                    >
-                      <Trash2 aria-hidden strokeWidth={1.5} className="size-5" />
-                      <span className="sr-only">Remove re-advance {index + 1}</span>
-                    </button>
-                  </div>
-                  <Field label="Paid by (optional)">
-                    <Select
-                      value={row.method}
-                      onChange={(e) =>
-                        setReAdvance(row.key, { method: e.target.value as AdvanceMethod })
-                      }
-                    >
-                      <option value="">Not stated</option>
-                      {ADVANCE_METHODS.map((method) => (
-                        <option key={method.value} value={method.value}>
-                          {method.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </li>
-              ))}
+                    <p className="text-small text-muted text-right tabular-nums">
+                      Line total:{" "}
+                      <span className="text-ink font-medium">
+                        {total === null ? "—" : `৳ ${formatAmount(total)}`}
+                      </span>
+                    </p>
+                  </li>
+                );
+              })}
             </ol>
-          )}
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              setDraft((d) => ({
-                ...d,
-                reAdvances: [...d.reAdvances, emptyReAdvance(invoiceDateInput(new Date()))],
-              }))
-            }
-          >
-            <Plus aria-hidden strokeWidth={1.5} className="size-4" />
-            Add re-advance
-          </Button>
-          <dl className="bg-bg text-small flex flex-col gap-1 rounded-md px-4 py-3 tabular-nums">
-            <div className="flex justify-between">
-              <dt className="text-muted">Subtotal</dt>
-              <dd>৳ {formatAmount(totals.subtotal)}</dd>
-            </div>
-            {totals.discount > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-muted">Discount</dt>
-                <dd>− ৳ {formatAmount(totals.discount)}</dd>
-              </div>
-            )}
-            {totals.advance > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-muted">
-                  Advance paid
-                  {draft.advanceMethod && ` (${advanceMethodLabel(draft.advanceMethod)})`}
-                </dt>
-                <dd>− ৳ {formatAmount(totals.advance)}</dd>
-              </div>
-            )}
-            {totals.reAdvance > 0 && (
-              <div className="flex justify-between">
-                <dt className="text-muted">Re-advance</dt>
-                <dd>− ৳ {formatAmount(totals.reAdvance)}</dd>
-              </div>
-            )}
-            <div className="border-line text-ink mt-1 flex justify-between border-t pt-1 font-semibold">
-              <dt>Amount due</dt>
-              <dd>৳ {formatAmount(totals.due)}</dd>
-            </div>
-          </dl>
-        </section>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setDraft((d) => ({ ...d, items: [...d.items, emptyItem()] }))}
+            >
+              <Plus aria-hidden strokeWidth={1.5} className="size-4" />
+              Add item
+            </Button>
+          </section>
 
-        {/* Signature placement and optional terms (ADR-081). Clear keeps these choices. */}
-        <section className="admin-card flex flex-col gap-5 p-5">
-          <h2 className="text-h3">Signature &amp; terms</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Signature side">
-              <Select
-                value={draft.signatureSide}
-                onChange={(e) => set("signatureSide", e.target.value as SignatureSide)}
-              >
-                <option value="left">Left</option>
-                <option value="right">Right</option>
-              </Select>
-            </Field>
-            <Field label="Signature position">
-              <Select
-                value={draft.signaturePosition}
-                onChange={(e) => set("signaturePosition", e.target.value as SignaturePosition)}
-              >
-                <option value="auto">Auto</option>
-                <option value="bottom">Bottom of page</option>
-                <option value="up">After the totals</option>
-              </Select>
-            </Field>
-          </div>
-          {/* Up/down for the bottom signature: adds or removes space below it, 2 mm a step. "Up"
-              stops when there is no empty space left above it (ADR-082). */}
-          {layout === "bottom" && (
-            <MoveButtons
-              label="Signature height"
-              value={draft.signatureLift === 0 ? "Lowest" : `${draft.signatureLift} mm up`}
-              downDisabled={draft.signatureLift <= 0}
-              upDisabled={!hasRoom || draft.signatureLift >= SIGNATURE_LIFT_MAX_MM}
-              onDown={() =>
-                set("signatureLift", Math.max(0, draft.signatureLift - SIGNATURE_LIFT_STEP_MM))
-              }
-              onUp={() =>
-                set(
-                  "signatureLift",
-                  Math.min(SIGNATURE_LIFT_MAX_MM, draft.signatureLift + SIGNATURE_LIFT_STEP_MM),
-                )
-              }
-            />
-          )}
-          <fieldset className="flex flex-col gap-1">
-            <legend className="text-small text-ink mb-1 font-medium">
-              Terms &amp; conditions (optional)
-            </legend>
-            {INVOICE_TERMS.map((term) => (
-              <label key={term.id} className="text-small flex min-h-11 items-start gap-2 py-2">
-                <input
-                  type="checkbox"
-                  checked={draft.terms.includes(term.id)}
-                  onChange={(e) =>
-                    setDraft((d) => ({
-                      ...d,
-                      terms: e.target.checked
-                        ? [...d.terms, term.id]
-                        : d.terms.filter((id) => id !== term.id),
-                    }))
-                  }
-                  className="accent-ink mt-0.5 size-4 shrink-0"
+          <section className="admin-card flex flex-col gap-5 p-5">
+            <h2 className="text-h3">Payment</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Discount (৳, optional)">
+                <Input
+                  inputMode="decimal"
+                  value={draft.discount}
+                  onChange={(e) => set("discount", amountOnly(e.target.value))}
+                  maxLength={14}
                 />
-                <span>
-                  <span className="text-ink font-medium">{term.title}:</span> {term.text}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          {/* Space above the terms, like the signature height: "Move down" adds 2 mm and stops
-              when the page has no empty space left (ADR-083). */}
-          {draft.terms.length > 0 && (
-            <MoveButtons
-              label="Terms position"
-              value={draft.termsGap === 0 ? "Highest" : `${draft.termsGap} mm down`}
-              upDisabled={draft.termsGap <= 0}
-              downDisabled={!hasRoom || draft.termsGap >= TERMS_GAP_MAX_MM}
-              onUp={() => set("termsGap", Math.max(0, draft.termsGap - SIGNATURE_LIFT_STEP_MM))}
-              onDown={() =>
-                set("termsGap", Math.min(TERMS_GAP_MAX_MM, draft.termsGap + SIGNATURE_LIFT_STEP_MM))
+              </Field>
+              <Field label="Advance paid (৳, optional)">
+                <Input
+                  inputMode="decimal"
+                  value={draft.advance}
+                  onChange={(e) => set("advance", amountOnly(e.target.value))}
+                  maxLength={14}
+                />
+              </Field>
+            </div>
+            {/* Printed after "Advance paid", e.g. "Advance paid (Cash)" (ADR-081). */}
+            <Field label="Advance paid by (optional)">
+              <Select
+                value={draft.advanceMethod}
+                onChange={(e) => set("advanceMethod", e.target.value as AdvanceMethod)}
+              >
+                <option value="">Not stated</option>
+                {ADVANCE_METHODS.map((method) => (
+                  <option key={method.value} value={method.value}>
+                    {method.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {/* Later payments after the advance: amount, date and method, printed under "Advance
+              paid" and deducted from the amount due (ADR-086). */}
+            {draft.reAdvances.length > 0 && (
+              <ol className="flex flex-col gap-4">
+                {draft.reAdvances.map((row, index) => (
+                  <li key={row.key} className="border-line flex flex-col gap-3 border-t pt-4">
+                    <div className="flex items-end gap-2">
+                      <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+                        <Field label={`Re-advance ${index + 1} (৳)`}>
+                          <Input
+                            inputMode="decimal"
+                            value={row.amount}
+                            onChange={(e) =>
+                              setReAdvance(row.key, { amount: amountOnly(e.target.value) })
+                            }
+                            maxLength={14}
+                          />
+                        </Field>
+                        <Field label="Paid on">
+                          <Input
+                            type="date"
+                            value={row.date}
+                            onChange={(e) => setReAdvance(row.key, { date: e.target.value })}
+                          />
+                        </Field>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraft((d) => ({
+                            ...d,
+                            reAdvances: d.reAdvances.filter((r) => r.key !== row.key),
+                          }))
+                        }
+                        className="text-ink-soft hover:text-danger inline-flex size-11 shrink-0 items-center justify-center"
+                      >
+                        <Trash2 aria-hidden strokeWidth={1.5} className="size-5" />
+                        <span className="sr-only">Remove re-advance {index + 1}</span>
+                      </button>
+                    </div>
+                    <Field label="Paid by (optional)">
+                      <Select
+                        value={row.method}
+                        onChange={(e) =>
+                          setReAdvance(row.key, { method: e.target.value as AdvanceMethod })
+                        }
+                      >
+                        <option value="">Not stated</option>
+                        {ADVANCE_METHODS.map((method) => (
+                          <option key={method.value} value={method.value}>
+                            {method.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() =>
+                setDraft((d) => ({
+                  ...d,
+                  reAdvances: [...d.reAdvances, emptyReAdvance(invoiceDateInput(new Date()))],
+                }))
               }
-            />
+            >
+              <Plus aria-hidden strokeWidth={1.5} className="size-4" />
+              Add re-advance
+            </Button>
+            <dl className="bg-bg text-small flex flex-col gap-1 rounded-md px-4 py-3 tabular-nums">
+              <div className="flex justify-between">
+                <dt className="text-muted">Subtotal</dt>
+                <dd>৳ {formatAmount(totals.subtotal)}</dd>
+              </div>
+              {totals.discount > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Discount</dt>
+                  <dd>− ৳ {formatAmount(totals.discount)}</dd>
+                </div>
+              )}
+              {totals.advance > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">
+                    Advance paid
+                    {draft.advanceMethod && ` (${advanceMethodLabel(draft.advanceMethod)})`}
+                  </dt>
+                  <dd>− ৳ {formatAmount(totals.advance)}</dd>
+                </div>
+              )}
+              {totals.reAdvance > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Re-advance</dt>
+                  <dd>− ৳ {formatAmount(totals.reAdvance)}</dd>
+                </div>
+              )}
+              <div className="border-line text-ink mt-1 flex justify-between border-t pt-1 font-semibold">
+                <dt>Amount due</dt>
+                <dd>৳ {formatAmount(totals.due)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* Signature placement and optional terms (ADR-081). Clear keeps these choices. */}
+          <section className="admin-card flex flex-col gap-5 p-5">
+            <h2 className="text-h3">Signature &amp; terms</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Signature side">
+                <Select
+                  value={draft.signatureSide}
+                  onChange={(e) => set("signatureSide", e.target.value as SignatureSide)}
+                >
+                  <option value="left">Left</option>
+                  <option value="right">Right</option>
+                </Select>
+              </Field>
+              <Field label="Signature position">
+                <Select
+                  value={draft.signaturePosition}
+                  onChange={(e) => set("signaturePosition", e.target.value as SignaturePosition)}
+                >
+                  <option value="auto">Auto</option>
+                  <option value="bottom">Bottom of page</option>
+                  <option value="up">After the totals</option>
+                </Select>
+              </Field>
+            </div>
+            {/* Up/down for the bottom signature: adds or removes space below it, 2 mm a step. "Up"
+              stops when there is no empty space left above it (ADR-082). */}
+            {layout === "bottom" && (
+              <MoveButtons
+                label="Signature height"
+                value={draft.signatureLift === 0 ? "Lowest" : `${draft.signatureLift} mm up`}
+                downDisabled={draft.signatureLift <= 0}
+                upDisabled={!hasRoom || draft.signatureLift >= SIGNATURE_LIFT_MAX_MM}
+                onDown={() =>
+                  set("signatureLift", Math.max(0, draft.signatureLift - SIGNATURE_LIFT_STEP_MM))
+                }
+                onUp={() =>
+                  set(
+                    "signatureLift",
+                    Math.min(SIGNATURE_LIFT_MAX_MM, draft.signatureLift + SIGNATURE_LIFT_STEP_MM),
+                  )
+                }
+              />
+            )}
+            <fieldset className="flex flex-col gap-1">
+              <legend className="text-small text-ink mb-1 font-medium">
+                Terms &amp; conditions (optional)
+              </legend>
+              {INVOICE_TERMS.map((term) => (
+                <label key={term.id} className="text-small flex min-h-11 items-start gap-2 py-2">
+                  <input
+                    type="checkbox"
+                    checked={draft.terms.includes(term.id)}
+                    onChange={(e) =>
+                      setDraft((d) => ({
+                        ...d,
+                        terms: e.target.checked
+                          ? [...d.terms, term.id]
+                          : d.terms.filter((id) => id !== term.id),
+                      }))
+                    }
+                    className="accent-ink mt-0.5 size-4 shrink-0"
+                  />
+                  <span>
+                    <span className="text-ink font-medium">{term.title}:</span> {term.text}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {/* Space above the terms, like the signature height: "Move down" adds 2 mm and stops
+              when the page has no empty space left (ADR-083). */}
+            {draft.terms.length > 0 && (
+              <MoveButtons
+                label="Terms position"
+                value={draft.termsGap === 0 ? "Highest" : `${draft.termsGap} mm down`}
+                upDisabled={draft.termsGap <= 0}
+                downDisabled={!hasRoom || draft.termsGap >= TERMS_GAP_MAX_MM}
+                onUp={() => set("termsGap", Math.max(0, draft.termsGap - SIGNATURE_LIFT_STEP_MM))}
+                onDown={() =>
+                  set(
+                    "termsGap",
+                    Math.min(TERMS_GAP_MAX_MM, draft.termsGap + SIGNATURE_LIFT_STEP_MM),
+                  )
+                }
+              />
+            )}
+          </section>
+
+          {(showProblems || overflows) && problems.length > 0 && (
+            <ul
+              ref={alertRef}
+              role="alert"
+              className="border-danger/40 bg-danger/5 text-small text-danger flex flex-col gap-1 rounded-md border px-4 py-3"
+            >
+              {problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
           )}
+
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" disabled={saving}>
+              <Printer aria-hidden strokeWidth={1.5} className="size-4" />
+              Print {title.toLowerCase()}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                // A new invoice keeps the type, signature, terms and salesman choices (ADR-081,
+                // ADR-084, ADR-092).
+                setDraft((d) => ({
+                  ...newDraft(new Date()),
+                  kind: d.kind,
+                  signatureSide: d.signatureSide,
+                  signaturePosition: d.signaturePosition,
+                  signatureLift: d.signatureLift,
+                  termsGap: d.termsGap,
+                  salesman: d.salesman,
+                  terms: d.terms,
+                }));
+                setShowProblems(false);
+                setSavedId(null);
+                setReopened(false);
+              }}
+            >
+              <RotateCcw aria-hidden strokeWidth={1.5} className="size-4" />
+              Clear
+            </Button>
+          </div>
+          {reopened && (
+            <p className="text-small text-muted -mt-3">
+              Reopened from saved invoices. Printing updates the saved copy; Clear starts a new one.
+            </p>
+          )}
+        </form>
+
+        <section aria-label="Preview" className="xl:sticky xl:top-6">
+          <p className="text-small text-muted mb-2">Preview: exactly one A4 page (210 × 297 mm)</p>
+          <div ref={previewRef} className="border-line bg-sand overflow-auto rounded-md border p-4">
+            <InvoiceSheet
+              id={INVOICE_PREVIEW_ID}
+              draft={draft}
+              signature={layout}
+              business={business}
+              className="mx-auto xl:[zoom:0.72] 2xl:[zoom:0.9]"
+            />
+          </div>
         </section>
 
-        {(showProblems || overflows) && problems.length > 0 && (
-          <ul
-            ref={alertRef}
-            role="alert"
-            className="border-danger/40 bg-danger/5 text-small text-danger flex flex-col gap-1 rounded-md border px-4 py-3"
-          >
-            {problems.map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit">
-            <Printer aria-hidden strokeWidth={1.5} className="size-4" />
-            Print {title.toLowerCase()}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              // A new invoice keeps the type, signature, terms and salesman choices (ADR-081,
-              // ADR-084, ADR-092).
-              setDraft((d) => ({
-                ...newDraft(new Date()),
-                kind: d.kind,
-                signatureSide: d.signatureSide,
-                signaturePosition: d.signaturePosition,
-                signatureLift: d.signatureLift,
-                termsGap: d.termsGap,
-                salesman: d.salesman,
-                terms: d.terms,
-              }));
-              setShowProblems(false);
-            }}
-          >
-            <RotateCcw aria-hidden strokeWidth={1.5} className="size-4" />
-            Clear
-          </Button>
-        </div>
-      </form>
-
-      <section aria-label="Preview" className="xl:sticky xl:top-6">
-        <p className="text-small text-muted mb-2">Preview: exactly one A4 page (210 × 297 mm)</p>
-        <div ref={previewRef} className="border-line bg-sand overflow-auto rounded-md border p-4">
-          <InvoiceSheet
-            id={INVOICE_PREVIEW_ID}
-            draft={draft}
-            signature={layout}
-            business={business}
-            className="mx-auto xl:[zoom:0.72] 2xl:[zoom:0.9]"
-          />
-        </div>
-      </section>
-
-      {/* The print copy: a direct child of <body>, the only thing shown when printing. */}
-      {isBrowser &&
-        createPortal(
-          <div id={INVOICE_PRINT_ROOT_ID}>
-            <InvoiceSheet draft={draft} business={business} signature={layout} />
-          </div>,
-          document.body,
-        )}
-    </div>
+        {/* The print copy: a direct child of <body>, the only thing shown when printing. */}
+        {isBrowser &&
+          createPortal(
+            <div id={INVOICE_PRINT_ROOT_ID}>
+              <InvoiceSheet draft={draft} business={business} signature={layout} />
+            </div>,
+            document.body,
+          )}
+      </div>
+    </>
   );
 }

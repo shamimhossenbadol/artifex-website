@@ -328,3 +328,18 @@ export const INVOICE_OVERFLOW_PROBLEM =
 export function invoicePrintProblems(draft: InvoiceDraft, overflows: boolean): string[] {
   return [...invoiceProblems(draft), ...(overflows ? [INVOICE_OVERFLOW_PROBLEM] : [])];
 }
+
+/** Dhaka is UTC+6 all year (no daylight saving). */
+const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * The instants the current and previous Dhaka calendar months began, for the invoice counts in
+ * the invoice maker's header (ADR-094).
+ */
+export function dhakaMonthStarts(now: Date): { thisMonth: Date; lastMonth: Date } {
+  const local = new Date(now.getTime() + DHAKA_OFFSET_MS);
+  const year = local.getUTCFullYear();
+  const month = local.getUTCMonth();
+  const start = (m: number) => new Date(Date.UTC(year, m, 1) - DHAKA_OFFSET_MS);
+  return { thisMonth: start(month), lastMonth: start(month - 1) };
+}

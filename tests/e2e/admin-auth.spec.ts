@@ -587,12 +587,29 @@ test("invoice: items × prices, discount and advance, print only the sheet, keep
   await page.emulateMedia({ media: "screen" });
 
   await page.getByRole("button", { name: "Print invoice" }).click();
-  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+  // Printing saves first (ADR-094), then opens the print dialog.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
+    .toBe(1);
   // Printing keeps the form (ADR-073); only Clear empties it.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("E2E Invoice Customer");
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
+
+  // ADR-094: the header counts invoices, and the blank corner button reopens the saved one.
+  await expect(page.locator('dl[aria-label="Invoices"]')).toContainText("Total");
+  await page.getByRole("button", { name: "Saved invoices" }).click();
+  const saved = page.getByRole("dialog", { name: "Saved invoices" });
+  await saved.getByLabel("Search by name, phone or number").fill("E2E Invoice Customer");
+  await saved
+    .getByRole("button", { name: /E2E Invoice Customer/ })
+    .first()
+    .click();
+  await expect(saved).toBeHidden();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("E2E Invoice Customer");
+  await expect(page.getByLabel("Item 2")).toHaveValue("Curtain Making");
+  await expect(page.getByText("Reopened from saved invoices.")).toBeVisible();
 });
 
 // --- ADR-077: 15 ordinary items fit one A4 page; Print measures the sheet and blocks an overflow. ---

@@ -126,6 +126,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] Phone hero height restored, one-line centred credit, grid-only Journal page, smaller Bangla titles (ADR-091)
 - [x] Invoice maker: Invoice / Quotation switch (ADR-092)
 - [x] Compact, cleaner admin; image-only promo banners (ADR-093)
+- [x] Saved invoices: save on Print, hidden reopen button, header counts (ADR-094)
 
 ## Phase 8 — SEO, security & performance hardening
 - [x] `sitemap.ts`, `robots.ts`, canonical audit (ADR-037) — [ ] OG image check in the Facebook Sharing Debugger (owner, after the domain is final)

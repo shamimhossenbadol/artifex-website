@@ -767,3 +767,14 @@ The measured free space now runs from the end of everything after the items (tot
 - **Panels and form sections:** title (and optional one-line hint) above a hairline. Settings tabs are a segmented pill bar. Account opens with a dark summary card (initials, name, email) and shows Profile and Password side by side on wide screens.
 - **Promo banners:** image only, on the site and in the form. The form keeps the image, its description (alt text, for SEO and screen readers), an optional link and visibility. No schema change: the required `title` column stores the image description; `subtitle` and `linkLabel` are saved empty. Supersedes the desktop title overlay of ADR-089.
 **Consequences:** No new dependency, no migration. Unit and e2e tests updated (dashboard h1, banner form, journal delete by row).
+
+### ADR-094 — Saved invoices with a hidden reopen button and header counts
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** Invoices were one-time (ADR-067: nothing stored). The owner now needs to reprint and adjust past invoices, e.g. add a re-advance later, but wants the reopen option discreet so only people who know about it use it. No PIN. The owner also wants invoice counts in the invoice screen header.
+**Decision:** Supersedes ADR-067's "nothing stored" for the invoice maker (the delivery challan is still never stored).
+- **Storage:** new `Invoice` table (migration `20261202000000_saved_invoices`): kind, optional number, customer name/phone, printed date, subtotal, due, and the whole form as JSON, validated with `invoiceDraftSchema` and `invoiceProblems()` on save and again on load.
+- **When:** every Print saves first, then prints. The form remembers the saved id, so printing again updates the same record; "Clear" starts a new one. A failed save shows a toast and still prints. Quotations are stored too.
+- **Reopen:** a blank, unlabelled 44 px button at the far right of the header (accessible name "Saved invoices", focus ring only when focused) opens a dialog with the latest 30 records, searchable by name, phone or number. Picking one loads it into the form (fresh row keys) with a small "Reopened…" note. This hides the feature; the real protection is still the admin login.
+- **Counts:** "This month · Last month · Total" invoices (quotations not counted), by `createdAt` in Dhaka calendar months, in the header next to the hidden button.
+- Server Actions: `saveInvoiceAction`, `listSavedInvoicesAction`, `loadInvoiceAction` (requireAdmin → Zod → service), revalidating `/admin/invoice` after a save.
+**Consequences:** No new dependency. One migration (applied by the deploy workflow after its DB backup). No delete in the UI yet. Unit tests cover the schema and Dhaka months; the invoice e2e test prints, then reopens the saved invoice.

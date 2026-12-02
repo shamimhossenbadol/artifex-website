@@ -22,7 +22,7 @@ import {
   type InvoiceItem,
   type InvoiceReAdvance,
 } from "@/lib/invoice";
-import { invoiceDraftSchema } from "@/lib/validation/invoice";
+import { invoiceDraftSchema, savedInvoiceNumberSchema } from "@/lib/validation/invoice";
 
 const item = (over: Partial<InvoiceItem> = {}): InvoiceItem => ({
   key: 1,
@@ -313,5 +313,15 @@ describe("dhakaMonthStarts", () => {
     const { thisMonth, lastMonth } = dhakaMonthStarts(new Date("2027-01-15T06:00:00Z"));
     expect(thisMonth.toISOString()).toBe("2026-12-31T18:00:00.000Z");
     expect(lastMonth.toISOString()).toBe("2026-11-30T18:00:00.000Z");
+  });
+});
+
+describe("saved invoice number box (ADR-095)", () => {
+  it("takes 1 to 6 digits", () => {
+    expect(savedInvoiceNumberSchema.safeParse("88").success).toBe(true);
+    expect(savedInvoiceNumberSchema.safeParse(" 000088 ").success).toBe(true);
+    expect(savedInvoiceNumberSchema.safeParse("").success).toBe(false);
+    expect(savedInvoiceNumberSchema.safeParse("INV-1").success).toBe(false);
+    expect(savedInvoiceNumberSchema.safeParse("1234567").success).toBe(false);
   });
 });

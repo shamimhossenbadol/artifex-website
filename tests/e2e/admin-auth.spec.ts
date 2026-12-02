@@ -597,16 +597,17 @@ test("invoice: items × prices, discount and advance, print only the sheet, keep
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("");
 
-  // ADR-094: the header counts invoices, and the blank corner button reopens the saved one.
-  await expect(page.locator('dl[aria-label="Invoices"]')).toContainText("Total");
+  // ADR-094/095: the header counts this and last month's invoices, and the blank button in the
+  // centre reopens a saved invoice by its number (no list).
+  await expect(page.locator('dl[aria-label="Invoices"]')).toContainText("This month");
   await page.getByRole("button", { name: "Saved invoices" }).click();
-  const saved = page.getByRole("dialog", { name: "Saved invoices" });
-  await saved.getByLabel("Search by name, phone or number").fill("E2E Invoice Customer");
-  await saved
-    .getByRole("button", { name: /E2E Invoice Customer/ })
-    .first()
-    .click();
-  await expect(saved).toBeHidden();
+  const reopenBox = page.getByRole("dialog", { name: "Open invoice" });
+  await reopenBox.getByLabel("Invoice number").fill("999999");
+  await reopenBox.getByRole("button", { name: "Open" }).click();
+  await expect(reopenBox.getByText("No saved invoice with that number.")).toBeVisible();
+  await reopenBox.getByLabel("Invoice number").fill("1");
+  await reopenBox.getByRole("button", { name: "Open" }).click();
+  await expect(reopenBox).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("E2E Invoice Customer");
   await expect(page.getByLabel("Item 2")).toHaveValue("Curtain Making");
   await expect(page.getByText("Reopened from saved invoices.")).toBeVisible();

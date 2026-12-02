@@ -1,4 +1,5 @@
-// Saved invoices and quotations (ADR-094). Uncached: only the admin's invoice maker reads them.
+// Saved invoices and quotations (ADR-094, ADR-095). Uncached: only the admin's invoice maker
+// reads them.
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -24,43 +25,26 @@ export async function updateInvoice(id: number, data: InvoiceRecord): Promise<bo
   return result.count > 0;
 }
 
-export function findInvoiceDraft(id: number) {
-  return db.invoice.findUnique({ where: { id }, select: { id: true, draft: true } });
-}
-
-/** Newest first; `term` (already LIKE-escaped) matches the name, phone or number. */
-export function findSavedInvoices(term: string | undefined, take: number) {
-  return db.invoice.findMany({
-    where: term
-      ? {
-          OR: [
-            { customerName: { contains: term } },
-            { customerPhone: { contains: term } },
-            { number: { contains: term } },
-          ],
-        }
-      : undefined,
+/** The most recently printed invoice or quotation with this (6-digit) number. */
+export function findInvoiceByNumber(number: string) {
+  return db.invoice.findFirst({
+    where: { number },
     orderBy: { updatedAt: "desc" },
-    take,
-    select: {
-      id: true,
-      kind: true,
-      number: true,
-      customerName: true,
-      customerPhone: true,
-      issuedOn: true,
-      due: true,
-      updatedAt: true,
-    },
+    select: { id: true, draft: true },
   });
 }
 
-/** Invoices (not quotations) created since each instant, and in total. */
+/** Deletes records not printed or changed since `before` (ADR-095). */
+export async function deleteInvoicesNotUpdatedSince(before: Date): Promise<number> {
+  const result = await db.invoice.deleteMany({ where: { updatedAt: { lt: before } } });
+  return result.count;
+}
+
+/** Invoices (not quotations) created in this and the previous month. */
 export async function countInvoices(thisMonth: Date, lastMonth: Date) {
-  const [current, previous, total] = await db.$transaction([
+  const [current, previous] = await db.$transaction([
     db.invoice.count({ where: { kind: "invoice", createdAt: { gte: thisMonth } } }),
     db.invoice.count({ where: { kind: "invoice", createdAt: { gte: lastMonth, lt: thisMonth } } }),
-    db.invoice.count({ where: { kind: "invoice" } }),
   ]);
-  return { thisMonth: current, lastMonth: previous, total };
+  return { thisMonth: current, lastMonth: previous };
 }

@@ -778,3 +778,12 @@ The measured free space now runs from the end of everything after the items (tot
 - **Counts:** "This month · Last month · Total" invoices (quotations not counted), by `createdAt` in Dhaka calendar months, in the header next to the hidden button.
 - Server Actions: `saveInvoiceAction`, `listSavedInvoicesAction`, `loadInvoiceAction` (requireAdmin → Zod → service), revalidating `/admin/invoice` after a save.
 **Consequences:** No new dependency. One migration (applied by the deploy workflow after its DB backup). No delete in the UI yet. Unit tests cover the schema and Dhaka months; the invoice e2e test prints, then reopens the saved invoice.
+
+### ADR-095 — Reopen saved invoices by number; centred hidden button; 60-day cleanup
+**Date:** 2026-12-02 · **Status:** Accepted
+**Context:** After ADR-094 the owner wanted a quieter, more compact header and no browsable list of old invoices: whoever knows an invoice number types it and the form fills in. Old records shouldn't pile up.
+**Decision:** Amends ADR-094.
+- **Header:** title left, the blank "Saved invoices" button in the centre, counts at the end as one compact pill ("This month · Last month", gold dot, hairline divider). The "Total" count is dropped. On phones the pill wraps to its own line.
+- **Reopen:** the button opens a small "Open invoice" box with one number field (digits only, up to 6) and an arrow button. The latest saved invoice or quotation with that number (by `updatedAt`) loads straight into the form; a wrong number shows "No saved invoice with that number." The list, search and preview are removed (`listSavedInvoicesAction` → `loadInvoiceByNumberAction`). Invoices printed without a number are still saved and counted but can't be reopened.
+- **Cleanup:** records whose `updatedAt` is more than 60 days old are deleted at the start of every save and every reopen (no cron on shared hosting). Reprinting an invoice resets its 60 days.
+**Consequences:** No schema change. Unit test for the number field; the invoice e2e test reopens by number and checks the not-found message.

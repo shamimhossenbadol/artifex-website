@@ -11,7 +11,6 @@ import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { cn } from "@/lib/utils";
 import {
   ADVANCE_METHODS,
@@ -83,25 +82,27 @@ function rekey(draft: InvoiceDraft): InvoiceDraft {
 }
 
 /**
- * Invoices made this month, last month and in total (ADR-094), as one compact strip in the
+ * Invoices made this month and last month (ADR-095), as one compact pill at the end of the
  * header. Quotations aren't counted.
  */
 function InvoiceCounts({ stats }: { stats: InvoiceStats }) {
   const cells = [
     { label: "This month", value: stats.thisMonth },
     { label: "Last month", value: stats.lastMonth },
-    { label: "Total", value: stats.total },
   ];
   return (
-    <dl aria-label="Invoices" className="admin-card divide-line flex divide-x overflow-hidden">
-      {cells.map((cell) => (
-        <div key={cell.label} className="px-4 py-2 sm:px-5">
-          <dt className="text-muted tracking-badge text-[11px] font-medium uppercase">
-            {cell.label}
-          </dt>
-          <dd className="text-ink text-lg leading-tight font-semibold tabular-nums">
-            {cell.value}
-          </dd>
+    <dl
+      aria-label="Invoices"
+      className="admin-card inline-flex h-10 items-center gap-3 rounded-full pr-4 pl-3 text-[13px] whitespace-nowrap"
+    >
+      <span aria-hidden className="bg-gold size-1.5 shrink-0 rounded-full" />
+      {cells.map((cell, index) => (
+        <div key={cell.label} className="flex items-center gap-3">
+          {index > 0 && <span aria-hidden className="bg-line h-4 w-px" />}
+          <div className="flex items-baseline gap-1.5">
+            <dt className="text-muted">{cell.label}</dt>
+            <dd className="text-ink font-semibold tabular-nums">{cell.value}</dd>
+          </div>
         </div>
       ))}
     </dl>
@@ -412,16 +413,15 @@ export function InvoiceMaker({
 
   return (
     <>
-      {/* Counts, then a blank corner that opens the saved invoices (ADR-094). */}
-      <AdminPageHeader
-        title="Invoice"
-        action={
-          <div className="ml-auto flex items-center gap-2">
-            <InvoiceCounts stats={stats} />
-            <SavedInvoices onOpen={reopen} />
-          </div>
-        }
-      />
+      {/* Title, a blank button in the centre that reopens a saved invoice, and the counts at the
+          end (ADR-095). On phones the counts take their own line. */}
+      <div className="mb-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 lg:mb-6">
+        <h1 className="text-h3 text-ink font-semibold tracking-tight">Invoice</h1>
+        <SavedInvoices onOpen={reopen} />
+        <div className="justify-self-end max-sm:col-span-3 max-sm:justify-self-start">
+          <InvoiceCounts stats={stats} />
+        </div>
+      </div>
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(24rem,28rem)_1fr]">
         <form
           className="flex flex-col gap-6"

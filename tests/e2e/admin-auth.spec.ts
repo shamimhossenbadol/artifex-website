@@ -658,7 +658,8 @@ test("invoice: 15 items print on one page, an overfull sheet is stopped at Print
   await expect(preview.locator("[data-invoice-signature]")).toHaveCount(1);
   await expect(signatureBesideTotals).toHaveCount(0);
   await page.getByRole("button", { name: "Print invoice" }).click();
-  expect(await printed()).toBe(1);
+  // Print saves first (ADR-094), so the print call comes a moment later.
+  await expect.poll(printed).toBe(1);
 
   // Wrapping descriptions fill the page: as soon as the signature no longer fits at the bottom
   // it moves beside the totals (ADR-080), before any warning, and the invoice still prints.
@@ -680,7 +681,8 @@ test("invoice: 15 items print on one page, an overfull sheet is stopped at Print
   await expect(signatureBesideTotals).toHaveCount(1);
   await expect(overflow).toHaveCount(0);
   await page.getByRole("button", { name: "Print invoice" }).click();
-  expect(await printed()).toBe(2);
+  // Print saves first (ADR-094), so the print call comes a moment later.
+  await expect.poll(printed).toBe(2);
 
   // Descriptions long enough to wrap onto several lines overflow the page: Print warns instead.
   for (let i = 0; i < 15; i++) {

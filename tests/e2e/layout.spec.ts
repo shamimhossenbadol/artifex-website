@@ -139,7 +139,12 @@ test.describe("phone layout (ADR-089)", () => {
     // One line: the © paragraph is no taller than one line of text-small (20 px) plus its padding.
     const copyrightBox = await copyright.boundingBox();
     expect(copyrightBox?.height ?? 0).toBeLessThan(30);
-    // Scrolled to the end, the whole floating stack sits below the credit line.
+    // Scrolled to the end, the whole floating stack sits below the credit line. Scroll again
+    // first: images loading after the first scroll can make the page taller.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
     const creditBox = await credit.boundingBox();
     for (const fab of [
       page.getByRole("link", { name: /Chat with .* on WhatsApp/ }),

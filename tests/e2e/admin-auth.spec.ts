@@ -455,6 +455,7 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   page,
 }) => {
   await signIn(page, EMAIL!, NEW_PASSWORD);
+  await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/showroom");
   await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Visitors per day" })).toBeVisible();
@@ -504,6 +505,7 @@ test("reviews: a customer's review waits for approval, then shows on the site (A
   await expect(page.getByText(message)).toHaveCount(0);
 
   await signIn(page, EMAIL!, NEW_PASSWORD);
+  await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/reviews?status=pending");
   const row = page.getByRole("listitem").filter({ hasText: message });
   await expect(row).toBeVisible();

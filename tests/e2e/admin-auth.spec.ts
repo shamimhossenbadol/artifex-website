@@ -461,10 +461,10 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   await expect(page.getByRole("group", { name: "Visitors per day" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit day" }).click();
-  await page.getByLabel("Salesman 1").fill("E2E Karim");
+  await page.getByLabel("Salesman 1", { exact: true }).fill("E2E Karim");
   await page.getByLabel("Visitors for E2E Karim").fill("12");
   await page.getByRole("button", { name: "Add salesman" }).click();
-  await page.getByLabel("Salesman 2").fill("E2E Rahim");
+  await page.getByLabel("Salesman 2", { exact: true }).fill("E2E Rahim");
   await page.getByLabel("Visitors for E2E Rahim").fill("8");
   await page.getByRole("button", { name: "Save day" }).click();
   await expect(shown(page.getByText("Showroom counts saved.")).first()).toBeVisible();

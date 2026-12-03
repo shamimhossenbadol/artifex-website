@@ -523,7 +523,8 @@ test("reviews: a customer's review waits for approval, then shows on the site (A
   await expect(card).toBeVisible();
   await card.getByRole("link", { name: productTitle }).click();
   await expect(page.getByRole("heading", { name: "Reviews", level: 2 })).toBeVisible();
-  await expect(page.getByText(message)).toBeVisible();
+  // Next keeps the previous page (/reviews) hidden in the DOM; look only in this page's section.
+  await expect(page.locator("#reviews").getByText(message)).toBeVisible();
 
   // Clean up so the homepage and later runs start empty.
   await page.goto("/admin/reviews?status=approved");

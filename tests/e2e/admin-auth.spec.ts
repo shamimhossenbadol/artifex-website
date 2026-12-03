@@ -486,10 +486,14 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
 test("reviews: a customer's review waits for approval, then shows on the site (ADR-104)", async ({
   page,
 }) => {
+  // Submit, approve, then check two public pages: longer than the default 30 s.
+  test.setTimeout(90_000);
   const message = `E2E review ${Date.now()}: the sofa is wonderful and the delivery was on time.`;
   await page.goto("/review");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await page.getByRole("radio", { name: /^5 stars/ }).check();
+  await page.waitForLoadState("networkidle");
+  // The radio is visually hidden under its star; force the click through to the label.
+  await page.getByRole("radio", { name: /^5 stars/ }).check({ force: true });
   await page.getByLabel("Your name").fill("E2E Customer");
   const product = page.getByLabel("Which piece? (optional)");
   const productTitle = (await product.locator("optgroup option").first().textContent())?.trim();

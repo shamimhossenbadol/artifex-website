@@ -20,7 +20,8 @@
 Rendered by a `<JsonLd data={…} />` component (`JSON.stringify` with `<` escaped as `<`).
 - **Organization + WebSite** (home): name, logo, sameAs (Facebook, Instagram), plus `SearchAction` → `/search?q={search_term_string}`.
 - **FurnitureStore** (LocalBusiness) on home + contact: address, geo, telephone, openingHoursSpecification, url, image.
-- **Product** (detail): name, image[], description, sku (from an optional "SKU" spec row, ADR-059), brand "Artifex Furniture", category, `offers` { priceCurrency `BDT`, price (effective), availability `InStock` (or `PreOrder` if made to order), url }. For a price range, `offers` is an `AggregateOffer` { priceCurrency `BDT`, lowPrice, highPrice, offerCount 1, availability, url } (ADR-076). When the price is on request, omit `offers`.
+- **Product** (detail): name, image[], description, sku (from an optional "SKU" spec row, ADR-059), brand "Artifex Furniture", category, `offers` { priceCurrency `BDT`, price (effective), availability `InStock` (or `PreOrder` if made to order), url }. For a price range, `offers` is an `AggregateOffer` { priceCurrency `BDT`, lowPrice, highPrice, offerCount 1, availability, url } (ADR-076). When the price is on request, omit `offers`. With price options, one `AggregateOffer` from the cheapest to the dearest option, `offerCount` = number of options (ADR-103). With approved product reviews, `aggregateRating` { ratingValue, reviewCount, bestRating 5, worstRating 1 } and up to 6 `review` items (ADR-104).
+- **VideoObject** on products with a YouTube video: name, description, thumbnailUrl, uploadDate, embedUrl, contentUrl (ADR-102).
 - **BreadcrumbList** on category, product, and blog post pages.
 - **Article / BlogPosting** on posts: headline, image, datePublished, dateModified, author { name }, publisher.
 
@@ -49,6 +50,7 @@ Rendered by a `<JsonLd data={…} />` component (`JSON.stringify` with `<` escap
 |---|---|
 | Public pages | Static/ISR. Data functions are cached with tags (02 §6) and a `revalidate` fallback of 3600 s |
 | Admin edits | `revalidateTag()` per map in 07 §5. Changes appear on the next request |
+| Reviews | Tag `reviews` (+ `home`, `product:<slug>`); a customer submission changes nothing public, so it revalidates nothing (ADR-104) |
 | Images on R2 (`media.<domain>`) | `Cache-Control: public, max-age=31536000, immutable`, set as object metadata at upload. Keys are content-hashed, so a new upload means a new key and no purge is ever needed |
 | `/_next/static/*` | Immutable (Next default) |
 | `/api/search` | `public, max-age=60` |

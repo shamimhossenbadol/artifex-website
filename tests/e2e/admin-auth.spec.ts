@@ -285,12 +285,39 @@ test("products: create a draft, publish it, duplicate and delete", async ({ page
   await page.goto(editUrl);
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Status").selectOption("PUBLISHED");
+  // ADR-102: any YouTube link is reduced to its ID; the page plays it only after a tap.
+  await page.getByLabel("YouTube video (optional)").fill("https://youtu.be/dQw4w9WgXcQ?si=e2e");
   await page.getByRole("button", { name: "Save product" }).click();
   await expect(shown(page.getByText("Product saved.")).first()).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/products$/);
   await page.goto("/products/e2e-walnut-bench");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("E2E Walnut Bench");
   await expect(page.getByText("Solid walnut")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Watch it" })).toBeVisible();
+  await expect(page.locator("iframe[src*='youtube']")).toHaveCount(0);
+  await page.getByRole("button", { name: "Play video: E2E Walnut Bench" }).click();
+  await expect(
+    page.locator("iframe[src*='youtube-nocookie.com/embed/dQw4w9WgXcQ']"),
+  ).toBeAttached();
+
+  // ADR-103: price options. Cards show "From" the cheapest; chips change the price and message.
+  await page.goto(editUrl);
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Options").check();
+  await page.getByLabel("Name of option 1").fill("Single");
+  await page.getByLabel("Price of “Single” (৳)").fill("20000");
+  await page.getByLabel("Name of option 2").fill("Pair");
+  await page.getByLabel("Price of “Pair” (৳)").fill("36000");
+  await page.getByLabel("Sale price of “Pair” (৳, optional)").fill("34000");
+  await page.getByRole("button", { name: "Save product" }).click();
+  await expect(shown(page.getByText("Product saved.")).first()).toBeVisible();
+  await page.goto("/products/e2e-walnut-bench");
+  await expect(page.getByRole("group", { name: "Choose an option" })).toBeVisible();
+  await expect(page.locator("main").getByText("৳ 20,000").first()).toBeVisible();
+  await page.getByText("Pair", { exact: true }).click();
+  await expect(page.locator("main").getByText("৳ 34,000").first()).toBeVisible();
+  const whatsapp = page.getByRole("link", { name: /Message on WhatsApp/ }).first();
+  await expect(whatsapp).toHaveAttribute("href", /Pair/);
 
   // The list's status switch unpublishes and republishes without opening the form (ADR-056).
   await page.goto("/admin/products?q=E2E+Walnut");
@@ -423,6 +450,82 @@ test("dashboard shows visitor KPIs; the Pixel ID is validated and loads the pixe
 });
 
 // --- ADR-046: delivery challan. Built in the browser, printed, then cleared; nothing is stored. ---
+
+test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-105)", async ({
+  page,
+}) => {
+  await signIn(page, EMAIL!, NEW_PASSWORD);
+  await page.goto("/admin/showroom");
+  await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Visitors per day" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit day" }).click();
+  await page.getByLabel("Salesman 1").fill("E2E Karim");
+  await page.getByLabel("Visitors for E2E Karim").fill("12");
+  await page.getByRole("button", { name: "Add salesman" }).click();
+  await page.getByLabel("Salesman 2").fill("E2E Rahim");
+  await page.getByLabel("Visitors for E2E Rahim").fill("8");
+  await page.getByRole("button", { name: "Save day" }).click();
+  await expect(shown(page.getByText("Showroom counts saved.")).first()).toBeVisible();
+
+  const day = page.getByRole("list", { name: /^Salesmen on / });
+  await expect(day.getByText("E2E Karim")).toBeVisible();
+  await expect(day.getByText("60%")).toBeVisible();
+  const todayCard = page.locator("dl > div").filter({ hasText: /^Today/ });
+  await expect(todayCard).toContainText("20");
+
+  // An empty list clears the day.
+  await page.getByRole("button", { name: "Edit day" }).click();
+  await page.getByRole("button", { name: "Remove E2E Karim" }).click();
+  await page.getByRole("button", { name: "Remove E2E Rahim" }).click();
+  await page.getByRole("button", { name: "Save day" }).click();
+  await expect(page.getByText("Nothing recorded for this day.")).toBeVisible();
+});
+
+test("reviews: a customer's review waits for approval, then shows on the site (ADR-104)", async ({
+  page,
+}) => {
+  const message = `E2E review ${Date.now()}: the sofa is wonderful and the delivery was on time.`;
+  await page.goto("/review");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.getByRole("radio", { name: /^5 stars/ }).check();
+  await page.getByLabel("Your name").fill("E2E Customer");
+  const product = page.getByLabel("Which piece? (optional)");
+  const productTitle = (await product.locator("optgroup option").first().textContent())?.trim();
+  await product.selectOption({ index: 1 });
+  await page.getByLabel("Your review").fill(message);
+  // A person needs a few seconds; faster sends are treated as bots (MIN_FILL_MS).
+  await page.waitForTimeout(3500);
+  await page.getByRole("button", { name: "Share my review" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+
+  // Not public until approved.
+  await page.goto("/reviews");
+  await expect(page.getByText(message)).toHaveCount(0);
+
+  await signIn(page, EMAIL!, NEW_PASSWORD);
+  await page.goto("/admin/reviews?status=pending");
+  const row = page.getByRole("listitem").filter({ hasText: message });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Approve review by E2E Customer" }).click();
+  await expect(
+    shown(page.getByText("Review approved. It's on the website now.")).first(),
+  ).toBeVisible();
+
+  await page.goto("/reviews");
+  const card = page.locator("figure").filter({ hasText: message });
+  await expect(card).toBeVisible();
+  await card.getByRole("link", { name: productTitle }).click();
+  await expect(page.getByRole("heading", { name: "Reviews", level: 2 })).toBeVisible();
+  await expect(page.getByText(message)).toBeVisible();
+
+  // Clean up so the homepage and later runs start empty.
+  await page.goto("/admin/reviews?status=approved");
+  const approved = page.getByRole("listitem").filter({ hasText: message });
+  await approved.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(shown(page.getByText("Review deleted.")).first()).toBeVisible();
+});
 
 test("challan: fill, preview, print only the sheet, keep the form, clear on demand", async ({
   page,

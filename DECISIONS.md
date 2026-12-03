@@ -839,3 +839,27 @@ The measured free space now runs from the end of everything after the items (tot
 - **Four columns** (two on tablets): brand (logo, aboutShort) · Showroom (address, up to three opening-hours rows) · Contact (phone, email, "Find the showroom" → /contact) · Follow (round social icons, ink fill on hover). Labels are eyebrow text, not headings, so the page outline is unchanged. Still no category links (ADR-035).
 - Phone and desktop are separate blocks (`md:hidden` / `hidden md:block`); the © and credit bar is shared, only a little taller from md. The streaming fallback matches both.
 **Consequences:** No new dependency or token; stays on sand (the logo artwork is for light backgrounds). The desktop e2e layout test checks the WhatsApp button and the Showroom column. 05 is updated.
+
+### ADR-102 — Product video: one YouTube video per product, click-to-load
+**Date:** 2026-12-03 · **Status:** Accepted (planned, Phase 10a)
+**Context:** The owner wants products to show a video when one exists.
+**Decision:** Store only the 11-char YouTube ID (`Product.youtubeVideoId`), parsed from any common YouTube URL in the admin. The product page shows a "Watch it" section with a thumbnail button; the youtube-nocookie iframe loads only on click. CSP adds `frame-src https://www.youtube-nocookie.com` and `img-src https://i.ytimg.com`. VideoObject JSON-LD. Details: `docs/features/phase-10-growth-features.md` §10a.
+**Consequences:** No dependency; no YouTube bytes until a visitor taps.
+
+### ADR-103 — Price options (e.g. sofa sets 3+2+1, 2+2+1)
+**Date:** 2026-12-03 · **Status:** Accepted (planned, Phase 10b)
+**Context:** One sofa design is sold in several set configurations with different prices.
+**Decision:** A fourth price type "options" (amends ADR-076) backed by `ProductPriceOption` (label, price, optional sale price, order; 2–12 per product). Product price columns are denormalised from the cheapest effective option so sorting and "On sale" keep working. Cards show "From ৳X"; the product page has selectable chips that update the price and the WhatsApp/Messenger message; JSON-LD AggregateOffer. Details: plan §10b.
+**Consequences:** One new table; invoice maker unchanged.
+
+### ADR-104 — Moderated customer reviews (lifts the AGENTS.md §5 exclusion)
+**Date:** 2026-12-03 · **Status:** Accepted (planned, Phase 10d)
+**Context:** The owner wants social proof: customers submit reviews, the admin approves them, and good ones show on the site. Reviews and ratings were out of scope until now.
+**Decision:** A public `/review` collect page (name, optional product, 1–5 stars, message) stores reviews as PENDING via a public Server Action protected by a honeypot, a signed render timestamp and 3 per IP hash per day (no CAPTCHA, no dependency). Admin approves/rejects/edits/features/deletes and can add offline reviews (approved directly). Approved reviews show in a manual homepage carousel (featured, else latest 4–5★), on `/reviews` (average, distribution, paginated) and on the product page (with aggregateRating JSON-LD for product-linked reviews only). No customer accounts. Details: plan §10d.
+**Consequences:** First public write path; every review is moderated before it shows. AGENTS.md §5 and 01 updated.
+
+### ADR-105 — Showroom visitors API and analytics
+**Date:** 2026-12-03 · **Status:** Accepted (planned, Phase 10c)
+**Context:** The owner wants daily showroom walk-ins per salesman, sent from an Android app, with day/month metrics and comparisons for decisions.
+**Decision:** `ShowroomVisit` = one row per (Dhaka day, salesman); re-sending updates it. `POST /api/showroom/visits` takes `{mode: merge|replace, entries:[{salesman, visitors}]}` and the **server** sets the day (today in Dhaka; a `date` in the body is refused: the owner's safety rule, so a wrong phone clock or a tampered request can't write another day); past days are corrected in the admin only; `GET` endpoints return a day and a summary. Bearer key `SHOWROOM_API_KEY` (optional env, constant-time compare; 503 when unset). Admin `/admin/showroom`: today / yesterday / this month (to date vs same days last month) / last month KPIs with % change, an inline-SVG month bar chart, a day panel listing salesmen dynamically, a month leaderboard and manual corrections. Details: plan §10c and `docs/features/showroom-visitors-api.md`.
+**Consequences:** One new table and one optional env var; no dependency; the endpoint is internet-facing and protected by the key only (rotate by changing it).

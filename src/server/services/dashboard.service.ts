@@ -5,18 +5,27 @@ import {
   findDashboardSettings,
   findRecentlyUpdatedProducts,
 } from "@/server/repositories/dashboard.repo";
+import { countPendingReviews } from "./review-admin.service";
 
 export type DashboardWarning = { text: string; href: string; action: string };
 
 export async function getDashboard() {
   await connection();
-  const [counts, recent, setup] = await Promise.all([
+  const [counts, recent, setup, pendingReviews] = await Promise.all([
     findDashboardCounts(),
     findRecentlyUpdatedProducts(5),
     findDashboardSettings(),
+    countPendingReviews(),
   ]);
 
   const warnings: DashboardWarning[] = [];
+  if (pendingReviews > 0) {
+    warnings.push({
+      text: `${pendingReviews} customer ${pendingReviews === 1 ? "review is" : "reviews are"} waiting for approval.`,
+      href: "/admin/reviews?status=pending",
+      action: "Review",
+    });
+  }
   if (counts.withoutImages > 0) {
     warnings.push({
       text: `${counts.withoutImages} ${counts.withoutImages === 1 ? "product has" : "products have"} no photos.`,

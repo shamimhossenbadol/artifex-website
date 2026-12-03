@@ -212,6 +212,7 @@ export function SearchDialog() {
                     regularPrice={product.regularPrice}
                     discountPrice={product.discountPrice}
                     maxPrice={product.maxPrice}
+                    from={product.hasPriceOptions}
                     className="shrink-0 text-right [&_.text-price]:text-base"
                   />
                 </Link>

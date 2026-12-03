@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { cn } from "@/lib/utils";
 import { buildProductMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
-type ProductInquiryProps = {
+export type ProductInquiryProps = {
   whatsappNumber: string | null;
   template: string;
   business: string;

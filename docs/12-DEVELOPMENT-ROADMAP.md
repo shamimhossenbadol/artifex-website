@@ -155,6 +155,12 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [ ] Verify R2 image delivery (10 §6.3): cache headers and `cf-cache-status: HIT`
 - [ ] Tag release `v1.0.0` in CHANGELOG
 
+## Phase 10 — Growth features (plan: docs/features/phase-10-growth-features.md)
+- [x] 10a Product YouTube video, click-to-load (ADR-102)
+- [x] 10b Price options with selectable chips (ADR-103)
+- [x] 10c Showroom visitors API + admin analytics (ADR-105)
+- [x] 10d Customer reviews: collect page, moderation, homepage carousel, /reviews, product reviews (ADR-104)
+
 ---
 
 ## Future (not scheduled)

@@ -66,17 +66,21 @@ Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 Content-Security-Policy:
   default-src 'self';
-  img-src 'self' data: blob: https://media.<domain> https://www.facebook.com;   # media host; Meta Pixel image beacon (ADR-040)
+  img-src 'self' data: blob: https://media.<domain> https://www.facebook.com https://i.ytimg.com;   # media host; Meta Pixel image beacon (ADR-040); video posters (ADR-102)
   script-src 'self' 'unsafe-inline' https://connect.facebook.net;   # Next inline bootstrap; Meta Pixel loader
   style-src 'self' 'unsafe-inline';
   font-src 'self';
-  frame-src https://www.google.com;            # Maps embed
+  frame-src https://www.google.com https://www.youtube-nocookie.com;   # Maps embed; product video (ADR-102)
   connect-src 'self' https://www.facebook.com https://connect.facebook.net;   # Meta Pixel events
   frame-ancestors 'self';
   form-action 'self';
   base-uri 'self';
 ```
 Force HTTPS with a `.htaccess` redirect (10 §7). Turn off `poweredByHeader`.
+
+### 7a. Public write paths (Phase 10)
+- **`submitReviewAction` (ADR-104)** is the only public mutation. Zod-validated; honeypot + minimum fill time; 3 per visitor (daily-rotating HMAC of the IP with `AUTH_SECRET`, IP never stored) and 100 pending per day; stored as PENDING, plain text only, nothing public changes until an admin approves.
+- **`/api/showroom/*` (ADR-105)**: `Authorization: Bearer <SHOWROOM_API_KEY>` compared with sha256 + `timingSafeEqual`; 503 when the key isn't configured, 401 when wrong; body ≤ 16 KB and ≤ 50 entries; the day is always set by the server (Dhaka), a `date` in the body is refused.
 
 ## 8. Secrets & environment
 

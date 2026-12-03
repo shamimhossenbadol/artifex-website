@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-03 — Customer reviews: a `/review` page where customers rate 1–5 stars, pick the product (optional) and write a few words; reviews wait for approval in the new Admin → Reviews (approve, reject, feature, edit, delete, or add reviews received in person). Approved reviews show in a homepage carousel, on a new `/reviews` page and on the product's page with its average rating. New `Review` table (ADR-104).
+- 2026-12-03 — Showroom visitors: an API for the Android app sends each salesman's visitor count for today (the server sets the date), and Admin → Showroom shows today, yesterday, this month and last month with % change, a month chart and a salesman leaderboard, with manual edits. New `ShowroomVisit` table and `SHOWROOM_API_KEY` env var (ADR-105).
+- 2026-12-03 — Price options: a product can be priced per option (e.g. sofa sets 3+2+1, 2+2+1) with selectable chips on its page; the WhatsApp message names the chosen set, and cards show "From ৳ …". New `ProductPriceOption` table (ADR-103).
+- 2026-12-03 — Product video: an optional YouTube video in a "Watch it" section, loaded only when tapped (ADR-102).
 - 2026-12-02 — Desktop footer redesigned: the tagline as a large serif line with WhatsApp and Call buttons, then Brand, Showroom (address and hours), Contact and Follow columns. Phones are unchanged (ADR-101).
 - 2026-12-02 — Admin: a new sofa starts with Frame Material, Upholstery, Foam, Legs and Pillow Filling already filled in with the usual values, still editable (ADR-100).
 - 2026-12-02 — Category pages show only the products on desktop too (no path, title, subtitle or sort bar), and desktop product cards are more refined: category eyebrow, an ink line under the photo on hover and a "View" cue. Phones are unchanged (ADR-099).

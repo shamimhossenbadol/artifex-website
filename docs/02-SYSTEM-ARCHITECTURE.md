@@ -128,9 +128,12 @@ E:\ArtifexFurniture\Website\      # repo root (git)
 | `/search?q=&page=` | Dynamic (`noindex`) | Full results page |
 | `/blog`, `/blog/[slug]` | Static + tags | |
 | `/about`, `/contact` | Static + tags | Contact info comes from settings |
+| `/reviews?page=&product=` | Static + tag `reviews` | Approved reviews; `?product=` is `noindex` (ADR-104) |
+| `/review?product=` | Dynamic, `noindex` | Customer review form (ADR-104) |
 | `/admin/**` | Dynamic, `noindex`, no cache | |
 | `/api/search?q=` | Dynamic, short `Cache-Control` | Max 8 suggestions |
 | `/api/track` (POST) | Dynamic, `no-store` | Anonymous visit/click beacon, same-origin only, 204 (ADR-040) |
+| `/api/showroom/visits` (POST, GET), `/api/showroom/summary` (GET) | Dynamic, `no-store`, Bearer key | Showroom visitor counts from the Android app (ADR-105, docs/features/showroom-visitors-api.md) |
 | `https://media.<domain>/<key>` | Served by Cloudflare R2, not by our app | `Cache-Control: public, max-age=31536000, immutable` is set on each object at upload (keys are content-hashed) |
 | `/sitemap.xml`, `/robots.txt` | Generated | |
 

@@ -190,6 +190,7 @@ export default async function ProductsAdminPage({ searchParams }: PageProps<"/ad
                     regularPrice={p.regularPrice}
                     discountPrice={p.discountPrice}
                     maxPrice={p.maxPrice}
+                    from={p.hasPriceOptions}
                     className="text-small font-medium md:w-44 md:justify-end md:text-right"
                   />
                   <ProductStatusToggle id={p.id} title={p.title} status={p.status} />

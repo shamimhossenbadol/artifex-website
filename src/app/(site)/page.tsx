@@ -7,6 +7,7 @@ import { LatestPosts } from "@/components/home/LatestPosts";
 import { ProductRail } from "@/components/home/ProductRail";
 import { PromoBanners } from "@/components/home/PromoBanners";
 import { WhatsAppBand } from "@/components/home/WhatsAppBand";
+import { HomeReviews } from "@/components/reviews/HomeReviews";
 import { getContactLinks } from "@/components/site/contact-links";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -20,6 +21,7 @@ import {
   websiteJsonLd,
 } from "@/lib/seo";
 import { getLatestPosts } from "@/server/services/blog.service";
+import { getHomeReviews } from "@/server/services/review.service";
 import {
   getCategoryRails,
   getHomeCategories,
@@ -54,14 +56,16 @@ async function HeroSection() {
 
 /** Everything below the hero, fetched in parallel; empty sections render nothing (F6). */
 async function HomeSections() {
-  const [settings, categories, newArrivals, categoryRails, banners, posts] = await Promise.all([
-    getSiteSettings(),
-    getHomeCategories(),
-    getNewArrivals(),
-    getCategoryRails(),
-    getPromoBanners(),
-    getLatestPosts(3),
-  ]);
+  const [settings, categories, newArrivals, categoryRails, banners, posts, reviews] =
+    await Promise.all([
+      getSiteSettings(),
+      getHomeCategories(),
+      getNewArrivals(),
+      getCategoryRails(),
+      getPromoBanners(),
+      getLatestPosts(3),
+      getHomeReviews(),
+    ]);
   const { phone, telHref, whatsappHref } = getContactLinks(settings);
   const sameAs = [settings.facebookUrl, settings.instagramUrl, settings.youtubeUrl].filter(
     (u): u is string => Boolean(u),
@@ -107,6 +111,7 @@ async function HomeSections() {
           className="md:py-12"
         />
       ))}
+      <HomeReviews data={reviews} />
       <BrandIntro text={settings.aboutShort} />
       <PromoBanners banners={banners} />
       <WhatsAppBand

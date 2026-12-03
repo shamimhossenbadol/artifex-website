@@ -24,13 +24,16 @@ if (
 // Meta Pixel hosts (ADR-040): its script, the image/beacon endpoint, and its event requests.
 const META_SCRIPT = "https://connect.facebook.net";
 const META_EVENTS = "https://www.facebook.com";
+// Product videos (ADR-102): the poster image and the privacy-enhanced player, after a tap.
+const YOUTUBE_IMAGES = "https://i.ytimg.com";
+const YOUTUBE_EMBED = "https://www.youtube-nocookie.com";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `img-src 'self' data: blob: ${mediaUrl.origin} ${META_EVENTS}`,
+  `img-src 'self' data: blob: ${mediaUrl.origin} ${META_EVENTS} ${YOUTUBE_IMAGES}`,
   `script-src 'self' 'unsafe-inline' ${META_SCRIPT}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  "frame-src https://www.google.com",
+  `frame-src https://www.google.com ${YOUTUBE_EMBED}`,
   `connect-src 'self' ${META_EVENTS} ${META_SCRIPT}`,
   "frame-ancestors 'self'",
   "form-action 'self'",

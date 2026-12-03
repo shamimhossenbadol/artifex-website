@@ -65,6 +65,7 @@ export function ProductCard({ product, preload = false, showCategory = true }: P
               regularPrice={product.regularPrice}
               discountPrice={product.discountPrice}
               maxPrice={product.maxPrice}
+              from={product.hasPriceOptions}
             />
             <span
               aria-hidden

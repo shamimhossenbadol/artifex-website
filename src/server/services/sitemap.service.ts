@@ -7,7 +7,7 @@ import { findSitemapEntries } from "@/server/repositories/sitemap.repo";
 import { postHref } from "./blog.service";
 import { categoryHref, productHref } from "./catalog.service";
 
-const STATIC_PATHS = ["/", "/products", "/blog", "/about", "/contact"];
+const STATIC_PATHS = ["/", "/products", "/blog", "/reviews", "/about", "/contact"];
 
 type Entry = { path: string; lastModified?: Date };
 

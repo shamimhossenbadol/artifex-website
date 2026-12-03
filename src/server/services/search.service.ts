@@ -15,7 +15,14 @@ export type SearchSuggestions = {
   query: string;
   products: Pick<
     ProductCardVM,
-    "title" | "href" | "regularPrice" | "discountPrice" | "maxPrice" | "image" | "categoryName"
+    | "title"
+    | "href"
+    | "regularPrice"
+    | "discountPrice"
+    | "maxPrice"
+    | "hasPriceOptions"
+    | "image"
+    | "categoryName"
   >[];
   categories: { name: string; href: string }[];
 };
@@ -51,6 +58,7 @@ export async function getSearchSuggestions(rawQuery: string): Promise<SearchSugg
       regularPrice: p.regularPrice,
       discountPrice: p.discountPrice,
       maxPrice: p.maxPrice,
+      hasPriceOptions: p.hasPriceOptions,
       image: p.image,
       categoryName: p.categoryName,
     })),

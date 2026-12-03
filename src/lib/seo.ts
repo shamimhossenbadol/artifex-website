@@ -2,6 +2,7 @@
 import { SITE_NAME } from "@/config/site";
 import { buildImageUrl, LARGEST_VARIANT_WIDTH } from "@/lib/image-variants";
 import { getPriceInfo } from "@/lib/format";
+import { youtubeEmbedUrl, youtubeThumbnailUrl, youtubeWatchUrl } from "@/lib/youtube";
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
 
@@ -167,6 +168,14 @@ export type ProductJsonLdInput = {
   maxPrice?: number | null;
   isMadeToOrder: boolean;
   imagePaths: string[];
+  /** ADR-103: the product is priced per option. */
+  options?: { price: number; discountPrice: number | null }[];
+  /** ADR-104: approved reviews of this product (only when there is at least one). */
+  reviews?: {
+    average: number;
+    count: number;
+    items: { name: string; rating: number; message: string; isoDate: string }[];
+  };
 };
 
 /**
@@ -179,6 +188,8 @@ export function productJsonLd(
   mediaUrl?: string,
 ): JsonLdObject {
   const price = getPriceInfo(p.regularPrice, p.discountPrice, p.maxPrice ?? null);
+  // ADR-103: options → one AggregateOffer from the cheapest to the dearest option.
+  const optionPrices = (p.options ?? []).map((o) => o.discountPrice ?? o.price);
   const availability = p.isMadeToOrder
     ? "https://schema.org/PreOrder"
     : "https://schema.org/InStock";
@@ -195,28 +206,82 @@ export function productJsonLd(
     ...(p.imagePaths.length > 0
       ? { image: p.imagePaths.map((path) => absoluteImageUrl(path, siteUrl, mediaUrl)) }
       : {}),
-    ...(price.kind === "onRequest"
-      ? {}
-      : price.kind === "range"
-        ? {
-            offers: {
-              "@type": "AggregateOffer",
-              priceCurrency: "BDT",
-              lowPrice: price.min,
-              highPrice: price.max,
-              offerCount: 1,
-              availability,
-              url,
+    ...(p.reviews && p.reviews.count > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: p.reviews.average,
+            reviewCount: p.reviews.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          review: p.reviews.items.map((r) => ({
+            "@type": "Review",
+            author: { "@type": "Person", name: r.name },
+            datePublished: r.isoDate,
+            reviewBody: r.message,
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: r.rating,
+              bestRating: 5,
+              worstRating: 1,
             },
-          }
-        : {
-            offers: {
-              "@type": "Offer",
-              priceCurrency: "BDT",
-              price: price.price,
-              availability,
-              url,
-            },
-          }),
+          })),
+        }
+      : {}),
+    ...(optionPrices.length > 0
+      ? {
+          offers: {
+            "@type": "AggregateOffer",
+            priceCurrency: "BDT",
+            lowPrice: Math.min(...optionPrices),
+            highPrice: Math.max(...optionPrices),
+            offerCount: optionPrices.length,
+            availability,
+            url,
+          },
+        }
+      : price.kind === "onRequest"
+        ? {}
+        : price.kind === "range"
+          ? {
+              offers: {
+                "@type": "AggregateOffer",
+                priceCurrency: "BDT",
+                lowPrice: price.min,
+                highPrice: price.max,
+                offerCount: 1,
+                availability,
+                url,
+              },
+            }
+          : {
+              offers: {
+                "@type": "Offer",
+                priceCurrency: "BDT",
+                price: price.price,
+                availability,
+                url,
+              },
+            }),
+  };
+}
+
+/** VideoObject for a product's YouTube video (ADR-102). */
+export function videoJsonLd(v: {
+  videoId: string;
+  name: string;
+  description: string;
+  uploadDate: Date;
+}): JsonLdObject {
+  return {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: v.name,
+    description: v.description,
+    thumbnailUrl: [youtubeThumbnailUrl(v.videoId)],
+    uploadDate: v.uploadDate.toISOString(),
+    embedUrl: youtubeEmbedUrl(v.videoId, false),
+    contentUrl: youtubeWatchUrl(v.videoId),
   };
 }

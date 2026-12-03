@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { MAX_SPECS, initialPriceType } from "@/lib/validation/product";
+import { youtubeWatchUrl } from "@/lib/youtube";
 import type { AdminProductRow, CategoryOption } from "@/server/services/product-admin.service";
 import { AdminField, FormSection } from "../AdminForm";
 import { MarkdownEditor } from "../MarkdownEditor";
@@ -58,7 +59,7 @@ export function ProductFields({
               Choose a category
             </option>
             {categories.map((c) => (
-              <option key={c.id} value={c.id}>
+              <option key={c.id} value={c.id} data-slug={c.slug}>
                 {c.name}
                 {c.isActive ? "" : " (hidden)"}
               </option>
@@ -99,8 +100,29 @@ export function ProductFields({
           regularPrice={product?.regularPrice ?? null}
           discountPrice={product?.discountPrice ?? null}
           maxPrice={product?.maxPrice ?? null}
+          options={product?.priceOptions ?? []}
+          categorySlug={product?.category.slug ?? null}
           defaultType={product ? initialPriceType(product) : "fixed"}
         />
+      </FormSection>
+
+      <FormSection title="Video">
+        <AdminField
+          name="youtubeUrl"
+          label="YouTube video (optional)"
+          hint="Paste the video's link (youtube.com/watch, youtu.be or Shorts). It shows as a “Watch it” section that plays when tapped."
+        >
+          <Input
+            name="youtubeUrl"
+            type="url"
+            inputMode="url"
+            defaultValue={product?.youtubeVideoId ? youtubeWatchUrl(product.youtubeVideoId) : ""}
+            maxLength={300}
+            placeholder="https://www.youtube.com/watch?v=…"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </AdminField>
       </FormSection>
 
       <FormSection

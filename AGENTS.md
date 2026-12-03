@@ -50,6 +50,7 @@ Images: **Cloudflare R2**, served from `https://media.<domain>` (ADR-014). Image
 | Launch on artifexfurniturebd.com (new hosting + R2) | `docs/PRODUCTION-LAUNCH.md` |
 | Write code | `docs/11-CODING-STANDARDS.md` |
 | Know what to do next | `docs/12-DEVELOPMENT-ROADMAP.md` + `PROGRESS.md` |
+| Build video, price options, reviews or showroom visitors (Phase 10) | `docs/features/phase-10-growth-features.md` |
 | Test | `docs/TESTING-GUIDELINES.md` |
 | Know why something is the way it is | `DECISIONS.md` |
 | See how the plan was made (original chat record) | `docs/history/` (read-only archive; the docs above take precedence) |
@@ -73,7 +74,8 @@ Feature-level detail docs go in `docs/features/<feature>.md` and are created whe
 
 ## 5. Out of scope — do NOT build
 
-Cart · checkout · payment gateway · customer registration or login · wishlist accounts · order management · reviews and ratings · live chat widgets (other than the WhatsApp link) · newsletters · multi-language (it's on the future list, not now) · animation libraries · CMS page builders · carousels with autoplay (one owner-approved exception: the homepage hero slider, ADR-048).
+Cart · checkout · payment gateway · customer registration or login · wishlist accounts · order management · live chat widgets (other than the WhatsApp link) · newsletters · multi-language (it's on the future list, not now) · animation libraries · CMS page builders · carousels with autoplay (one owner-approved exception: the homepage hero slider, ADR-048).
+Customer reviews **are** in scope since ADR-104 (moderated, no accounts; see `docs/features/phase-10-growth-features.md`).
 
 ## 6. Dependency policy
 

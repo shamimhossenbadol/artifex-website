@@ -261,6 +261,12 @@ model Invoice {                       // saved invoices and quotations, reopened
 
 > Implemented with Prisma 7.10 (ADR-018): the live schema is `prisma/schema.prisma`, the connection URL lives in `prisma.config.ts`, and `engineType` is no longer needed because Prisma 7 is Rust-free by default. The first migration is `prisma/migrations/20261112000000_init`.
 
+### Phase 10 additions (ADR-102 to ADR-105)
+- `Product.youtubeVideoId CHAR(11) NULL`: the YouTube video ID only (ADR-102).
+- `Product.hasPriceOptions BOOLEAN DEFAULT false` + table `ProductPriceOption` (id, productId → Product cascade, label VARCHAR(40), price INT, discountPrice INT NULL, sortOrder; index productId+sortOrder). With options, the product's regularPrice/discountPrice/effectivePrice are the cheapest option's (ADR-103).
+- Table `ShowroomVisit` (id, day DATE, salesman VARCHAR(60), salesmanKey VARCHAR(60) lower-cased, visitors INT, source "app" | "admin", createdAt, updatedAt; unique day+salesmanKey; index day). One row per salesman per Dhaka day; re-sending updates it (ADR-105).
+- Enum `ReviewStatus` (PENDING, APPROVED, REJECTED) + table `Review` (id, name VARCHAR(60), productId → Product SetNull NULL, rating TINYINT 1–5, message VARCHAR(1000), status, isFeatured, source "customer" | "admin", ipHash CHAR(16) NULL (daily-rotating HMAC, never the IP), approvedAt NULL, createdAt = the date shown, updatedAt; indexes status+approvedAt, status+isFeatured, productId+status, ipHash+createdAt, createdAt). Customer reviews start PENDING; only APPROVED ones are public; only approved ones can be featured (max 12) (ADR-104).
+
 ## 4. Business rules enforced in services
 
 - Price type (ADR-076): **fixed** (`regularPrice`, optional `discountPrice`), **range** (`regularPrice` = lowest, `maxPrice` = highest, strictly greater; `discountPrice` null) or **no price** (all null). The service stores only the fields of the chosen type, so `maxPrice` is null unless it is a range.

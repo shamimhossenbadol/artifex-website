@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-02 |
+| **Last updated** | 2026-12-03 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -86,6 +86,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-03 — Phase 10 (plan in docs/features/phase-10-growth-features.md): 10a product YouTube video (ADR-102), 10b price options with chips (ADR-103), 10c showroom visitors API + admin analytics, server-set day (ADR-105), 10d customer reviews with moderation, homepage carousel, /reviews, product reviews and JSON-LD (ADR-104). 4 migrations. Typecheck, lint and 397 unit tests pass; e2e added for each; not viewed locally (no local DB). `SHOWROOM_API_KEY` (64 hex chars) set on the server by the agent over SSH (cloudlinux-selector), copy in ~/artifex-secrets.txt; owner shares it with the app developer — prisma, src (product, reviews, showroom, admin), tests, docs 01/02/04/06/07/08/09/10/12, features/, AGENTS
 - 2026-12-02 — ADR-101: editorial desktop footer (statement band + four columns), phone block unchanged. Typecheck and lint pass; layout e2e extended; not viewed locally (no local DB) — Footer, layout.spec, 05, docs
 - 2026-12-02 — ADR-100: preset values for five sofa spec rows (new products only). Typecheck, lint, 360 unit tests pass — spec-presets, RowsEditor, admin-products test, 07, docs
 - 2026-12-02 — ADR-099: category page grid-only on desktop (no breadcrumb/title/description/sort), premium md+ product cards, roomier lg grid. Typecheck, lint, 358 unit tests pass; catalogue e2e updated; not viewed locally (no local DB) — category page, ProductListing/Grid/Card, skeletons, docs

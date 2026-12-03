@@ -31,6 +31,11 @@ const serverSchema = publicSchema.extend({
   R2_ACCESS_KEY_ID: z.string().min(1).optional(),
   R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   R2_BUCKET: z.string().min(3).optional(),
+  // Showroom visitors API for the Android app (ADR-105). Unset → the API answers 503.
+  SHOWROOM_API_KEY: z
+    .string()
+    .min(32, "must be at least 32 characters (openssl rand -base64 36)")
+    .optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;

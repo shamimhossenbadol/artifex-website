@@ -31,7 +31,7 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - Quick links: Add product, Write post, Edit homepage.
 - "Recently updated products" (5).
 - **Visitors & inquiries (ADR-040):** period switch Today / Yesterday / 7 / 30 / 90 days (`?range=today|yesterday|7|30|90`, default 30; Today and Yesterday are Dhaka calendar days, ADR-079); KPI cards with the change vs the previous period (Today: vs the same time yesterday; Yesterday: vs the day before): visitors (unique per day), page views, product views, inquiries, WhatsApp / Messenger / call taps, inquiry rate; lists: most viewed products, most inquired products, top pages. Signed-in admin visits aren't counted.
-- Warnings: products without images, the WhatsApp number not set, no hero photos.
+- Warnings: customer reviews waiting for approval (ADR-104), products without images, the WhatsApp number not set, no hero photos.
 
 ### 3.2 Products
 - **List:** search by title, filter by category/status/flags, and sort by updated/price, in one compact toolbar above the list; a dropdown applies as soon as it changes and the search applies on Enter (ADR-093). Columns: thumb, title, category, price, status, flags (Popular, New), updated. Row actions: Edit, View, Duplicate, Delete (with confirmation). Paginated at 20.
@@ -100,6 +100,19 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - **ADR-088:** customer line Name (left) · Phone (centre) · Date (right); invoice no. beside the title. Form order Customer → Details → Items → Payment → Signature & terms; the re-advance date is "Paid on".
 - **Print:** "Print invoice" checks the name, ≥ 1 item with quantity > 0 and a unit price, valid discount/advance (discount ≤ subtotal) and the date, and measures the sheet at that moment (an overfull sheet shows the warning instead of printing, ADR-077), then prints only the sheet (`#invoice-print-root`). Use "Save as PDF" to keep a copy.
 
+### 3.11 Reviews (ADR-104)
+- **List** `/admin/reviews`: pill tabs Pending / Approved / Rejected / All with counts (`?status=`), newest first, 20 per page. Each row: stars, name, status/Featured badges, the message (3 lines), product or "General review", date and source. Actions: Approve, Reject, a star toggle to feature on the homepage (approved only, max 12), Delete (with confirmation), Edit.
+- **Add** `/admin/reviews/new` (reviews received in person or on WhatsApp) and **Edit** `/admin/reviews/[id]`: customer name, product (any status, optional), rating, message, date shown (blank = today), status (default Approved), Featured. A link opens the public `/review` page to share with customers.
+- Product form (3.2) also has a **Video** section (YouTube link, ADR-102) and an **Options** price type with an option editor (name, price, sale price; sofa-set suggestions; ADR-103).
+
+### 3.10 Showroom (ADR-105)
+- **Route:** `/admin/showroom` ("Showroom" in the sidebar). Requires admin. Data comes from the Android app (`POST /api/showroom/visits`, which always records **today in Dhaka**: the server sets the day; see `docs/features/showroom-visitors-api.md`) or from "Edit day" here.
+- **Header:** title and a month picker (‹ Month Year ›; no future months).
+- **KPIs:** Today (vs yesterday), Yesterday (vs the day before), This month to date (vs the same days of last month, clamped to its length), Last month (vs the month before): total with a ▲/▼ % change (sign in text; "–" when the previous period is 0).
+- **Visitors per day:** inline-SVG bar chart of the month (gold bars, the selected day in espresso, dashed average line over days with visitors, every bar a link that selects that day), with the month total and best day.
+- **Salesmen this month:** ranked by visitors, with days worked and the per-day average.
+- **Day:** the selected day's total and salesmen (built from that day's data), each with a share-of-day bar and %. **Edit day** opens salesman · visitors rows; Save replaces the day's list (an empty list clears the day). Any past day within 400 days; no future days.
+
 ## 4. Behaviour rules
 
 - Every mutation is a **Server Action** that runs `requireAdmin()` → Zod validation → service → **revalidate tags** → returns `{ ok, error?, fieldErrors? }`.
@@ -118,4 +131,5 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 | Blog change | `blog`, `post:<slug>`, `home` |
 | Hero / promo change | `home` |
 | Settings change | `settings` (layout, footer, contact, about, WhatsApp links everywhere) |
+| Review add/edit/approve/reject/feature/delete | `reviews`, `home`, `product:<slug>` (old + new product) |
 The sitemap is dynamic and reads from the cached services, so it updates automatically.

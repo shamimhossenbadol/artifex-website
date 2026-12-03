@@ -7,6 +7,8 @@ type PriceProps = {
   discountPrice?: number | null;
   /** Set for a price range (ADR-076): shows "regularPrice – maxPrice". */
   maxPrice?: number | null;
+  /** Priced per option (ADR-103): the cheapest is shown, prefixed "From". */
+  from?: boolean;
   /** Show the "-15%" badge next to a discounted price (cards show it on the image instead). */
   showBadge?: boolean;
   className?: string;
@@ -20,6 +22,7 @@ export function Price({
   regularPrice,
   discountPrice = null,
   maxPrice = null,
+  from = false,
   showBadge = false,
   className,
 }: PriceProps) {
@@ -39,12 +42,19 @@ export function Price({
       </p>
     );
   }
+  const fromLabel = from && <span className="text-small text-muted mr-1.5 font-normal">From</span>;
   if (info.kind === "regular") {
-    return <p className={cn("text-price text-ink", className)}>{formatBDT(info.price)}</p>;
+    return (
+      <p className={cn("text-price text-ink", className)}>
+        {fromLabel}
+        {formatBDT(info.price)}
+      </p>
+    );
   }
   return (
     <p className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-1", className)}>
       <span className="text-price text-sale">
+        {fromLabel}
         <span className="sr-only">Sale price </span>
         {formatBDT(info.price)}
       </span>

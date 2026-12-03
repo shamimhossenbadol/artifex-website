@@ -1,0 +1,235 @@
+"use client";
+// The public /review form (ADR-104): a big star picker with warm labels, name, an optional
+// product, and the message with tap-to-add starters. A honeypot and the time on the form keep
+// bots out without a CAPTCHA. Submits to submitReviewAction; the review waits for the admin.
+import { CheckCircle2, Star } from "lucide-react";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import type { ActionResult } from "@/lib/action-result";
+import {
+  RATING_LABELS,
+  REVIEW_MESSAGE_MAX,
+  REVIEW_MESSAGE_MIN,
+  REVIEW_NAME_MAX,
+  REVIEW_PROMPTS,
+} from "@/lib/reviews";
+import { cn } from "@/lib/utils";
+import { submitReviewAction } from "@/server/actions/review.actions";
+
+type ProductGroup = { category: string; products: { id: number; title: string }[] };
+
+export function ReviewForm({
+  products,
+  defaultProductId,
+}: {
+  products: ProductGroup[];
+  defaultProductId: number | null;
+}) {
+  const [state, action, pending] = useActionState<ActionResult | null, FormData>(
+    submitReviewAction,
+    null,
+  );
+  const [rating, setRating] = useState(0);
+  const [hover, setHover] = useState(0);
+  // Controlled, so a failed submit (React resets uncontrolled fields after an action) keeps them.
+  const [name, setName] = useState("");
+  const [productId, setProductId] = useState(
+    defaultProductId === null ? "" : String(defaultProductId),
+  );
+  const [message, setMessage] = useState("");
+  const shownAt = useRef(0);
+  const elapsed = useRef<HTMLInputElement>(null);
+  const done = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    if (state?.ok) done.current?.focus();
+  }, [state]);
+
+  if (state?.ok) {
+    return (
+      <div
+        ref={done}
+        tabIndex={-1}
+        role="status"
+        className="border-line bg-surface flex flex-col items-center rounded-md border px-6 py-14 text-center outline-none md:px-12 md:py-20"
+      >
+        <CheckCircle2 aria-hidden strokeWidth={1.25} className="text-success size-12" />
+        <h2 className="text-h2 mt-6">Thank you!</h2>
+        <p className="text-body-lg text-ink-soft mt-3 max-w-md">
+          Your review will appear once our team checks it. It means a lot to a small workshop like
+          ours.
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link
+            href="/products"
+            className="bg-ink text-bg hover:bg-ink-soft tracking-button focus-visible:focus-ring inline-flex h-11 items-center rounded-md px-6 text-sm font-medium transition-colors"
+          >
+            Browse furniture
+          </Link>
+          <Link
+            href="/reviews"
+            className="border-ink text-ink hover:bg-ink hover:text-bg tracking-button focus-visible:focus-ring inline-flex h-11 items-center rounded-md border px-6 text-sm font-medium transition-colors"
+          >
+            Read reviews
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
+  const shown = hover || rating;
+
+  const addPrompt = (text: string) =>
+    setMessage((m) =>
+      m.includes(text.trim())
+        ? m
+        : (m + (m && !m.endsWith(" ") ? " " : "") + text).slice(0, REVIEW_MESSAGE_MAX),
+    );
+
+  return (
+    <form
+      action={action}
+      onSubmit={() => {
+        if (elapsed.current) elapsed.current.value = String(Date.now() - shownAt.current);
+      }}
+      className="border-line bg-surface flex flex-col gap-8 rounded-md border p-6 md:p-10"
+      noValidate
+    >
+      <fieldset>
+        <legend className="text-h3">How was your experience?</legend>
+        <div className="mt-4 flex items-center gap-1 md:gap-2" onMouseLeave={() => setHover(0)}>
+          {RATING_LABELS.map((label, i) => {
+            const value = i + 1;
+            return (
+              <label
+                key={value}
+                className="group has-[:focus-visible]:outline-walnut relative cursor-pointer rounded-sm p-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+                onMouseEnter={() => setHover(value)}
+              >
+                <input
+                  type="radio"
+                  name="rating"
+                  value={value}
+                  checked={rating === value}
+                  onChange={() => setRating(value)}
+                  className="sr-only"
+                  aria-describedby={errors.rating ? "rating-error" : undefined}
+                />
+                <Star
+                  aria-hidden
+                  strokeWidth={1.25}
+                  className={cn(
+                    "size-10 transition-[color,fill,transform] duration-150 motion-safe:group-active:scale-90 md:size-12",
+                    value <= shown ? "fill-walnut text-walnut" : "text-line fill-transparent",
+                  )}
+                />
+                <span className="sr-only">
+                  {value} {value === 1 ? "star" : "stars"}: {label}
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <p aria-live="polite" className="text-body text-walnut mt-2 h-6 font-medium">
+          {shown > 0 ? RATING_LABELS[shown - 1] : ""}
+        </p>
+        {errors.rating && (
+          <p id="rating-error" className="text-small text-danger">
+            {errors.rating[0]}
+          </p>
+        )}
+      </fieldset>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Field label="Your name" error={errors.name?.[0]}>
+          <Input
+            name="name"
+            autoComplete="name"
+            maxLength={REVIEW_NAME_MAX}
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Rahim Uddin"
+          />
+        </Field>
+        <Field label="Which piece? (optional)" error={errors.productId?.[0]}>
+          <Select name="productId" value={productId} onChange={(e) => setProductId(e.target.value)}>
+            <option value="">General review</option>
+            {products.map((group) => (
+              <optgroup key={group.category} label={group.category}>
+                {group.products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+        </Field>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <Field
+          label="Your review"
+          error={errors.message?.[0]}
+          hint={`${message.trim().length}/${REVIEW_MESSAGE_MAX} · at least ${REVIEW_MESSAGE_MIN} characters`}
+        >
+          <Textarea
+            name="message"
+            rows={5}
+            required
+            maxLength={REVIEW_MESSAGE_MAX}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="What did you love about your furniture or our service?"
+          />
+        </Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-small text-muted">Need a start? Tap to add:</span>
+          {REVIEW_PROMPTS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => addPrompt(p.text)}
+              className="border-line text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-9 items-center rounded-full border px-4 text-sm transition-colors"
+            >
+              + {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Bots fill every field; people never see this one. */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Website
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+        </label>
+      </div>
+      <input ref={elapsed} type="hidden" name="elapsed" defaultValue="0" />
+
+      {state && !state.ok && !state.fieldErrors && (
+        <p role="alert" className="text-small text-danger">
+          {state.error}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <p className="text-small text-muted">Reviews are checked by our team before they appear.</p>
+        <Button type="submit" size="lg" disabled={pending} className="max-md:w-full">
+          {pending ? "Sending…" : "Share my review"}
+        </Button>
+      </div>
+    </form>
+  );
+}

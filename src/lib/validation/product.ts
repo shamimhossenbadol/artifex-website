@@ -1,5 +1,6 @@
 // Zod schemas for the admin product form and list (07 §3.2).
 import { z } from "zod";
+import { parseYoutubeId } from "@/lib/youtube";
 import { slugify } from "./category";
 import { optionalText, requiredText } from "./settings";
 
@@ -10,14 +11,19 @@ export const MAX_SPECS = 40;
 export const ADMIN_PRODUCTS_PER_PAGE = 20;
 const MAX_PRICE = 100_000_000;
 /** How a product's price is shown (ADR-076). */
-export const PRICE_TYPES = ["fixed", "range", "quote"] as const;
+export const PRICE_TYPES = ["fixed", "range", "options", "quote"] as const;
+/** Price options per product (ADR-103): at least two, at most twelve. */
+export const MIN_PRICE_OPTIONS = 2;
+export const MAX_PRICE_OPTIONS = 12;
 export type PriceType = (typeof PRICE_TYPES)[number];
 
 /** The price type a saved product was entered with. */
 export function initialPriceType(p: {
   regularPrice: number | null;
   maxPrice: number | null;
+  hasPriceOptions?: boolean;
 }): PriceType {
+  if (p.hasPriceOptions) return "options";
   if (p.regularPrice === null) return "quote";
   return p.maxPrice !== null ? "range" : "fixed";
 }
@@ -42,6 +48,14 @@ const optionalPrice = z
   .transform((v) => (v === "" ? null : Number(v)))
   .refine((v) => v === null || v <= MAX_PRICE, "That price is too high");
 
+/** Any common YouTube link (or a bare ID) → the 11-character video ID; blank → null (ADR-102). */
+const youtubeVideo = z
+  .string()
+  .optional()
+  .transform((v) => (v ?? "").trim())
+  .refine((v) => v === "" || parseYoutubeId(v) !== null, "Paste a YouTube video link")
+  .transform((v) => (v === "" ? null : parseYoutubeId(v)));
+
 /** A JSON array sent from a repeatable-rows editor in a hidden input. */
 function jsonArray<T extends z.ZodType>(item: T, max: number, label: string) {
   return z
@@ -55,6 +69,33 @@ function jsonArray<T extends z.ZodType>(item: T, max: number, label: string) {
       }
     })
     .pipe(z.array(item).max(max, `Up to ${max} ${label}`));
+}
+
+/** One price option row (ADR-103), sent as text from the options editor. */
+export const priceOptionSchema = z
+  .object({
+    label: z
+      .string()
+      .trim()
+      .min(1, "Add a name, e.g. 3+2+1")
+      .max(40, "Keep this under 40 characters"),
+    price: optionalPrice.pipe(z.number({ error: "Add a price" })),
+    discountPrice: optionalPrice,
+  })
+  .refine((o) => o.discountPrice === null || o.discountPrice < o.price, {
+    message: "Must be lower than the price",
+    path: ["discountPrice"],
+  });
+
+export type PriceOptionInput = z.infer<typeof priceOptionSchema>;
+
+/** The option customers pay least for: its price and discount become the product's (ADR-103). */
+export function cheapestOption(options: PriceOptionInput[]): PriceOptionInput | null {
+  let best: PriceOptionInput | null = null;
+  for (const o of options) {
+    if (!best || (o.discountPrice ?? o.price) < (best.discountPrice ?? best.price)) best = o;
+  }
+  return best;
 }
 
 export const specSchema = z.object({
@@ -85,8 +126,36 @@ export const productSchema = z
     isPopular: checkbox,
     isNewArrival: checkbox,
     seoTitle: optionalText(70),
+    youtubeUrl: youtubeVideo,
+    // Only sent with the "options" price type.
+    priceOptions: z
+      .string()
+      .optional()
+      .transform((v) => v ?? "")
+      .pipe(jsonArray(priceOptionSchema, MAX_PRICE_OPTIONS, "price options")),
   })
   .superRefine((v, ctx) => {
+    if (v.priceType === "options") {
+      if (v.priceOptions.length < MIN_PRICE_OPTIONS) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Add at least ${MIN_PRICE_OPTIONS} options, or use a fixed price`,
+          path: ["priceOptions"],
+        });
+      }
+      const seen = new Set<string>();
+      v.priceOptions.forEach((o, i) => {
+        const key = o.label.toLowerCase().replace(/\s+/g, "");
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Each option needs a different name",
+            path: ["priceOptions", i, "label"],
+          });
+        }
+        seen.add(key);
+      });
+    }
     if (v.priceType === "range") {
       if (v.regularPrice === null) {
         ctx.addIssue({ code: "custom", message: "Add the lowest price", path: ["regularPrice"] });
@@ -103,13 +172,36 @@ export const productSchema = z
     }
   })
   // Keep only the fields that belong to the chosen price type.
-  .transform(({ slug, priceType, regularPrice, discountPrice, maxPrice, ...rest }) => ({
-    ...rest,
-    regularPrice: priceType === "quote" ? null : regularPrice,
-    discountPrice: priceType === "fixed" ? discountPrice : null,
-    maxPrice: priceType === "range" ? maxPrice : null,
-    slug: slugify(slug || rest.title, PRODUCT_SLUG_MAX),
-  }))
+  .transform(
+    ({
+      slug,
+      priceType,
+      regularPrice,
+      discountPrice,
+      maxPrice,
+      youtubeUrl,
+      priceOptions,
+      ...rest
+    }) => {
+      // ADR-103: with options, the price columns hold the cheapest option (sorting, "On sale").
+      const options = priceType === "options" ? priceOptions : [];
+      const cheapest = cheapestOption(options);
+      return {
+        ...rest,
+        youtubeVideoId: youtubeUrl,
+        hasPriceOptions: options.length > 0,
+        priceOptions: options,
+        regularPrice: cheapest ? cheapest.price : priceType === "quote" ? null : regularPrice,
+        discountPrice: cheapest
+          ? cheapest.discountPrice
+          : priceType === "fixed"
+            ? discountPrice
+            : null,
+        maxPrice: priceType === "range" ? maxPrice : null,
+        slug: slugify(slug || rest.title, PRODUCT_SLUG_MAX),
+      };
+    },
+  )
   .refine((v) => SLUG_PATTERN.test(v.slug), {
     message: "Use letters or numbers in the title or web address",
     path: ["slug"],

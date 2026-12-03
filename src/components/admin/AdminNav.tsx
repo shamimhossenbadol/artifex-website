@@ -9,6 +9,8 @@ import {
   Package,
   ReceiptText,
   Settings,
+  Star,
+  Store,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -22,9 +24,11 @@ export const ADMIN_NAV: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: "/admin/products", label: "Products", Icon: Package },
   { href: "/admin/categories", label: "Categories", Icon: FolderTree },
   { href: "/admin/blog", label: "Journal", Icon: Newspaper },
+  { href: "/admin/reviews", label: "Reviews", Icon: Star },
   { href: "/admin/homepage", label: "Homepage", Icon: House },
   { href: "/admin/challan", label: "Challan", Icon: ClipboardList },
   { href: "/admin/invoice", label: "Invoice", Icon: ReceiptText },
+  { href: "/admin/showroom", label: "Showroom", Icon: Store },
   { href: "/admin/settings", label: "Settings", Icon: Settings },
   { href: "/admin/account", label: "Account", Icon: UserRound },
 ];

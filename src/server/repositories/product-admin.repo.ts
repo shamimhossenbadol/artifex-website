@@ -11,6 +11,7 @@ const ADMIN_ROW_SELECT = {
   regularPrice: true,
   discountPrice: true,
   maxPrice: true,
+  hasPriceOptions: true,
   isPopular: true,
   isNewArrival: true,
   updatedAt: true,
@@ -99,6 +100,8 @@ const EDIT_SELECT = {
   publishedAt: true,
   keywords: true,
   seoTitle: true,
+  youtubeVideoId: true,
+  hasPriceOptions: true,
   updatedAt: true,
   category: { select: { slug: true, isActive: true } },
   images: {
@@ -106,6 +109,10 @@ const EDIT_SELECT = {
     select: { id: true, path: true, alt: true, width: true, height: true, isPrimary: true },
   },
   specs: { orderBy: { sortOrder: "asc" }, select: { label: true, value: true } },
+  priceOptions: {
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: { label: true, price: true, discountPrice: true },
+  },
 } satisfies Prisma.ProductSelect;
 
 export type AdminProductRow = Prisma.ProductGetPayload<{ select: typeof EDIT_SELECT }>;
@@ -137,10 +144,13 @@ export type ProductData = {
   keywords: string | null;
   searchText: string;
   seoTitle: string | null;
+  youtubeVideoId: string | null;
+  hasPriceOptions: boolean;
 };
 
 export type ProductChildren = {
   specs: { label: string; value: string }[];
+  priceOptions: { label: string; price: number; discountPrice: number | null }[];
 };
 
 const withOrder = <T extends object>(rows: T[]) =>
@@ -151,13 +161,14 @@ export async function insertProduct(data: ProductData, children: ProductChildren
     data: {
       ...data,
       specs: { create: withOrder(children.specs) },
+      priceOptions: { create: withOrder(children.priceOptions) },
     },
     select: { id: true },
   });
   return row.id;
 }
 
-/** Replaces the product's fields and specs in one transaction. */
+/** Replaces the product's fields, specs and price options in one transaction. */
 export async function writeProduct(
   id: number,
   data: ProductData,
@@ -168,6 +179,10 @@ export async function writeProduct(
     db.productSpec.deleteMany({ where: { productId: id } }),
     db.productSpec.createMany({
       data: withOrder(children.specs).map((s) => ({ ...s, productId: id })),
+    }),
+    db.productPriceOption.deleteMany({ where: { productId: id } }),
+    db.productPriceOption.createMany({
+      data: withOrder(children.priceOptions).map((o) => ({ ...o, productId: id })),
     }),
   ]);
 }

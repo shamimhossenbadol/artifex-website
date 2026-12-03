@@ -18,6 +18,9 @@ Each feature lists its **behaviour**, **data source**, and **acceptance criteria
 - Source: `catalog.service.getProductBySlug(slug)` (published only; drafts are visible to a logged-in admin via `?preview=1`).
 - Shows: gallery (primary image first, then by `sortOrder`), title, category (in the breadcrumbs), price (see F1.3), made-to-order note, WhatsApp CTA (F3), full description (Markdown), specs table, and related products. The short description is the SEO description and isn't shown on the page (ADR-060).
 - **AC:** a missing or unpublished slug renders the not-found page with `noindex` (ADR-025), the gallery works with 1–5 images (1 main + up to 4 gallery photos, ADR-041), and the page has Product JSON-LD (see 08).
+- **Video (ADR-102):** an optional YouTube video in its own "Watch it" section under the description/specs. A poster (i.ytimg.com thumbnail) with a play button; the youtube-nocookie iframe loads only on tap. VideoObject JSON-LD.
+- **Price options (ADR-103):** a product can be priced per option (e.g. sofa sets 3+2+1, 3+2, 2+2+1; 2–12 options). The detail page shows selectable chips ("Choose a set" for sofas); the price and the WhatsApp/Messenger message follow the chosen option. Cards, search and the admin list show "From ৳ <cheapest>". The product's own price fields hold the cheapest option, so sorting and filtering keep working; "on sale" means the cheapest option is discounted.
+- **Reviews (ADR-104):** when approved reviews link to the product, a "★ 4.8 · N reviews" link under the title jumps to a Reviews section (summary with distribution, latest 6, "See all" → `/reviews?product=<slug>`, "Write a review" → `/review?product=<slug>`). Product JSON-LD gains aggregateRating and review[].
 - `?preview=1`: a signed-in admin sees drafts (and products in hidden categories), uncached, with a "Preview" banner and `noindex`; anyone else gets the normal page (ADR-037). Blog posts work the same way.
 
 ### F1.3 Pricing display rules
@@ -92,6 +95,17 @@ Format: `Intl.NumberFormat('en-IN')` grouping with the `৳` prefix (BD uses lak
 
 - Hero (singleton text over up to 5 slide photos in a manual slider, ADR-039), promo banners (active and within `startsAt`–`endsAt`, max 2 shown), categories with `showOnHome`, the New arrivals rail, then one rail per active category with published products (admin order, up to 8, Popular first; ADR-072) (flagged, or newest if none are flagged; max 8), plus the latest 3 posts. The Featured and Most loved rails were removed (ADR-035, ADR-042).
 - All of it is managed in admin (07). The whole home page is cached under tags `home`, `products`, `categories`, `blog`, and `settings`.
+
+---
+
+## F6a. Customer reviews (ADR-104)
+
+- **Collect page `/review`** (`noindex`, shared after delivery; `?product=<slug>` preselects the piece): a large 1–5 star picker with warm labels, name, an optional product (grouped by category, "General review" by default), the message (10–1000 chars) with tap-to-add starter chips, and "Share my review". Success: "Thank you! Your review will appear once our team checks it."
+- **Spam protection without CAPTCHA:** a hidden honeypot field and the time spent on the form (< 3 s = bot); bots get the same thank-you but nothing is stored. Limits: 3 reviews per visitor per Dhaka day (HMAC of IP + day, IP never stored) and 100 pending per day overall.
+- **Moderation:** every customer review is PENDING until the admin approves it (07 §3.11).
+- **Homepage:** "What our customers say" after the category rails: average and count, a manual scroll-snap carousel (‹ › from md, swipe on phones, never autoplay) of the featured reviews, else the latest 4–5★ ones (up to 8), and "View all reviews". Hidden until a review is approved.
+- **`/reviews`:** average, count and a 5→1 distribution, "Write a review", a paginated grid (12 per page); `?product=<slug>` narrows to one product (`noindex`).
+- Messages are plain text (escaped, line breaks kept), never Markdown or HTML.
 
 ---
 

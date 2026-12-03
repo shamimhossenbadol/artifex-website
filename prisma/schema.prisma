@@ -15,6 +15,12 @@ enum ContentStatus {
   PUBLISHED
 }
 
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model Category {
   id              Int       @id @default(autoincrement())
   name            String    @db.VarChar(80)
@@ -53,7 +59,11 @@ model Product {
   keywords          String?        @db.VarChar(255)    // admin-entered synonyms: "couch, settee"
   searchText        String         @db.VarChar(1000)   // denormalised: title + category + keywords + spec values (lowercased)
   seoTitle          String?        @db.VarChar(70)
+  youtubeVideoId    String?        @db.Char(11)        // ADR-102: the video ID only, never a URL
+  hasPriceOptions   Boolean        @default(false)     // ADR-103: priced per option; price columns = cheapest option
   images            ProductImage[]
+  priceOptions      ProductPriceOption[]
+  reviews           Review[]
   specs             ProductSpec[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -89,6 +99,18 @@ model ProductSpec {
   sortOrder  Int     @default(0)
 
   @@index([productId])
+}
+
+model ProductPriceOption {           // ADR-103: e.g. sofa sets "3+2+1", "2+2+1"
+  id             Int     @id @default(autoincrement())
+  productId      Int
+  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label          String  @db.VarChar(40)
+  price          Int                          // whole Taka
+  discountPrice  Int?                         // < price (validated)
+  sortOrder      Int     @default(0)
+
+  @@index([productId, sortOrder])
 }
 
 model BlogPost {
@@ -235,4 +257,40 @@ model InquiryClick {                                  // optional (Phase 8)
   createdAt  DateTime @default(now())
 
   @@index([productId, createdAt])
+}
+
+model ShowroomVisit {                 // ADR-105: walk-ins per salesman per Dhaka day (Android app / admin)
+  id           Int      @id @default(autoincrement())
+  day          DateTime @db.Date
+  salesman     String   @db.VarChar(60)               // display name as last sent
+  salesmanKey  String   @db.VarChar(60)               // lower-cased, single-spaced: the match key
+  visitors     Int
+  source       String   @db.VarChar(10)               // "app" | "admin"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([day, salesmanKey])
+  @@index([day])
+}
+
+model Review {                        // ADR-104: customer reviews, moderated before they show
+  id          Int          @id @default(autoincrement())
+  name        String       @db.VarChar(60)
+  productId   Int?                                  // optional: the piece the customer picked
+  product     Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  rating      Int          @db.TinyInt              // 1–5
+  message     String       @db.VarChar(1000)        // plain text, always rendered escaped
+  status      ReviewStatus @default(PENDING)
+  isFeatured  Boolean      @default(false)          // homepage carousel
+  source      String       @db.VarChar(10)          // "customer" | "admin"
+  ipHash      String?      @db.Char(16)             // HMAC(day + IP): rate limiting only
+  approvedAt  DateTime?
+  createdAt   DateTime     @default(now())          // the date shown on the review
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status, approvedAt])
+  @@index([status, isFeatured])
+  @@index([productId, status])
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
 }

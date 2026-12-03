@@ -72,6 +72,7 @@ const editRow = (over: Record<string, unknown> = {}) => ({
   publishedAt: new Date("2026-11-01T00:00:00Z"),
   keywords: null,
   seoTitle: null,
+  youtubeVideoId: null,
   updatedAt: new Date(),
   category: { slug: "sofas", isActive: true },
   images: [],

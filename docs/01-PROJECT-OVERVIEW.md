@@ -29,7 +29,7 @@ Customers in Bangladesh usually discover furniture on Facebook and then inquire 
 - SEO: metadata, Open Graph, sitemap, robots, JSON-LD.
 
 ### Out of scope (explicit)
-Cart, checkout, payments, customer accounts, orders, reviews, newsletter, multi-language, and live chat. See `AGENTS.md` §5.
+Cart, checkout, payments, customer accounts, orders, newsletter, multi-language, and live chat. See `AGENTS.md` §5.
 
 ## 4. Product categories (seeded, editable)
 

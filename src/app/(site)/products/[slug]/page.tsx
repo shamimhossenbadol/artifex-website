@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Gallery } from "@/components/product/Gallery";
+import { ProductVideo } from "@/components/product/ProductVideo";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
+import { Stars } from "@/components/reviews/Stars";
+import { OptionPricing } from "@/components/product/OptionPricing";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { CustomQuoteCard } from "@/components/product/CustomQuoteCard";
 import { ProductInquiry } from "@/components/product/ProductInquiry";
@@ -18,7 +22,13 @@ import { Price } from "@/components/ui/Price";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getPriceInfo, lowestPrice, priceText, type PriceInfo } from "@/lib/format";
 import { productMessengerRef, toMessengerUrl } from "@/lib/messenger";
-import { absoluteImageUrl, absoluteUrl, breadcrumbJsonLd, productJsonLd } from "@/lib/seo";
+import {
+  absoluteImageUrl,
+  absoluteUrl,
+  breadcrumbJsonLd,
+  productJsonLd,
+  videoJsonLd,
+} from "@/lib/seo";
 import { slugSchema } from "@/lib/validation/catalog";
 import {
   getProductBySlug,
@@ -27,6 +37,7 @@ import {
   type ProductDetailVM,
 } from "@/server/services/catalog.service";
 import { isAdminPreview } from "@/server/services/preview.service";
+import { getProductReviews } from "@/server/services/review.service";
 import { getSiteSettings } from "@/server/services/settings.service";
 
 type Props = PageProps<"/products/[slug]">;
@@ -71,8 +82,26 @@ async function ProductDetail({ params, searchParams }: Props) {
   const preview = await isAdminPreview(searchParams);
   const [product, settings] = await Promise.all([loadProduct(params, preview), getSiteSettings()]);
   if (!product) notFound();
+  const reviews = await getProductReviews(product.id, product.slug);
   const { phone, telHref } = getContactLinks(settings);
   const hasWhatsApp = settings.whatsappNumber.replace(/\D/g, "").length >= 8;
+  const hasOptions = product.hasPriceOptions && product.priceOptions.length > 0;
+  const inquiry = {
+    whatsappNumber: hasWhatsApp ? settings.whatsappNumber : null,
+    template: settings.whatsappProductTemplate,
+    business: settings.businessName,
+    productTitle: product.title,
+    productUrl: absoluteUrl(product.href),
+    phone,
+    telHref,
+    messengerHref: toMessengerUrl(settings.facebookUrl, productMessengerRef(product.slug)),
+  };
+  const madeToOrder = product.isMadeToOrder && (
+    <div className="text-small mt-4 flex flex-col items-start gap-1.5">
+      <Badge>Made to order</Badge>
+      <p>Sizes and finishes can be tailored to your space.</p>
+    </div>
+  );
 
   // The JSON-LD SKU comes from an optional "SKU" specification row (ADR-059).
   const specByLabel = (label: string) =>
@@ -98,12 +127,28 @@ async function ProductDetail({ params, searchParams }: Props) {
             maxPrice: product.maxPrice,
             isMadeToOrder: product.isMadeToOrder,
             imagePaths: product.images.map((i) => i.path),
+            options: product.hasPriceOptions ? product.priceOptions : undefined,
+            reviews: {
+              average: reviews.summary.average,
+              count: reviews.summary.count,
+              items: reviews.reviews,
+            },
           }),
           breadcrumbJsonLd([
             { name: "Home", path: "/" },
             { name: product.category.name, path: product.category.href },
             { name: product.title, path: product.href },
           ]),
+          ...(product.youtubeVideoId
+            ? [
+                videoJsonLd({
+                  videoId: product.youtubeVideoId,
+                  name: product.title,
+                  description: product.shortDescription,
+                  uploadDate: product.publishedAt ?? product.updatedAt,
+                }),
+              ]
+            : []),
         ]}
       />
 
@@ -124,41 +169,54 @@ async function ProductDetail({ params, searchParams }: Props) {
               ]}
             />
             <h1 className="text-h1 md:mt-4">{product.title}</h1>
-            {price.kind === "onRequest" ? (
-              // No fixed price (most made-to-order pieces): a quote card replaces "Price on
-              // request" and the Made to order badge (ADR-063).
-              <CustomQuoteCard className="mt-5" />
+            {reviews.summary.count > 0 && (
+              <a
+                href="#reviews"
+                className="text-small text-ink-soft hover:text-ink mt-2 inline-flex min-h-11 items-center gap-2 underline-offset-4 hover:underline"
+              >
+                <Stars rating={reviews.summary.average} />
+                <span>
+                  <span className="text-ink font-semibold tabular-nums">
+                    {reviews.summary.average.toFixed(1)}
+                  </span>
+                  {" · "}
+                  {reviews.summary.count} {reviews.summary.count === 1 ? "review" : "reviews"}
+                </span>
+              </a>
+            )}
+            {hasOptions ? (
+              // ADR-103: choose a set; the price and the inquiry message follow the choice.
+              <OptionPricing
+                options={product.priceOptions}
+                legend={product.category.slug === "sofas" ? "Choose a set" : "Choose an option"}
+                inquiry={inquiry}
+              >
+                {madeToOrder}
+              </OptionPricing>
             ) : (
-              <Price
-                regularPrice={product.regularPrice}
-                discountPrice={product.discountPrice}
-                maxPrice={product.maxPrice}
-                showBadge
-                className="mt-4"
-              />
-            )}
-            {product.isMadeToOrder && price.kind !== "onRequest" && (
-              <div className="text-small mt-4 flex flex-col items-start gap-1.5">
-                <Badge>Made to order</Badge>
-                <p>Sizes and finishes can be tailored to your space.</p>
-              </div>
-            )}
+              <>
+                {price.kind === "onRequest" ? (
+                  // No fixed price (most made-to-order pieces): a quote card replaces "Price on
+                  // request" and the Made to order badge (ADR-063).
+                  <CustomQuoteCard className="mt-5" />
+                ) : (
+                  <Price
+                    regularPrice={product.regularPrice}
+                    discountPrice={product.discountPrice}
+                    maxPrice={product.maxPrice}
+                    showBadge
+                    className="mt-4"
+                  />
+                )}
+                {price.kind !== "onRequest" && madeToOrder}
 
-            <ProductInquiry
-              whatsappNumber={hasWhatsApp ? settings.whatsappNumber : null}
-              template={settings.whatsappProductTemplate}
-              business={settings.businessName}
-              productTitle={product.title}
-              productUrl={absoluteUrl(product.href)}
-              priceLabel={priceLabel(price)}
-              phone={phone}
-              telHref={telHref}
-              messengerHref={toMessengerUrl(
-                settings.facebookUrl,
-                productMessengerRef(product.slug),
-              )}
-              quote={price.kind === "onRequest"}
-            />
+                <ProductInquiry
+                  {...inquiry}
+                  priceLabel={priceLabel(price)}
+                  quote={price.kind === "onRequest"}
+                />
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -193,6 +251,23 @@ async function ProductDetail({ params, searchParams }: Props) {
           </section>
         )}
       </div>
+
+      {/* ADR-102: an optional video, loaded only when tapped. Full-bleed on phones. */}
+      {product.youtubeVideoId && (
+        <section
+          aria-labelledby="video"
+          className="border-line mt-6 border-t pt-6 md:mt-12 md:pt-10"
+        >
+          <h2 id="video" className="text-h2 mb-4 md:mb-6">
+            Watch it
+          </h2>
+          <div className="-mx-4 sm:-mx-6 md:mx-auto md:max-w-4xl">
+            <ProductVideo videoId={product.youtubeVideoId} title={product.title} />
+          </div>
+        </section>
+      )}
+
+      <ProductReviews slug={product.slug} data={reviews} />
 
       <Suspense fallback={null}>
         <RelatedProducts productId={product.id} categoryId={product.category.id} />

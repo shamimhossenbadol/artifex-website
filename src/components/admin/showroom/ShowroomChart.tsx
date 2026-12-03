@@ -1,4 +1,6 @@
-// Showroom visitors over any period (ADR-105, ADR-107): an inline SVG bar chart, no library.
+// Showroom visitors over any period (ADR-105, ADR-107, ADR-109): an inline SVG bar chart, no
+// library. The drawing has a fixed width (wider only for very many bars), so a period with three
+// bars doesn't blow up to giant bars and text: bars get slimmer, never fatter than MAX_BAR.
 // Every bar is a link (a day opens it in the Day panel; a week, month or year zooms in). With
 // "compare", a pale bar behind each one shows the same slot of the previous period. The average of
 // bars with visitors is a dashed line. Server component.
@@ -7,6 +9,8 @@ const H = 180; // plot height
 const TOP = 12;
 const BOTTOM = 22;
 const MAX_TICKS = 16;
+const PLOT = 760; // drawing width in viewBox units (about 1 px each in the panel)
+const MAX_BAR = 34;
 
 const number = new Intl.NumberFormat("en-US");
 
@@ -31,9 +35,13 @@ export type ShowroomChartBar = {
 };
 
 export function ShowroomChart({ bars, label }: { bars: ShowroomChartBar[]; label: string }) {
-  const W = bars.length <= 40 ? 28 : bars.length <= 120 ? 12 : 6;
+  // Each bar's slot; above ~190 bars the drawing grows and scrolls sideways.
+  const width = Math.max(PLOT, bars.length * 4);
+  const W = width / Math.max(1, bars.length);
+  const bar = Math.min(MAX_BAR, Math.max(1, W * 0.72));
+  const ghost = Math.min(MAX_BAR + 8, Math.max(1, W * 0.9));
+  const radius = bar >= 10 ? 4 : bar >= 4 ? 1.5 : 0.5;
   const max = niceMax(Math.max(0, ...bars.flatMap((b) => [b.visitors, b.previous ?? 0])));
-  const width = bars.length * W;
   const y = (v: number) => TOP + H - (v / max) * H;
   const ticks = [0, max / 2, max];
   const withVisitors = bars.filter((b) => b.visitors > 0);
@@ -42,13 +50,13 @@ export function ShowroomChart({ bars, label }: { bars: ShowroomChartBar[]; label
       ? Math.round(withVisitors.reduce((n, b) => n + b.visitors, 0) / withVisitors.length)
       : 0;
   const step = Math.max(1, Math.ceil(bars.length / MAX_TICKS));
-  const gap = W >= 20 ? 6 : W >= 12 ? 2 : 1;
 
   return (
     <div className="overflow-x-auto">
       <svg
-        viewBox={`-32 0 ${width + 36} ${TOP + H + BOTTOM}`}
+        viewBox={`-36 0 ${width + 40} ${TOP + H + BOTTOM}`}
         className="h-auto w-full min-w-[36rem]"
+        style={width > PLOT ? { minWidth: `${width / 16}rem` } : undefined}
         role="group"
         aria-label={label}
       >
@@ -76,6 +84,7 @@ export function ShowroomChart({ bars, label }: { bars: ShowroomChartBar[]; label
             <a
               key={b.key}
               href={b.href}
+              data-soft
               aria-label={text}
               aria-current={b.selected ? "date" : undefined}
               className="group outline-none"
@@ -83,30 +92,30 @@ export function ShowroomChart({ bars, label }: { bars: ShowroomChartBar[]; label
               <title>{text}</title>
               {/* Full-height hit area, tinted on hover and keyboard focus. */}
               <rect
-                x={i * W + 1}
+                x={i * W + Math.min(1, W * 0.05)}
                 y={TOP}
-                width={W - 2}
+                width={Math.max(0.5, W - Math.min(2, W * 0.1))}
                 height={H}
-                rx={W >= 12 ? 4 : 1}
+                rx={radius}
                 className="group-hover:fill-sand group-focus-visible:fill-sand fill-transparent"
               />
               {ph > 0 && (
                 <rect
-                  x={i * W + gap / 2}
+                  x={i * W + (W - ghost) / 2}
                   y={y(b.previous ?? 0)}
-                  width={W - gap}
+                  width={ghost}
                   height={ph}
-                  rx={W >= 12 ? 3 : 0.5}
+                  rx={radius}
                   className="fill-line"
                 />
               )}
               {h > 0 && (
                 <rect
-                  x={i * W + gap}
+                  x={i * W + (W - bar) / 2}
                   y={y(b.visitors)}
-                  width={Math.max(1, W - gap * 2)}
+                  width={bar}
                   height={h}
-                  rx={W >= 12 ? 3 : 0.5}
+                  rx={radius}
                   className={b.selected ? "fill-espresso" : "fill-gold"}
                 />
               )}

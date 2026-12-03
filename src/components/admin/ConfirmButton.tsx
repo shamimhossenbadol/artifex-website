@@ -12,6 +12,8 @@ type ConfirmButtonProps = ButtonStyleProps & {
   confirmLabel?: string;
   onConfirm: () => void | Promise<void>;
   disabled?: boolean;
+  /** Extra trigger classes (e.g. a round icon button). */
+  className?: string;
 };
 
 export function ConfirmButton({
@@ -21,13 +23,19 @@ export function ConfirmButton({
   confirmLabel = "Delete",
   onConfirm,
   disabled,
+  className,
   ...style
 }: ConfirmButtonProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   return (
     <>
-      <Button {...style} disabled={disabled} onClick={() => dialogRef.current?.showModal()}>
+      <Button
+        {...style}
+        className={className}
+        disabled={disabled}
+        onClick={() => dialogRef.current?.showModal()}
+      >
         {children}
       </Button>
       <dialog

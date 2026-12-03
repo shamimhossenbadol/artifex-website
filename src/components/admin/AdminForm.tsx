@@ -140,8 +140,9 @@ export function AdminForm<T>({
       setDirty(false);
       toast.success(result.message ?? "Saved.");
       const id = (result.data as { id?: number } | undefined)?.id;
+      // Without a redirect there's nothing else to do: admin actions revalidate, so the saved
+      // page comes back with the action's own response (ADR-109) instead of a second full refresh.
       if (redirectTo) router.push(redirectTo.replace("{id}", String(id ?? "")));
-      else router.refresh();
     });
   }
 

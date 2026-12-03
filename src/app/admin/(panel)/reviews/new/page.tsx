@@ -27,7 +27,7 @@ export default async function NewReviewPage() {
         <AdminForm
           action={createReviewAction}
           submitLabel="Add review"
-          redirectTo="/admin/reviews/{id}"
+          redirectTo="/admin/reviews"
           guardUnsaved
         >
           <ReviewFields review={null} products={products} date={today} today={today} />

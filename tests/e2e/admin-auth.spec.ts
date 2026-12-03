@@ -457,10 +457,12 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   await signIn(page, EMAIL!, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/showroom");
-  await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeVisible();
+  // No visible title (ADR-109): the h1 is for screen readers; the page opens on the cards.
+  await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeAttached();
   await expect(page.getByRole("group", { name: "Visitors by day" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Edit day" }).click();
+  // "Add" on an empty day, "Edit" once it has visitors (ADR-109).
+  await page.getByRole("button", { name: /^(Add|Edit) visitors for / }).click();
   await page.getByLabel("Salesman 1", { exact: true }).fill("E2E Karim");
   await page.getByLabel("Visitors for E2E Karim").fill("12");
   await page.getByRole("button", { name: "Add salesman" }).click();
@@ -476,7 +478,7 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   await expect(todayCard).toContainText("20");
 
   // An empty list clears the day.
-  await page.getByRole("button", { name: "Edit day" }).click();
+  await page.getByRole("button", { name: /^Edit visitors for / }).click();
   await page.getByRole("button", { name: "Remove E2E Karim" }).click();
   await page.getByRole("button", { name: "Remove E2E Rahim" }).click();
   await page.getByRole("button", { name: "Save day" }).click();

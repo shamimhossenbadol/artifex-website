@@ -2,7 +2,6 @@
 // Correct a day's showroom counts (ADR-105): salesman + visitors rows. Saving replaces the day's
 // list (the app merges; the admin sees and saves the whole day).
 import { Plus, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -22,7 +21,6 @@ export function ShowroomDayEditor({
   entries: { salesman: string; visitors: number }[];
   onDone: () => void;
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -51,8 +49,8 @@ export function ShowroomDayEditor({
         setError(result.error);
         return;
       }
+      // The action revalidates, so the saved day arrives with its response (ADR-109).
       toast.success("Showroom counts saved.");
-      router.refresh();
       onDone();
     });
   };

@@ -28,14 +28,17 @@ export function ProductStatusToggle({
     const next: Status = on ? "DRAFT" : "PUBLISHED";
     startTransition(async () => {
       setShown(next);
+      let ok = false;
       try {
         const result = await setProductStatusAction(id, next);
+        ok = result.ok;
         if (!result.ok) toast.error(result.error);
         else toast.success(result.message ?? "Saved.");
       } catch {
         toast.error("Something went wrong. Please try again.");
       }
-      router.refresh();
+      // A successful action re-renders this page in its own response (ADR-109).
+      if (!ok) router.refresh();
     });
   }
 

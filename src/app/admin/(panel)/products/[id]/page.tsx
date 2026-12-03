@@ -35,11 +35,6 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
       </AdminSaveBar>
       <AdminPageHeader
         title="Edit product"
-        description={
-          live
-            ? "Published: changes go live when you save."
-            : "Draft: only visible here until you publish it."
-        }
         action={
           <Link
             href={live ? `/products/${product.slug}` : `/products/${product.slug}?preview=1`}
@@ -54,16 +49,9 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
       <div className="flex max-w-3xl flex-col gap-8">
         {/* Photos save on their own, so they sit outside the details form. */}
         <section id="photos" aria-labelledby="photos-title" className="admin-card p-5 sm:p-6">
-          <h2 id="photos-title" className="text-ink text-base font-semibold">
+          <h2 id="photos-title" className="text-ink mb-4 text-base font-semibold">
             Photos
           </h2>
-          <p className="text-small text-ink-soft mt-1 mb-4">
-            Up to {MAX_PRODUCT_IMAGES} photos. The <strong>main photo</strong> is shown on product
-            cards, in listings and when the product is shared. The others are the{" "}
-            <strong>gallery</strong> (other angles, close-ups), shown only on the product page.
-            Every photo is shown <strong>square (1:1)</strong>, so square photos look best; other
-            shapes are trimmed at the edges.
-          </p>
           <ProductImages productId={product.id} images={product.images} max={MAX_PRODUCT_IMAGES} />
         </section>
 

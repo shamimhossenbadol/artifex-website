@@ -121,6 +121,19 @@ describe("showroom dates", () => {
     });
   });
 
+  it("year cards: year-to-date vs the same stretch last year, last year vs the one before", () => {
+    const w = showroomWindows("2026-12-03");
+    expect(w.thisYear).toEqual({
+      current: { from: "2026-01-01", to: "2026-12-03" },
+      previous: { from: "2025-01-01", to: "2025-12-03" },
+    });
+    expect(w.lastYear).toEqual({
+      current: { from: "2025-01-01", to: "2025-12-31" },
+      previous: { from: "2024-01-01", to: "2024-12-31" },
+    });
+    expect(showroomWindows("2028-02-29").thisYear.previous.to).toBe("2027-02-28");
+  });
+
   it("clamps month-to-date to a shorter previous month, and crosses the year", () => {
     const march31 = showroomWindows("2026-03-31");
     expect(march31.thisMonth.previous).toEqual({ from: "2026-02-01", to: "2026-02-28" });

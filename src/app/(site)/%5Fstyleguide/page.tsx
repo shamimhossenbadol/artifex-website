@@ -108,7 +108,6 @@ export default function StyleguidePage() {
         <div className="flex flex-wrap gap-3">
           <Badge variant="sale">-15%</Badge>
           <Badge variant="new">New</Badge>
-          <Badge>Made to order</Badge>
         </div>
         <div className="mt-6 flex flex-col gap-4">
           <Price regularPrice={45500} />

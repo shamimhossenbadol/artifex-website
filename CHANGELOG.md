@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- 2026-12-03 — Desktop footer without the tagline and WhatsApp/Call band; the review page centres the star rating, drops the "checked by our team" note, says just "Need a start?" and looks cleaner on phones; Admin → Showroom adds This year and Last year cards and shows the Day panel above the chart; the product form's price type is four plain choices and its helper texts are gone; "Made to order" is removed everywhere (ADR-106).
+
 ### Added
 - 2026-12-03 — Customer reviews: a `/review` page where customers rate 1–5 stars, pick the product (optional) and write a few words; reviews wait for approval in the new Admin → Reviews (approve, reject, feature, edit, delete, or add reviews received in person). Approved reviews show in a homepage carousel, on a new `/reviews` page and on the product's page with its average rating. New `Review` table (ADR-104).
 - 2026-12-03 — Showroom visitors: an API for the Android app sends each salesman's visitor count for today (the server sets the date), and Admin → Showroom shows today, yesterday, this month and last month with % change, a month chart and a salesman leaderboard, with manual edits. New `ShowroomVisit` table and `SHOWROOM_API_KEY` env var (ADR-105).

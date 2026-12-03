@@ -261,6 +261,8 @@ model Invoice {                       // saved invoices and quotations, reopened
 
 > Implemented with Prisma 7.10 (ADR-018): the live schema is `prisma/schema.prisma`, the connection URL lives in `prisma.config.ts`, and `engineType` is no longer needed because Prisma 7 is Rust-free by default. The first migration is `prisma/migrations/20261112000000_init`.
 
+- `Product.isMadeToOrder` is no longer used (ADR-106): kept for history, always written false.
+
 ### Phase 10 additions (ADR-102 to ADR-105)
 - `Product.youtubeVideoId CHAR(11) NULL`: the YouTube video ID only (ADR-102).
 - `Product.hasPriceOptions BOOLEAN DEFAULT false` + table `ProductPriceOption` (id, productId → Product cascade, label VARCHAR(40), price INT, discountPrice INT NULL, sortOrder; index productId+sortOrder). With options, the product's regularPrice/discountPrice/effectivePrice are the cheapest option's (ADR-103).

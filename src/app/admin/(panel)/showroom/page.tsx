@@ -63,8 +63,8 @@ function Change({ kpi, versus }: { kpi: ShowroomKpi; versus: string }) {
 }
 
 /**
- * Showroom visitors (ADR-105, 07 §3.10): KPIs with % change, the month's daily chart, the salesman
- * leaderboard, and one day's salesmen with corrections. Data comes from the Android app
+ * Showroom visitors (ADR-105, 07 §3.10): KPIs with % change (day, month and year, ADR-106), the
+ * chosen day's salesmen with corrections, then the month's daily chart and salesman leaderboard. Data comes from the Android app
  * (POST /api/showroom/visits) or "Edit day".
  */
 export default async function ShowroomPage({ searchParams }: PageProps<"/admin/showroom">) {
@@ -93,6 +93,8 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
     { label: "Yesterday", kpi: summary.yesterday, versus: "vs the day before" },
     { label: "This month", kpi: summary.thisMonth, versus: "vs same days last month" },
     { label: "Last month", kpi: summary.lastMonth, versus: "vs the month before" },
+    { label: "This year", kpi: summary.thisYear, versus: "vs same days last year" },
+    { label: "Last year", kpi: summary.lastYear, versus: "vs the year before" },
   ];
   const topSalesman = monthData.salesmen[0]?.visitors ?? 0;
 
@@ -123,7 +125,7 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
         }
       />
 
-      <dl className="admin-stagger mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+      <dl className="admin-stagger mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 xl:grid-cols-6">
         {kpis.map((card) => (
           <div key={card.label} className="admin-card admin-lift p-4 sm:p-5">
             <dt className="text-small text-muted">{card.label}</dt>
@@ -138,6 +140,20 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
       </dl>
 
       <div className="grid gap-6 lg:grid-cols-3">
+        <AdminPanel
+          title="Day"
+          hint="Pick a day in the chart below. Edits replace that day's list."
+          className="lg:col-span-3"
+        >
+          <ShowroomDayPanel
+            key={day}
+            date={day}
+            label={dayLabel(day)}
+            total={dayData.total}
+            entries={dayData.entries}
+          />
+        </AdminPanel>
+
         <AdminPanel
           title="Visitors per day"
           hint={
@@ -201,20 +217,6 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
               ))}
             </ol>
           )}
-        </AdminPanel>
-
-        <AdminPanel
-          title="Day"
-          hint="Pick a day in the chart. Edits replace that day's list."
-          className="lg:col-span-3"
-        >
-          <ShowroomDayPanel
-            key={day}
-            date={day}
-            label={dayLabel(day)}
-            total={dayData.total}
-            entries={dayData.entries}
-          />
         </AdminPanel>
       </div>
     </>

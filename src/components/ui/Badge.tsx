@@ -13,7 +13,7 @@ type BadgeProps = {
   children: ReactNode;
 };
 
-/** Small uppercase label: "-15%", "New", "Made to order" (03 §5). */
+/** Small uppercase label: "-15%", "New" (03 §5). */
 export function Badge({ variant = "neutral", className, children }: BadgeProps) {
   return (
     <span

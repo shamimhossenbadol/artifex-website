@@ -20,7 +20,7 @@ const product: ProductJsonLdInput = {
   categoryName: "Sofas",
   regularPrice: 145000,
   discountPrice: 125000,
-  isMadeToOrder: false,
+
   imagePaths: ["products/2026/11/ab12cd34ef56"],
 };
 
@@ -46,13 +46,6 @@ describe("productJsonLd", () => {
       availability: "https://schema.org/InStock",
       url: "https://artifex.example/products/signature-l-shape-sofa",
     });
-  });
-
-  it("uses PreOrder for made-to-order products", () => {
-    const ld = productJsonLd({ ...product, isMadeToOrder: true }, SITE, MEDIA);
-    expect((ld.offers as { availability: string }).availability).toBe(
-      "https://schema.org/PreOrder",
-    );
   });
 
   it("uses an AggregateOffer for a price range (ADR-076)", () => {

@@ -25,7 +25,7 @@ export function OptionPricing({
   /** "Choose a set" for sofas, "Choose an option" otherwise. */
   legend: string;
   inquiry: Omit<ProductInquiryProps, "priceLabel" | "quote">;
-  /** Shown between the price and the buttons (e.g. the Made to order note). */
+  /** Shown between the price and the buttons (optional). */
   children?: ReactNode;
 }) {
   const [selectedId, setSelectedId] = useState(options[0]?.id);

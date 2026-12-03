@@ -39,7 +39,6 @@ export type ProductCardVM = {
   /** ADR-103: priced per option; the price shown is the cheapest ("From"). */
   hasPriceOptions: boolean;
   isNewArrival: boolean;
-  isMadeToOrder: boolean;
   image: ProductImageVM | null;
 };
 
@@ -88,7 +87,6 @@ export function toCardVM(row: ProductCardRow): ProductCardVM {
     maxPrice: row.maxPrice,
     hasPriceOptions: row.hasPriceOptions,
     isNewArrival: row.isNewArrival,
-    isMadeToOrder: row.isMadeToOrder,
     image: image ? { ...image } : null,
   };
 }

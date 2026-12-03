@@ -122,7 +122,7 @@ function toData(
     discountPrice: input.discountPrice,
     maxPrice: input.maxPrice,
     effectivePrice: effectivePrice(input.regularPrice, input.discountPrice),
-    isMadeToOrder: input.isMadeToOrder,
+    isMadeToOrder: false, // ADR-106: no longer used
     isPopular: input.isPopular,
     isNewArrival: input.isNewArrival,
     status: input.status,
@@ -225,7 +225,6 @@ export async function duplicateProduct(id: number): Promise<SaveResult<{ id: num
     discountPrice: source.discountPrice,
     maxPrice: source.maxPrice,
     specs: source.specs,
-    isMadeToOrder: source.isMadeToOrder,
     keywords: source.keywords,
     status: "DRAFT",
     isPopular: source.isPopular,

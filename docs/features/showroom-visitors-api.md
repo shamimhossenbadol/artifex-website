@@ -83,7 +83,9 @@ curl -X POST https://artifexfurniturebd.com/api/showroom/visits \
   "today":     { "value": 19,  "previous": 25,  "change": -24 },
   "yesterday": { "value": 25,  "previous": 18,  "change": 39 },
   "thisMonth": { "value": 62,  "previous": 70,  "change": -11 },
-  "lastMonth": { "value": 640, "previous": 590, "change": 8 }
+  "lastMonth": { "value": 640, "previous": 590, "change": 8 },
+  "thisYear":  { "value": 7120, "previous": 6400, "change": 11 },
+  "lastYear":  { "value": 6950, "previous": 0,    "change": null }
 }
 ```
 
@@ -95,3 +97,5 @@ curl -X POST https://artifexfurniturebd.com/api/showroom/visits \
 | `yesterday` | yesterday | the day before |
 | `thisMonth` | 1st of this month to today | the same days of last month |
 | `lastMonth` | all of last month | all of the month before |
+| `thisYear` | 1 January to today | the same days of last year |
+| `lastYear` | all of last year | all of the year before |

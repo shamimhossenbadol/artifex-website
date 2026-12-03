@@ -1,4 +1,4 @@
-// GET /api/showroom/summary (ADR-105): today, yesterday, this month and last month, each with the
+// GET /api/showroom/summary (ADR-105, ADR-106): today, yesterday, this/last month and this/last year, each with the
 // period it's compared with and the % change (null when the previous period had no visitors).
 import type { NextRequest } from "next/server";
 import { checkShowroomKey, json } from "@/server/showroom-api";

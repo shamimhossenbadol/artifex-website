@@ -34,11 +34,7 @@ export function ProductFields({
         <AdminField
           name="slug"
           label="Web address"
-          hint={
-            published
-              ? "This product is live: changing the address breaks links people have saved or shared."
-              : "Leave blank to create it from the title."
-          }
+          hint={published ? undefined : "Leave blank to create it from the title."}
         >
           <Input
             name="slug"
@@ -77,22 +73,9 @@ export function ProductFields({
             maxLength={20000}
           />
         </AdminField>
-        <AdminField
-          name="keywords"
-          label="Search keywords (optional)"
-          hint="Other words people might search for, separated by commas: couch, settee."
-        >
+        <AdminField name="keywords" label="Search keywords (optional)">
           <Input name="keywords" defaultValue={product?.keywords ?? ""} maxLength={255} />
         </AdminField>
-        <label className={CHECK}>
-          <input
-            type="checkbox"
-            name="isMadeToOrder"
-            defaultChecked={product?.isMadeToOrder ?? false}
-            className={BOX}
-          />
-          Made to order (custom size or finish)
-        </label>
       </FormSection>
 
       <FormSection title="Pricing">
@@ -107,11 +90,7 @@ export function ProductFields({
       </FormSection>
 
       <FormSection title="Video">
-        <AdminField
-          name="youtubeUrl"
-          label="YouTube video (optional)"
-          hint="Paste the video's link (youtube.com/watch, youtu.be or Shorts). It shows as a “Watch it” section that plays when tapped."
-        >
+        <AdminField name="youtubeUrl" label="YouTube video (optional)">
           <Input
             name="youtubeUrl"
             type="url"
@@ -125,10 +104,7 @@ export function ProductFields({
         </AdminField>
       </FormSection>
 
-      <FormSection
-        title="Specifications"
-        description="Shown as a table on the product page. Material, Dimensions and SKU are specifications too. Remove rows you don't need; every row that stays needs a value."
-      >
+      <FormSection title="Specifications">
         <SpecsEditor
           initial={product?.specs ?? []}
           max={MAX_SPECS}
@@ -137,10 +113,7 @@ export function ProductFields({
         />
       </FormSection>
 
-      <FormSection
-        title="Visibility"
-        description="Drafts are only visible here. Publish when the photos and details are ready."
-      >
+      <FormSection title="Visibility">
         <AdminField name="status" label="Status">
           <Select name="status" defaultValue={product?.status ?? "DRAFT"}>
             <option value="DRAFT">Draft</option>
@@ -169,10 +142,7 @@ export function ProductFields({
         </div>
       </FormSection>
 
-      <FormSection
-        title="Search engines"
-        description="Used only for the Google result and for link previews on Facebook and WhatsApp. Not shown on the product page (ADR-060)."
-      >
+      <FormSection title="Search engines">
         <SeoFields
           seoTitle={product?.seoTitle ?? null}
           seoDescription={product?.shortDescription ?? null}

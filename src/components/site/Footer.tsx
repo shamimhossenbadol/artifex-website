@@ -1,22 +1,17 @@
-import { ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { cn } from "@/lib/utils";
-import { DEVELOPER, SITE_TAGLINE } from "@/config/site";
+import { DEVELOPER } from "@/config/site";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatHoursRange } from "@/lib/opening-hours";
 import { getSiteSettings } from "@/server/services/settings.service";
 import { getContactLinks } from "./contact-links";
 import { FacebookIcon, InstagramIcon, YoutubeIcon } from "./SocialIcons";
-import { WhatsAppIcon } from "./WhatsAppIcon";
 import { Logo } from "./Logo";
 
 /** Desktop column label (ADR-101). */
 const LABEL = "text-eyebrow text-muted mb-4";
-
-/** Desktop contact buttons (ADR-101): one filled, one outlined; 48 px tall. */
-const CTA =
-  "text-small inline-flex min-h-12 items-center gap-2 rounded-full border px-5 font-medium transition-colors";
 
 /** Desktop text links in the columns. */
 const COLUMN_LINK = "text-ink-soft hover:text-ink underline-offset-4 hover:underline";
@@ -24,16 +19,14 @@ const COLUMN_LINK = "text-ink-soft hover:text-ink underline-offset-4 hover:under
 /**
  * Footer. Phones (ADR-061, ADR-064) show only logo → address → email → social icons, centred and
  * compact, then © and the credit; phone product pages hide that bar (ADR-071). From md (ADR-101):
- * an editorial band (the tagline as a large serif line with WhatsApp and Call buttons, a
- * hairline), then four columns (brand and description · showroom address and hours · contact ·
+ * four columns (the tagline + contact-button band was removed, ADR-106) (brand and description · showroom address and hours · contact ·
  * follow), then the © and credit bar. Phone and desktop are separate blocks so the phone footer
  * stays exactly as it was. Navigation lives in the header (no category links, ADR-035).
  */
 export async function Footer() {
   const settings = await getSiteSettings();
-  const { phone, telHref, whatsappHref } = getContactLinks(settings);
+  const { phone, telHref } = getContactLinks(settings);
   const address = [settings.addressLine, settings.city].filter(Boolean).join(", ");
-  const statement = settings.tagline ?? SITE_TAGLINE;
   const socials = [
     { href: settings.facebookUrl, label: "Facebook", Icon: FacebookIcon },
     { href: settings.instagramUrl, label: "Instagram", Icon: InstagramIcon },
@@ -87,35 +80,9 @@ export async function Footer() {
         {socialList("-mt-1", "hover:text-walnut size-10")}
       </Container>
 
-      {/* From md (ADR-101): statement band, then four columns. */}
+      {/* From md (ADR-101, ADR-106): four columns, no statement band. */}
       <Container className="hidden pt-14 pb-12 md:block lg:pt-16">
-        <div className="border-line flex items-end justify-between gap-10 border-b pb-10">
-          <p className="text-h2 text-ink max-w-xl text-balance">{statement}</p>
-          <div className="flex shrink-0 flex-wrap justify-end gap-3">
-            {whatsappHref && (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(CTA, "border-ink bg-ink text-bg hover:bg-ink-soft")}
-              >
-                <WhatsAppIcon className="size-4 shrink-0" />
-                Chat on WhatsApp
-              </a>
-            )}
-            {phone && telHref && (
-              <a
-                href={telHref}
-                className={cn(CTA, "border-line bg-surface text-ink hover:border-ink tabular-nums")}
-              >
-                <Phone aria-hidden strokeWidth={1.5} className="text-walnut size-4 shrink-0" />
-                {phone}
-              </a>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-x-12 gap-y-10 pt-10 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
+        <div className="grid grid-cols-2 gap-x-12 gap-y-10 lg:grid-cols-[1.5fr_1fr_1fr_auto]">
           <div className="flex flex-col items-start gap-4">
             <Logo variant="full" className="h-12" />
             {settings.aboutShort && (

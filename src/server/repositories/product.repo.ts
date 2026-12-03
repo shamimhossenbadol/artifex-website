@@ -17,7 +17,6 @@ export const PRODUCT_CARD_SELECT = {
   maxPrice: true,
   hasPriceOptions: true,
   isNewArrival: true,
-  isMadeToOrder: true,
   category: { select: { name: true, slug: true } },
   images: {
     where: { isPrimary: true },
@@ -69,7 +68,6 @@ export const PRODUCT_DETAIL_SELECT = {
   regularPrice: true,
   discountPrice: true,
   maxPrice: true,
-  isMadeToOrder: true,
   isNewArrival: true,
   seoTitle: true,
   youtubeVideoId: true,

@@ -166,7 +166,6 @@ export type ProductJsonLdInput = {
   regularPrice: number | null;
   discountPrice: number | null;
   maxPrice?: number | null;
-  isMadeToOrder: boolean;
   imagePaths: string[];
   /** ADR-103: the product is priced per option. */
   options?: { price: number; discountPrice: number | null }[];
@@ -190,9 +189,7 @@ export function productJsonLd(
   const price = getPriceInfo(p.regularPrice, p.discountPrice, p.maxPrice ?? null);
   // ADR-103: options → one AggregateOffer from the cheapest to the dearest option.
   const optionPrices = (p.options ?? []).map((o) => o.discountPrice ?? o.price);
-  const availability = p.isMadeToOrder
-    ? "https://schema.org/PreOrder"
-    : "https://schema.org/InStock";
+  const availability = "https://schema.org/InStock";
   const url = absoluteUrl(p.path, siteUrl);
   return {
     "@context": "https://schema.org",

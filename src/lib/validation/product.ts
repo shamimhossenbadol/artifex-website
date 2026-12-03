@@ -120,7 +120,6 @@ export const productSchema = z
     discountPrice: optionalPrice,
     maxPrice: optionalPrice,
     specs: jsonArray(specSchema, MAX_SPECS, "specifications"),
-    isMadeToOrder: checkbox,
     keywords: optionalText(255),
     status: z.enum(["DRAFT", "PUBLISHED"], { error: "Choose Draft or Published" }),
     isPopular: checkbox,

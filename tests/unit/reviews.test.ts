@@ -119,7 +119,7 @@ describe("rating maths", () => {
       categoryName: "Sofas",
       regularPrice: 50000,
       discountPrice: null,
-      isMadeToOrder: false,
+
       imagePaths: [],
     };
     expect(productJsonLd(base)).not.toHaveProperty("aggregateRating");

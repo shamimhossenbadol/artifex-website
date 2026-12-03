@@ -113,7 +113,7 @@ describe("price options JSON-LD", () => {
         categoryName: "Sofas",
         regularPrice: 110000,
         discountPrice: 95000,
-        isMadeToOrder: false,
+
         imagePaths: [],
         options: [
           { price: 120000, discountPrice: null },

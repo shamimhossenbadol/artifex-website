@@ -146,7 +146,14 @@ export function shiftMonth(day: string, delta: number): string {
   return dateToDay(new Date(Date.UTC(y, m - 1 + delta, 1)));
 }
 
-export type ShowroomKpiKey = "today" | "yesterday" | "thisMonth" | "lastMonth";
+export type ShowroomKpiKey =
+  "today" | "yesterday" | "thisMonth" | "lastMonth" | "thisYear" | "lastYear";
+
+/** The same month and day a year earlier; 29 Feb becomes 28 Feb. */
+export function sameDayLastYear(day: string): string {
+  const back = `${Number(day.slice(0, 4)) - 1}${day.slice(4)}`;
+  return isRealDay(back) ? back : addDays(`${back.slice(0, 8)}01`, 27);
+}
 
 /**
  * Each card's range and the range it's compared with:
@@ -164,6 +171,7 @@ export function showroomWindows(
   const lastEnd = monthEnd(lastStart.slice(0, 7));
   const elapsed = Number(today.slice(8, 10)) - 1;
   const sameStretch = addDays(lastStart, elapsed);
+  const year = Number(today.slice(0, 4));
   return {
     today: { current: { from: today, to: today }, previous: { from: yesterday, to: yesterday } },
     yesterday: {
@@ -177,6 +185,15 @@ export function showroomWindows(
     lastMonth: {
       current: { from: lastStart, to: lastEnd },
       previous: { from: beforeStart, to: monthEnd(beforeStart.slice(0, 7)) },
+    },
+    // ADR-106: 1 Jan to today vs the same stretch last year; all of last year vs the year before.
+    thisYear: {
+      current: { from: `${year}-01-01`, to: today },
+      previous: { from: `${year - 1}-01-01`, to: sameDayLastYear(today) },
+    },
+    lastYear: {
+      current: { from: `${year - 1}-01-01`, to: `${year - 1}-12-31` },
+      previous: { from: `${year - 2}-01-01`, to: `${year - 2}-12-31` },
     },
   };
 }

@@ -102,12 +102,18 @@ export function ReviewForm({
       onSubmit={() => {
         if (elapsed.current) elapsed.current.value = String(Date.now() - shownAt.current);
       }}
-      className="border-line bg-surface flex flex-col gap-8 rounded-md border p-6 md:p-10"
+      className="md:border-line md:bg-surface flex flex-col gap-7 md:gap-8 md:rounded-md md:border md:p-10"
       noValidate
     >
-      <fieldset>
-        <legend className="text-h3">How was your experience?</legend>
-        <div className="mt-4 flex items-center gap-1 md:gap-2" onMouseLeave={() => setHover(0)}>
+      <fieldset className="bg-sand rounded-md px-4 pt-6 pb-5 text-center md:px-8 md:pt-8 md:pb-6">
+        <legend className="sr-only">How was your experience?</legend>
+        <p aria-hidden className="text-h3">
+          How was your experience?
+        </p>
+        <div
+          className="mt-4 flex items-center justify-center gap-1.5 md:gap-2"
+          onMouseLeave={() => setHover(0)}
+        >
           {RATING_LABELS.map((label, i) => {
             const value = i + 1;
             return (
@@ -129,8 +135,8 @@ export function ReviewForm({
                   aria-hidden
                   strokeWidth={1.25}
                   className={cn(
-                    "size-10 transition-[color,fill,transform] duration-150 motion-safe:group-active:scale-90 md:size-12",
-                    value <= shown ? "fill-walnut text-walnut" : "text-line fill-transparent",
+                    "size-11 transition-[color,fill,transform] duration-150 motion-safe:group-active:scale-90 md:size-12",
+                    value <= shown ? "fill-walnut text-walnut" : "text-muted/40 fill-surface",
                   )}
                 />
                 <span className="sr-only">
@@ -140,11 +146,14 @@ export function ReviewForm({
             );
           })}
         </div>
-        <p aria-live="polite" className="text-body text-walnut mt-2 h-6 font-medium">
-          {shown > 0 ? RATING_LABELS[shown - 1] : ""}
+        <p
+          aria-live="polite"
+          className={cn("text-body mt-3 h-6 font-medium", shown > 0 ? "text-walnut" : "text-muted")}
+        >
+          {shown > 0 ? RATING_LABELS[shown - 1] : "Tap a star"}
         </p>
         {errors.rating && (
-          <p id="rating-error" className="text-small text-danger">
+          <p id="rating-error" className="text-small text-danger mt-1">
             {errors.rating[0]}
           </p>
         )}
@@ -194,14 +203,14 @@ export function ReviewForm({
             placeholder="What did you love about your furniture or our service?"
           />
         </Field>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-small text-muted">Need a start? Tap to add:</span>
+        <div className="-mx-4 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+          <span className="text-small text-muted shrink-0">Need a start?</span>
           {REVIEW_PROMPTS.map((p) => (
             <button
               key={p.label}
               type="button"
               onClick={() => addPrompt(p.text)}
-              className="border-line text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-9 items-center rounded-full border px-4 text-sm transition-colors"
+              className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm whitespace-nowrap transition-colors"
             >
               + {p.label}
             </button>
@@ -224,12 +233,14 @@ export function ReviewForm({
         </p>
       )}
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-small text-muted">Reviews are checked by our team before they appear.</p>
-        <Button type="submit" size="lg" disabled={pending} className="max-md:w-full">
-          {pending ? "Sending…" : "Share my review"}
-        </Button>
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        disabled={pending}
+        className="w-full md:w-auto md:min-w-72 md:self-center"
+      >
+        {pending ? "Sending…" : "Share my review"}
+      </Button>
     </form>
   );
 }

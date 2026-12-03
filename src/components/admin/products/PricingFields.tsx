@@ -18,23 +18,11 @@ function toAmount(value: string): number | null {
   return /^\d+$/.test(digits) ? Number(digits) : null;
 }
 
-const TYPES: { value: PriceType; label: string; hint: string }[] = [
-  { value: "fixed", label: "Fixed price", hint: "One price, with an optional discount." },
-  {
-    value: "range",
-    label: "Price range",
-    hint: "Shows “from – to” when you'd rather not share the exact price.",
-  },
-  {
-    value: "options",
-    label: "Options",
-    hint: "Several prices to choose from, e.g. sofa sets 3+2+1 and 2+2+1.",
-  },
-  {
-    value: "quote",
-    label: "No price",
-    hint: "The product page shows a “Priced to your design” quote card.",
-  },
+const TYPES: { value: PriceType; label: string }[] = [
+  { value: "fixed", label: "Fixed price" },
+  { value: "range", label: "Price range" },
+  { value: "options", label: "Options" },
+  { value: "quote", label: "No price" },
 ];
 
 export function PricingFields({
@@ -80,12 +68,12 @@ export function PricingFields({
   return (
     <>
       <fieldset>
-        <legend className="text-ink mb-2 font-medium">How is the price shown?</legend>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <legend className="sr-only">Price type</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TYPES.map((t) => (
             <label
               key={t.value}
-              className="border-line has-[:checked]:border-ink flex cursor-pointer gap-3 rounded-md border px-4 py-3"
+              className="border-line has-[:checked]:border-ink has-[:checked]:bg-bg text-ink-soft has-[:checked]:text-ink flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border px-3.5 text-sm font-medium transition-colors"
             >
               <input
                 type="radio"
@@ -96,12 +84,9 @@ export function PricingFields({
                   setType(t.value);
                   markDirty();
                 }}
-                className="accent-ink mt-1 size-4 shrink-0"
+                className="accent-ink size-4 shrink-0"
               />
-              <span>
-                <span className="text-ink block font-medium">{t.label}</span>
-                <span className="text-small text-muted block">{t.hint}</span>
-              </span>
+              {t.label}
             </label>
           ))}
         </div>

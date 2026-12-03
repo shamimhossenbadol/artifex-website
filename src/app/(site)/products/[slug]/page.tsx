@@ -13,7 +13,6 @@ import { PreviewBanner } from "@/components/site/PreviewBanner";
 import { TrackProductView } from "@/components/site/SiteTracker";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { getContactLinks } from "@/components/site/contact-links";
-import { Badge } from "@/components/ui/Badge";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Container } from "@/components/ui/Container";
 import { JsonLd } from "@/components/ui/JsonLd";
@@ -96,12 +95,6 @@ async function ProductDetail({ params, searchParams }: Props) {
     telHref,
     messengerHref: toMessengerUrl(settings.facebookUrl, productMessengerRef(product.slug)),
   };
-  const madeToOrder = product.isMadeToOrder && (
-    <div className="text-small mt-4 flex flex-col items-start gap-1.5">
-      <Badge>Made to order</Badge>
-      <p>Sizes and finishes can be tailored to your space.</p>
-    </div>
-  );
 
   // The JSON-LD SKU comes from an optional "SKU" specification row (ADR-059).
   const specByLabel = (label: string) =>
@@ -125,7 +118,6 @@ async function ProductDetail({ params, searchParams }: Props) {
             regularPrice: product.regularPrice,
             discountPrice: product.discountPrice,
             maxPrice: product.maxPrice,
-            isMadeToOrder: product.isMadeToOrder,
             imagePaths: product.images.map((i) => i.path),
             options: product.hasPriceOptions ? product.priceOptions : undefined,
             reviews: {
@@ -190,14 +182,11 @@ async function ProductDetail({ params, searchParams }: Props) {
                 options={product.priceOptions}
                 legend={product.category.slug === "sofas" ? "Choose a set" : "Choose an option"}
                 inquiry={inquiry}
-              >
-                {madeToOrder}
-              </OptionPricing>
+              />
             ) : (
               <>
                 {price.kind === "onRequest" ? (
-                  // No fixed price (most made-to-order pieces): a quote card replaces "Price on
-                  // request" and the Made to order badge (ADR-063).
+                  // No fixed price: a quote card replaces "Price on request" (ADR-063).
                   <CustomQuoteCard className="mt-5" />
                 ) : (
                   <Price
@@ -208,7 +197,6 @@ async function ProductDetail({ params, searchParams }: Props) {
                     className="mt-4"
                   />
                 )}
-                {price.kind !== "onRequest" && madeToOrder}
 
                 <ProductInquiry
                   {...inquiry}

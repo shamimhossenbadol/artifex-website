@@ -34,7 +34,7 @@ async function Form({ searchParams }: Pick<PageProps<"/review">, "searchParams">
 
 function FormSkeleton() {
   return (
-    <div aria-hidden className="border-line rounded-md border p-6 md:p-10">
+    <div aria-hidden className="md:border-line md:rounded-md md:border md:p-10">
       <Skeleton className="h-6 w-64" />
       <Skeleton className="mt-5 h-12 w-72" />
       <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -48,12 +48,12 @@ function FormSkeleton() {
 
 export default function ReviewPage({ searchParams }: PageProps<"/review">) {
   return (
-    <Container className="pt-8 pb-12 md:py-20">
+    <Container className="pt-6 pb-10 md:py-20">
       <div className="mx-auto max-w-3xl">
-        <header className="mb-8 text-center md:mb-12">
+        <header className="mb-6 text-center md:mb-12">
           <p className="text-eyebrow text-walnut">Your review</p>
           <h1 className="text-h1 mt-3">Loved your new piece?</h1>
-          <p className="text-body-lg text-ink-soft mx-auto mt-4 max-w-xl">
+          <p className="text-body md:text-body-lg text-ink-soft mx-auto mt-3 max-w-xl md:mt-4">
             A few words from you help other families in Dhaka choose with confidence. It takes less
             than a minute.
           </p>

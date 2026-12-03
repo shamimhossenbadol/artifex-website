@@ -2,6 +2,7 @@
 // the moderated submit path.
 import { createHmac } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { serverEnv } from "@/lib/env";
 import {
   HOME_REVIEWS,
@@ -140,21 +141,42 @@ async function loadReviewFormProducts(): Promise<ReviewProductGroup[]> {
   return groups;
 }
 
-// ---------- Public API --------------------------------------------------------------------------
+// ---------- Public, request-time API -------------------------------------------------------------
+// Each wrapper awaits connection() first (ADR-020): without it, "use cache" ran during next build
+// against CI's empty test database and that empty result shipped in the bundle, so approved reviews
+// didn't show on the homepage or product pages (only on /reviews, which is always dynamic). ADR-110.
 
+const NO_REVIEWS = { reviews: [], summary: summarizeRatings([]) };
+
+/** Never throws: a database error hides the section instead of breaking the homepage. */
 export async function getHomeReviews(): Promise<HomeReviews> {
-  return loadHomeReviews();
+  await connection();
+  try {
+    return await loadHomeReviews();
+  } catch (err) {
+    console.error("[review.getHomeReviews]", err);
+    return NO_REVIEWS;
+  }
 }
 
 export async function listReviews(page: number, productSlug?: string): Promise<ReviewListing> {
+  await connection();
   return loadReviewListing(page, productSlug ?? null);
 }
 
+/** Never throws: a database error hides the section instead of breaking the product page. */
 export async function getProductReviews(productId: number, slug: string): Promise<ProductReviews> {
-  return loadProductReviews(productId, slug);
+  await connection();
+  try {
+    return await loadProductReviews(productId, slug);
+  } catch (err) {
+    console.error("[review.getProductReviews]", err);
+    return NO_REVIEWS;
+  }
 }
 
 export async function getReviewFormProducts(): Promise<ReviewProductGroup[]> {
+  await connection();
   return loadReviewFormProducts();
 }
 

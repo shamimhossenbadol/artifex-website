@@ -1,7 +1,7 @@
-import { ExternalLink, Plus } from "lucide-react";
+import { ExternalLink, Eye, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminPageHeader";
+import { AdminPanel } from "@/components/admin/AdminPageHeader";
 import { ReviewRowActions } from "@/components/admin/reviews/ReviewRowActions";
 import { SoftNav } from "@/components/admin/SoftNav";
 import { Stars } from "@/components/reviews/Stars";
@@ -63,50 +63,76 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/adm
 
   return (
     <>
-      <AdminPageHeader
-        title="Reviews"
-        action={
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
+      <SoftNav>
+        {/* One row (ADR-110): title, status tabs with counts, then the website links and Add review.
+            Phones: title and buttons on top, the tabs scroll sideways below. */}
+        <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mb-6 lg:flex-nowrap">
+          <h1 className="text-h3 text-ink font-semibold tracking-tight">Reviews</h1>
+
+          <nav
+            aria-label="Review status"
+            className="max-lg:order-last max-lg:-mx-1 max-lg:w-full max-lg:overflow-x-auto max-lg:px-1"
+          >
+            <div className="border-line bg-surface shadow-card inline-flex gap-1 rounded-full border p-1">
+              {TABS.map((t) => {
+                const count = t.status ? list.counts[t.status] : all;
+                const active = t.key === tabKey;
+                return (
+                  <a
+                    key={t.label}
+                    href={listHref(t.key)}
+                    data-soft
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "focus-visible:focus-ring inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-200",
+                      active ? "bg-ink text-bg" : "text-ink-soft hover:bg-sand hover:text-ink",
+                    )}
+                  >
+                    {t.label}
+                    <span
+                      className={cn(
+                        "min-w-6 rounded-full px-1.5 text-center text-xs leading-5 tabular-nums",
+                        active
+                          ? "bg-bg/15 text-bg"
+                          : t.status === "PENDING" && count > 0
+                            ? "bg-gold/20 text-gold-dark"
+                            : "bg-sand text-ink-soft",
+                      )}
+                    >
+                      {count}
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <a
+              href="/reviews"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors duration-200 max-sm:size-10 max-sm:justify-center max-sm:px-0"
+            >
+              <Eye aria-hidden strokeWidth={1.5} className="size-4" />
+              <span className="max-sm:sr-only">View on website</span>
+            </a>
+            <a
               href="/review"
               target="_blank"
-              className="text-small text-ink-soft hover:text-ink inline-flex min-h-11 items-center gap-1 underline underline-offset-4"
+              rel="noopener noreferrer"
+              title="Customer review page (the link you share)"
+              className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex size-10 items-center justify-center rounded-full border transition-colors duration-200"
             >
-              Customer review page
               <ExternalLink aria-hidden strokeWidth={1.5} className="size-4" />
-            </Link>
-            <ButtonLink href="/admin/reviews/new">
-              <Plus aria-hidden strokeWidth={1.5} className="size-4" />
+              <span className="sr-only">Customer review page</span>
+            </a>
+            <ButtonLink href="/admin/reviews/new" className="h-10 rounded-full px-5">
+              <Plus aria-hidden strokeWidth={1.75} className="size-4" />
               Add review
             </ButtonLink>
           </div>
-        }
-      />
-
-      <SoftNav>
-        <nav aria-label="Review status" className="mb-4 flex flex-wrap gap-2">
-          {TABS.map((t) => {
-            const count = t.status ? list.counts[t.status] : all;
-            const active = t.key === tabKey;
-            return (
-              <a
-                key={t.label}
-                href={listHref(t.key)}
-                data-soft
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-                  active
-                    ? "border-ink bg-ink text-bg"
-                    : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-                )}
-              >
-                {t.label}
-                <span className="tabular-nums opacity-70">{count}</span>
-              </a>
-            );
-          })}
-        </nav>
+        </div>
 
         {list.rows.length === 0 ? (
           <AdminPanel>

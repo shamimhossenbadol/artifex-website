@@ -5,7 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Fixed
+- 2026-12-03 — Approved reviews now show on the homepage and product pages (they were read during the build from the empty test database); a unit test guards every cached service (ADR-110).
+
 ### Changed
+- 2026-12-03 — Admin → Reviews header on one row: title, status tabs with counts, View on website, customer review page and Add review (ADR-110).
 - 2026-12-03 — Admin: filters, tabs and chart bars load in place instead of reloading the page, and saves no longer refresh the page twice. Showroom opens on its cards; the Day panel has the date picker and Edit/Add in its header (no Show button); the explorer applies changes at once and its chart no longer draws giant bars for short periods. Review moderation uses premium cards and pill buttons, and adding a review returns to the list. Homepage reviews on phones: rating and count under the title with a round arrow button (ADR-109).
 - 2026-12-03 — Review cards restyled (shadow, quote mark, gold stars, ringed monogram); a warmer thank-you after posting a review; the "Our story" section is gone from the homepage; the "Send a photo of your room…" line fits on one line on desktop (ADR-108).
 - 2026-12-03 — Review page: the stars glow in a slow 1 → 5 wave until tapped, then pop in with a soft ring for 4–5 stars; "Need a start?" sits on its own line with the phrases wrapping below. Product video plays as a clean, minimal player that loops. Admin → Showroom: the Last year card is gone and a new explorer shows any period (presets or dates, up to ~5 years) by day, week, month or year, for one salesman or all, with an optional comparison to the previous period, a salesmen leaderboard and a breakdown table (ADR-107).

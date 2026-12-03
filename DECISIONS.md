@@ -904,3 +904,12 @@ The measured free space now runs from the end of everything after the items (tot
 - **Reviews admin:** each review is a card (walnut monogram, tinted status pill, gold stars, message on a soft panel) with round pill actions; Delete is a round icon button with a confirm dialog. Adding a review returns to the list.
 - **Homepage reviews on phones:** title, then average + gold stars + count on one line, and a round arrow button to /reviews on the right; md+ keeps the "View all reviews" text link.
 **Consequences:** No dependency or schema change. `AutoSubmitForm` now wraps `SoftGetForm`; `ConfirmButton` accepts trigger classes. E2E: the showroom test finds the h1 as attached (not visible) and uses the "Add/Edit visitors for …" buttons.
+
+### ADR-110 — Review data is read at request time; one-row admin reviews header
+**Date:** 2026-12-03 · **Status:** Accepted
+**Context:** Approved reviews showed on /reviews and in the admin but not on the homepage (or product pages). The review service's public functions called their `"use cache"` loaders directly, without `await connection()` first, breaking ADR-020: during `next build` the loaders ran against CI's empty test database and that empty result shipped in the bundle, so after each deploy the homepage kept showing "no reviews" until the cache entry expired or was revalidated. /reviews was unaffected because it reads search params (always dynamic). The owner also wanted the admin reviews header on one row.
+**Decision:**
+- `getHomeReviews`, `listReviews`, `getProductReviews` and `getReviewFormProducts` now `await connection()` before their loaders; the homepage and product-page ones catch database errors and return no reviews (the section hides) instead of breaking the page, like the other ADR-020 wrappers.
+- New unit test `tests/unit/service-connection.test.ts`: in every service file with `"use cache"`, each exported function that calls a cached loader must `await connection()`. It fails on the old review service.
+- Admin reviews header: title, a segmented status control with count badges, View on website, the customer review page link (round icon) and Add review, on one row from lg (tabs scroll below on phones).
+**Consequences:** No schema or dependency change. Reviews appear on the homepage and product pages straight after the next deploy.

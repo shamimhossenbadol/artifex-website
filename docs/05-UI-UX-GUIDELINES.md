@@ -31,9 +31,9 @@
 2. Collections (no visible heading; a screen-reader-only h2 "Collections", ADR-050): category tiles in a 3-column grid on phones and tablets (square tiles, small names), 6 across from lg (4:5 tiles). Categories without a photo show their line icon (`CategoryIcon`).
 3. New arrivals (heading only, no eyebrow): rail of 8 cards (mobile horizontal scroll; desktop 4-col grid).
    Then one rail per category that has published products (ADR-072): the category name as title, "View all" to the category, up to 8 cards, same layout; desktop padding 48 px (not 96 px) between stacked rails.
-4. Brand introduction: split image/text, with "Our story →". On phones, one centred sand card (logo, walnut rule, eyebrow, heading, text, outlined "Our story" pill), ADR-050.
+4. ~~Brand introduction~~: removed from the homepage (ADR-108); the story lives on /about and the footer.
 5. Promo banner(s): 1–2 wide banners (active and in date range), the image alone on every screen (ADR-093): 16:9 on phones (ADR-089), 2:1 from md; the alt text names the banner and its optional link.
-6. WhatsApp CTA band: sand background, "Not sure what fits your space? Talk to us." with a WhatsApp button and the phone number. On phones it is an inset sand card inside the container, like the story card (ADR-052).
+6. WhatsApp CTA band: sand background, "Not sure what fits your space? Talk to us." with a WhatsApp button and the phone number. From md the subtitle runs on one line (ADR-108). On phones it is an inset sand card inside the container, like the story card (ADR-052).
    Phone spacing (ADR-053, supersedes ADR-052): one 32 px gap between sections (each adds only top padding; sand bands keep 32 px inside); no floating contact buttons on the phone homepage. md+ keeps the larger desktop spacing and the floating buttons.
 7. Latest from the journal: 3 blog cards.
 

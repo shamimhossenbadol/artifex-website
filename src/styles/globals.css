@@ -238,6 +238,86 @@
   }
 }
 
+/*
+ * Review stars (ADR-107). Idle: a slow wave lights the stars 1 → 5, holds, then fades, inviting a
+ * full rating. Tap: the chosen stars pop in one after another and a 4–5★ choice sends a soft
+ * ring out from the tapped star. All of it is off for reduced motion.
+ */
+@keyframes star-invite {
+  0%,
+  6% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  24%,
+  64% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes star-pop {
+  0% {
+    transform: scale(0.55) rotate(-14deg);
+  }
+  55% {
+    transform: scale(1.28) rotate(6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+@keyframes star-burst {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes label-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+@utility animate-star-invite {
+  opacity: 0;
+  animation: star-invite 3.4s var(--ease-out) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-star-pop {
+  animation: star-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-star-burst {
+  opacity: 0;
+  animation: star-burst 700ms var(--ease-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@utility animate-label-in {
+  animation: label-in 320ms var(--ease-out) both;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 /* Visible walnut focus ring everywhere (05 §5). */
 @utility focus-ring {
   outline: 2px solid var(--color-walnut);

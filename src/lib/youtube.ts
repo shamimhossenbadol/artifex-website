@@ -45,9 +45,24 @@ export function youtubeThumbnailUrl(id: string): string {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
 
-/** Privacy-enhanced embed; loaded only after the visitor taps play. */
+/**
+ * Privacy-enhanced embed, loaded only after the visitor taps play. A clean, showcase-style player
+ * (ADR-107): no control bar, keyboard shortcuts, fullscreen button, annotations or captions; it
+ * loops quietly and tapping the video pauses or resumes it.
+ */
 export function youtubeEmbedUrl(id: string, autoplay = true): string {
-  const params = new URLSearchParams({ rel: "0", modestbranding: "1", playsinline: "1" });
+  const params = new URLSearchParams({
+    controls: "0",
+    disablekb: "1",
+    fs: "0",
+    iv_load_policy: "3",
+    cc_load_policy: "0",
+    rel: "0",
+    modestbranding: "1",
+    playsinline: "1",
+    loop: "1",
+    playlist: id, // loop needs the video listed as its own playlist
+  });
   if (autoplay) params.set("autoplay", "1");
   return `https://www.youtube-nocookie.com/embed/${id}?${params.toString()}`;
 }

@@ -36,6 +36,8 @@ export function ReviewForm({
   );
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  // Bumped on every tap so the pop/burst animation replays (ADR-107).
+  const [tap, setTap] = useState(0);
   // Controlled, so a failed submit (React resets uncontrolled fields after an action) keeps them.
   const [name, setName] = useState("");
   const [productId, setProductId] = useState(
@@ -65,8 +67,8 @@ export function ReviewForm({
         <CheckCircle2 aria-hidden strokeWidth={1.25} className="text-success size-12" />
         <h2 className="text-h2 mt-6">Thank you!</h2>
         <p className="text-body-lg text-ink-soft mt-3 max-w-md">
-          Your review will appear once our team checks it. It means a lot to a small workshop like
-          ours.
+          Thank you for sharing your experience with Artifex. It means a lot to a small workshop
+          like ours.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -88,6 +90,13 @@ export function ReviewForm({
 
   const errors = state && !state.ok ? (state.fieldErrors ?? {}) : {};
   const shown = hover || rating;
+  // Until the visitor touches the stars, a slow 1 → 5 wave invites a full rating.
+  const idle = rating === 0 && hover === 0;
+  const choose = (value: number) => {
+    setRating(value);
+    setHover(0); // show the chosen stars (and their pop) even while the pointer is still on one
+    setTap((t) => t + 1);
+  };
 
   const addPrompt = (text: string) =>
     setMessage((m) =>
@@ -127,18 +136,48 @@ export function ReviewForm({
                   name="rating"
                   value={value}
                   checked={rating === value}
-                  onChange={() => setRating(value)}
+                  onChange={() => choose(value)}
+                  onClick={() => {
+                    if (rating === value) choose(value);
+                  }}
                   className="sr-only"
                   aria-describedby={errors.rating ? "rating-error" : undefined}
                 />
-                <Star
+                <span
                   aria-hidden
-                  strokeWidth={1.25}
-                  className={cn(
-                    "size-11 transition-[color,fill,transform] duration-150 motion-safe:group-active:scale-90 md:size-12",
-                    value <= shown ? "fill-walnut text-walnut" : "text-muted/40 fill-surface",
+                  className="relative block size-11 transition-transform duration-200 group-hover:scale-110 motion-safe:group-active:scale-90 md:size-12"
+                >
+                  <Star
+                    strokeWidth={1.25}
+                    className="text-muted/40 fill-surface absolute inset-0 size-full"
+                  />
+                  {idle && (
+                    <Star
+                      strokeWidth={1.25}
+                      className="fill-walnut text-walnut animate-star-invite absolute inset-0 size-full"
+                      style={{ animationDelay: `${i * 140}ms` }}
+                    />
                   )}
-                />
+                  {value <= shown && (
+                    <Star
+                      // A new key on each tap restarts the pop; hovering fills without it.
+                      key={hover ? "hover" : `tap-${tap}`}
+                      strokeWidth={1.25}
+                      className={cn(
+                        "fill-walnut text-walnut absolute inset-0 size-full",
+                        !hover && tap > 0 && "animate-star-pop",
+                      )}
+                      style={!hover && tap > 0 ? { animationDelay: `${i * 60}ms` } : undefined}
+                    />
+                  )}
+                  {!hover && tap > 0 && value === rating && rating >= 4 && (
+                    <span
+                      key={`burst-${tap}`}
+                      className="border-walnut animate-star-burst absolute -inset-2 rounded-full border-2"
+                      style={{ animationDelay: `${i * 60}ms` }}
+                    />
+                  )}
+                </span>
                 <span className="sr-only">
                   {value} {value === 1 ? "star" : "stars"}: {label}
                 </span>
@@ -150,7 +189,9 @@ export function ReviewForm({
           aria-live="polite"
           className={cn("text-body mt-3 h-6 font-medium", shown > 0 ? "text-walnut" : "text-muted")}
         >
-          {shown > 0 ? RATING_LABELS[shown - 1] : "Tap a star"}
+          <span key={shown} className="animate-label-in inline-block">
+            {shown > 0 ? RATING_LABELS[shown - 1] : "Tap a star"}
+          </span>
         </p>
         {errors.rating && (
           <p id="rating-error" className="text-small text-danger mt-1">
@@ -203,18 +244,20 @@ export function ReviewForm({
             placeholder="What did you love about your furniture or our service?"
           />
         </Field>
-        <div className="-mx-4 flex [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
-          <span className="text-small text-muted shrink-0">Need a start?</span>
-          {REVIEW_PROMPTS.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => addPrompt(p.text)}
-              className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-10 shrink-0 items-center rounded-full border px-4 text-sm whitespace-nowrap transition-colors"
-            >
-              + {p.label}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2.5">
+          <p className="text-small text-ink-soft font-medium">Need a start?</p>
+          <div className="flex flex-wrap gap-2">
+            {REVIEW_PROMPTS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => addPrompt(p.text)}
+                className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-10 items-center rounded-full border px-4 text-sm whitespace-nowrap transition-colors"
+              >
+                + {p.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

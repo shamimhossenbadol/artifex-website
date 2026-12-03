@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
+- 2026-12-03 — Review cards restyled (shadow, quote mark, gold stars, ringed monogram); a warmer thank-you after posting a review; the "Our story" section is gone from the homepage; the "Send a photo of your room…" line fits on one line on desktop (ADR-108).
+- 2026-12-03 — Review page: the stars glow in a slow 1 → 5 wave until tapped, then pop in with a soft ring for 4–5 stars; "Need a start?" sits on its own line with the phrases wrapping below. Product video plays as a clean, minimal player that loops. Admin → Showroom: the Last year card is gone and a new explorer shows any period (presets or dates, up to ~5 years) by day, week, month or year, for one salesman or all, with an optional comparison to the previous period, a salesmen leaderboard and a breakdown table (ADR-107).
 - 2026-12-03 — Desktop footer without the tagline and WhatsApp/Call band; the review page centres the star rating, drops the "checked by our team" note, says just "Need a start?" and looks cleaner on phones; Admin → Showroom adds This year and Last year cards and shows the Day panel above the chart; the product form's price type is four plain choices and its helper texts are gone; "Made to order" is removed everywhere (ADR-106).
 
 ### Added

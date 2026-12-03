@@ -107,11 +107,12 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 
 ### 3.10 Showroom (ADR-105)
 - **Route:** `/admin/showroom` ("Showroom" in the sidebar). Requires admin. Data comes from the Android app (`POST /api/showroom/visits`, which always records **today in Dhaka**: the server sets the day; see `docs/features/showroom-visitors-api.md`) or from "Edit day" here.
-- **Header:** title and a month picker (‹ Month Year ›; no future months).
-- **KPIs:** Today (vs yesterday), Yesterday (vs the day before), This month to date (vs the same days of last month, clamped to its length), Last month (vs the month before), This year to date (vs the same days last year) and Last year (vs the year before, ADR-106): total with a ▲/▼ % change (sign in text; "–" when the previous period is 0).
-- **Order (ADR-106):** KPIs, then Day, then Visitors per day and Salesmen this month.
-- **Visitors per day:** inline-SVG bar chart of the month (gold bars, the selected day in espresso, dashed average line over days with visitors, every bar a link that selects that day), with the month total and best day.
-- **Salesmen this month:** ranked by visitors, with days worked and the per-day average.
+- **Header:** title only (the month picker was replaced by the explorer, ADR-107).
+- **KPIs:** Today (vs yesterday), Yesterday (vs the day before), This month to date (vs the same days of last month, clamped to its length), Last month (vs the month before), This year to date (vs the same days last year) (ADR-106; the Last year card was dropped from the page in ADR-107, the API still returns it): total with a ▲/▼ % change (sign in text; "–" when the previous period is 0).
+- **Order (ADR-107):** KPIs, Day (with a date picker), Explore visitors, then Salesmen and Breakdown side by side.
+- **Explore visitors (ADR-107):** Period (Last 7/30/90 days, This/Last month, Last 6/12 months, This/Last year, Custom dates up to ~5 years), From/To + Apply, Group (Automatic, day, week Sat–Fri, month, year; coarsened past 400 bars), Salesman (all or one) and "Compare with the previous period of the same length". Shows visitors with % change, days recorded, average per recorded day and the best day/week/month/year, then the bar chart. All settings are URL parameters (`range, from, to, group, compare, salesman, day`).
+- **Salesmen / Breakdown (ADR-107):** for the explored period: each salesman's visitors, share %, days, per-day average (and change when comparing); and a newest-first table per bar (with previous and change when comparing).
+- **Chart:** inline SVG (gold bars, the selected day in espresso, pale previous-period bars when comparing, dashed average line). A day bar opens that day in the Day panel; a week/month/year bar zooms into it.
 - **Day:** the selected day's total and salesmen (built from that day's data), each with a share-of-day bar and %. **Edit day** opens salesman · visitors rows; Save replaces the day's list (an empty list clears the day). Any past day within 400 days; no future days.
 
 ## 4. Behaviour rules

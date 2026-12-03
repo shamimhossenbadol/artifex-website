@@ -51,7 +51,11 @@ export async function findShowroomDay(
   });
 }
 
-const rangeWhere = (r: DayRange) => ({ day: { gte: dayToDate(r.from), lte: dayToDate(r.to) } });
+/** A day range, optionally for one salesman (by match key, ADR-107). */
+const rangeWhere = (r: DayRange, salesmanKey?: string) => ({
+  day: { gte: dayToDate(r.from), lte: dayToDate(r.to) },
+  ...(salesmanKey ? { salesmanKey } : {}),
+});
 
 export async function sumShowroomVisitors(range: DayRange): Promise<number> {
   const row = await db.showroomVisit.aggregate({
@@ -64,10 +68,11 @@ export async function sumShowroomVisitors(range: DayRange): Promise<number> {
 /** Daily totals in a range (days with rows only). */
 export async function showroomDailyTotals(
   range: DayRange,
+  salesmanKey?: string,
 ): Promise<{ day: string; visitors: number }[]> {
   const rows = await db.showroomVisit.groupBy({
     by: ["day"],
-    where: rangeWhere(range),
+    where: rangeWhere(range, salesmanKey),
     _sum: { visitors: true },
     orderBy: { day: "asc" },
   });

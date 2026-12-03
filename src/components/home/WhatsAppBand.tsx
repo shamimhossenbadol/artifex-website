@@ -28,7 +28,7 @@ export function WhatsAppBand({
           <h2 id="help-heading" className="text-section md:text-h2 max-w-4xl text-balance">
             Not sure what fits your space? Talk to us.
           </h2>
-          <p className="text-body md:text-body-lg max-w-xl">
+          <p className="text-body md:text-body-lg max-w-xl md:max-w-none">
             Send a photo of your room and we&apos;ll help with sizes, fabrics and finishes.
           </p>
           <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">

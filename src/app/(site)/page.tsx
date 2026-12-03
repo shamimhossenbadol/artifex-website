@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BrandIntro } from "@/components/home/BrandIntro";
 import { CategoryTiles } from "@/components/home/CategoryTiles";
 import { Hero } from "@/components/home/Hero";
 import { LatestPosts } from "@/components/home/LatestPosts";
@@ -112,7 +111,6 @@ async function HomeSections() {
         />
       ))}
       <HomeReviews data={reviews} />
-      <BrandIntro text={settings.aboutShort} />
       <PromoBanners banners={banners} />
       <WhatsAppBand
         whatsappHref={whatsappHref}

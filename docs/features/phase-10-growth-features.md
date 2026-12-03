@@ -190,7 +190,7 @@ model Review {
   - "Which piece did you buy? (optional)": a native `<select>` grouped by category (fast, accessible).
   - Message (10–1000 chars), with tap-to-add prompt chips ("Quality", "Comfort", "Delivery", "Service") that append a starter phrase.
 - **Submit:** one "Share my review" button.
-- **Success state:** "Thank you! Your review will appear once our team checks it.", with links back to the shop.
+- **Success state:** "Thank you! Thank you for sharing your experience with Artifex. It means a lot to a small workshop like ours." (ADR-108: the message never mentions approval), with links back to the shop.
 - **Spam defence (no CAPTCHA, no new dependency):**
   - A hidden honeypot field.
   - A signed timestamp from page render: submissions faster than 3 s or older than 2 h are rejected silently.

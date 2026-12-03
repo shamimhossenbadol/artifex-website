@@ -6,10 +6,13 @@ export function Stars({
   rating,
   className,
   size = "size-4",
+  tone = "walnut",
 }: {
   rating: number;
   className?: string;
   size?: string;
+  /** Gold on review cards (ADR-108); walnut elsewhere. */
+  tone?: "walnut" | "gold";
 }) {
   const filled = Math.round(rating);
   return (
@@ -25,7 +28,11 @@ export function Stars({
           strokeWidth={1.5}
           className={cn(
             size,
-            n <= filled ? "fill-walnut text-walnut" : "text-line fill-transparent",
+            n <= filled
+              ? tone === "gold"
+                ? "fill-gold text-gold"
+                : "fill-walnut text-walnut"
+              : "text-line fill-transparent",
           )}
         />
       ))}

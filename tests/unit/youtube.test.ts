@@ -46,6 +46,11 @@ describe("parseYoutubeId", () => {
       new RegExp(`^https://www\\.youtube-nocookie\\.com/embed/${ID}\\?.*autoplay=1`),
     );
     expect(youtubeEmbedUrl(ID, false)).not.toContain("autoplay");
+    // ADR-107: a clean player without the control bar, looping the one video.
+    const url = new URL(youtubeEmbedUrl(ID));
+    expect(url.searchParams.get("controls")).toBe("0");
+    expect(url.searchParams.get("fs")).toBe("0");
+    expect(url.searchParams.get("playlist")).toBe(ID);
   });
 });
 

@@ -458,7 +458,7 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/showroom");
   await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeVisible();
-  await expect(page.getByRole("group", { name: "Visitors per day" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Visitors by day" })).toBeVisible();
 
   await page.getByRole("button", { name: "Edit day" }).click();
   await page.getByLabel("Salesman 1", { exact: true }).fill("E2E Karim");

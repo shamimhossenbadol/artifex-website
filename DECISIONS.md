@@ -874,3 +874,22 @@ The measured free space now runs from the end of everything after the items (tot
 - **Product form:** the price type is four one-line choices (Fixed price, Price range, Options, No price) with no descriptions or question; the helper texts for web address (published), keywords, video, specifications, visibility, search engines and photos, and the edit page's Published/Draft line, are removed.
 - **Made to order removed:** no checkbox, badge or note; Product JSON-LD availability is always InStock. The `Product.isMadeToOrder` column stays (no migration) and every save or duplicate writes false.
 **Consequences:** No dependency or schema change. Tests updated (footer layout, showroom windows, SEO).
+
+### ADR-107 — Animated review stars, a clean video player, and a showroom explorer
+**Date:** 2026-12-03 · **Status:** Accepted
+**Context:** The owner wants the review stars to encourage a high rating, starter phrases that wrap instead of scrolling sideways, a cleaner product video, and showroom numbers that can be explored over any months or years to support decisions.
+**Decision:**
+- **Review stars (amends ADR-104/106):** CSS-only motion in `globals.css` (no library, off for reduced motion). Until the visitor touches the stars a slow wave lights them 1 → 5, holds and fades (3.4 s loop), suggesting five. A tap pops the chosen stars in one after another (spring easing) and a 4–5★ choice sends a soft walnut ring out from the tapped star; the label under the stars slides in on each change. "Need a start?" is a line of its own with the phrases wrapping below it.
+- **Video (amends ADR-102):** the embed has no control bar, keyboard shortcuts, fullscreen button, annotations or captions (`controls=0, disablekb=1, fs=0, iv_load_policy=3, cc_load_policy=0`) and loops the one video; tapping it pauses or resumes. The poster has a frosted play button and a slow zoom on hover.
+- **Showroom (amends ADR-105/106):** the Last year card is dropped from the page (five cards fit one row; the summary API still returns `lastYear`). The month picker, month chart and month leaderboard are replaced by an **explorer**: period presets (7/30/90 days, this/last month, 6/12 months, this/last year) or custom dates up to about five years; grouping Automatic/day/week (Saturday–Friday)/month/year, coarsened past 400 bars; one salesman or all; and a "compare with the previous period of the same length" switch. It shows visitors with % change, days recorded, average per day, the best day/week/month/year, a bar chart (pale bars behind for the previous period; a day bar opens the Day panel, a longer bar zooms in), a salesmen leaderboard with share (and change when comparing) and a newest-first breakdown table. Every setting is a URL parameter, so a view can be bookmarked. The Day panel gains a date picker.
+**Consequences:** No dependency or schema change; one optional salesman filter on the daily-totals query. New `src/lib/showroom-explore.ts` with unit tests.
+
+### ADR-108 — Premium review cards, a neutral thank-you, no story section on the homepage
+**Date:** 2026-12-03 · **Status:** Accepted
+**Context:** The owner wants review cards to look more modern and premium, the thank-you after a review not to reveal that reviews are approved first, the "Our story" section off the homepage, and the help-band subtitle on one line.
+**Decision:**
+- **Review card (amends ADR-104):** white card with the card shadow (lift on hover), a large pale sand quote mark behind the top-right corner, gold stars (new `tone` prop on `Stars`), the message in the serif face without quote characters, a walnut monogram ringed in sand, and the product link in walnut. Used on the homepage carousel, /reviews and product pages.
+- **Thank-you (amends ADR-104):** "Thank you for sharing your experience with Artifex. It means a lot to a small workshop like ours." Moderation is unchanged; the message just doesn't mention it.
+- **Homepage (amends ADR-050):** the brand introduction ("Our story", "Decor your dreams") is removed and `BrandIntro` deleted. The short about text still shows in the footer and /about.
+- **Help band:** the subtitle drops its narrow max width from md so it fits one line.
+**Consequences:** No dependency or schema change. The home e2e test no longer expects "Decor your dreams".

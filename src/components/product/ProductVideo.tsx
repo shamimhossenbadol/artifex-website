@@ -6,7 +6,8 @@ import { youtubeEmbedUrl, youtubeThumbnailUrl } from "@/lib/youtube";
 
 /**
  * Click-to-play YouTube video (ADR-102): a poster button until the visitor taps, then the
- * youtube-nocookie player. Nothing from YouTube except the poster image loads before that.
+ * youtube-nocookie player. Nothing from YouTube except the poster image loads before that. The
+ * player is clean and minimal (no control bar; tap to pause), ADR-107.
  */
 export function ProductVideo({ videoId, title }: { videoId: string; title: string }) {
   const [playing, setPlaying] = useState(false);
@@ -17,8 +18,7 @@ export function ProductVideo({ videoId, title }: { videoId: string; title: strin
         <iframe
           src={youtubeEmbedUrl(videoId)}
           title={`Video: ${title}`}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
+          allow="autoplay; encrypted-media"
           referrerPolicy="strict-origin-when-cross-origin"
           className="absolute inset-0 size-full border-0"
         />
@@ -35,13 +35,13 @@ export function ProductVideo({ videoId, title }: { videoId: string; title: strin
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 size-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+            className="absolute inset-0 size-full scale-[1.02] object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <span
             aria-hidden
-            className="bg-bg text-ink relative inline-flex size-16 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-105 md:size-20"
+            className="bg-bg/85 text-ink ring-bg/40 relative inline-flex size-16 items-center justify-center rounded-full ring-8 backdrop-blur-sm transition-transform duration-300 group-hover:scale-105 md:size-20 md:ring-[12px]"
           >
-            <Play strokeWidth={1.5} className="ml-1 size-7 fill-current md:size-8" />
+            <Play strokeWidth={1.5} className="ml-1 size-6 fill-current md:size-7" />
           </span>
           <span className="sr-only">Play video: {title}</span>
         </button>

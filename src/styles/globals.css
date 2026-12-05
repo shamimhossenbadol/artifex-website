@@ -627,35 +627,39 @@ dialog.drawer.admin-sidebar::backdrop {
     display: none !important;
   }
   /*
-   * The printed page holds the sheet and nothing else (ADR-113, replacing ADR-111's height chain).
-   * Nothing is left in the normal flow, so there is exactly one page, never a blank second one.
-   * The print root is pinned to that page (position: fixed covers the page area in every browser)
-   * and the sheet fills it edge to edge, so the red band spans the full width and sits on the
-   * bottom edge whatever paper size, scale or margins the print dialog uses. With A4 and no
-   * margins (what PrintPageStyle asks for) that is exactly 210 × 297 mm, the size the preview is
-   * measured at.
+   * The printed page holds the sheet and nothing else (ADR-114, replacing ADR-111 and ADR-113).
+   * The sheet stays in the normal flow (a pinned, position: fixed copy printed blank in the real
+   * print preview: nothing was left in the flow) and is one plain block: html and body lose their
+   * flex layout and minimum heights. It fills the page width (no white space beside the red band)
+   * and is a hair under 297 mm tall, so rounding can never spill a blank second page. The page
+   * itself (A4, no margins) comes from PrintPageStyle.
    */
   html:has(> body > #challan-print-root),
   html:has(> body > #invoice-print-root),
   body:has(> #challan-print-root),
   body:has(> #invoice-print-root) {
+    display: block;
+    width: auto;
     height: auto;
     min-height: 0 !important;
     margin: 0;
     padding: 0;
+    overflow: visible;
     background: var(--color-surface);
   }
   #challan-print-root,
   #invoice-print-root {
     display: block;
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
+    width: 100%;
+    margin: 0;
   }
   #challan-print-root .challan-sheet,
   #invoice-print-root .challan-sheet {
     width: 100%;
-    height: 100%;
+    height: 296.5mm;
+    margin: 0;
+    break-inside: avoid;
+    break-after: avoid;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }

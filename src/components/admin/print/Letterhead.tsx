@@ -17,9 +17,9 @@ export const A4_SHEET_CLASS =
   "challan-sheet bg-surface text-ink relative isolate flex h-[297mm] w-[210mm] flex-col overflow-hidden px-[16mm] pt-[14mm] pb-[12mm]";
 
 /**
- * The printed page: A4 with no browser margins (ADR-113). Rendered inside each print root, so the
- * rule only exists while a sheet can be printed, and as a plain `@page` rule: a named page only
- * applies to content in the normal flow, and the print copy is pinned (position: fixed) instead.
+ * The printed page: A4 with no browser margins (ADR-113, ADR-114). Rendered inside each print
+ * root, so the rule only exists on the pages that print a sheet and wins over the browser's
+ * default margins.
  */
 export function PrintPageStyle() {
   return <style>{"@page { size: A4; margin: 0; }"}</style>;

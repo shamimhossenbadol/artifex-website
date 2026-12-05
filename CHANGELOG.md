@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- 2026-12-05 — Salesmen's app: a QR button opens a full-screen Google review page for customers to scan (ADR-117).
+
+### Changed
+- 2026-12-05 — Showroom admin: no more scrollbars inside the Day customers list and the Breakdown table (Show all instead); Salesmen & phones are compact cards; the "What the numbers say" findings are removed (ADR-117).
+
 ### Changed
 - 2026-12-05 — Showroom is simpler and smarter (ADR-116): each customer is logged as salesman + lead status + one question (came for / waiting for / why lost), and counts as one visitor for that salesman; the day editor, customer details and amounts are gone. New **Customer insights**: conversion, lost and fixable-lost rates, findings in plain words, what customers come for, why sales are lost, a product × reason matrix, a day × hour heatmap and a salesmen scorecard.
 

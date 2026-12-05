@@ -161,6 +161,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10c Showroom visitors API + admin analytics (ADR-105)
 - [x] 10d Customer reviews: collect page, moderation, homepage carousel, /reviews, product reviews (ADR-104)
 - [x] 10e Showroom visitor leads: who, interest, status (sold / advance / hot / follow-up / browsing / lost + reason), follow-ups, analytics, CSV, app API; leads count for their salesman (ADR-112, docs/features/showroom-leads.md)
+- [x] 10g Showroom polish: Show all instead of inner scroll areas, compact salesman cards, written findings removed, Google review QR screen in the lead app (ADR-117)
 - [x] 10f Showroom simplified: one customer per lead (status + one question), customer insights (demand, fixable lost reasons, product × reason matrix, day × hour heatmap, salesmen), the salesmen's web app at /lead with one-time phone codes; counts API retired (ADR-116, docs/features/showroom-leads.md)
 
 ---

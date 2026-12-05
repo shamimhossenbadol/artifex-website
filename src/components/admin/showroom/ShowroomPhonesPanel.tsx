@@ -2,8 +2,8 @@
 // Salesmen and their phones (ADR-116). Add a salesman, then "Connect a phone": a one-time 6-digit
 // code (15 minutes) the salesman types in the lead app at /lead. Each connected phone is listed
 // and can be removed on its own (it stops working at once); removing a salesman disconnects all
-// their phones and keeps their leads.
-import { Plus, Smartphone, Trash2, X } from "lucide-react";
+// their phones and keeps their leads. ADR-117: a compact grid of salesman cards, phones as chips.
+import { Plus, Smartphone, Trash2, UserRound, X } from "lucide-react";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -25,45 +25,41 @@ export type PhoneSalesman = {
 };
 
 const ICON_BUTTON =
-  "border-line bg-surface text-ink-soft hover:border-danger/40 hover:text-danger focus-visible:focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-full border px-0 transition-colors duration-200";
+  "border-line bg-surface text-ink-soft hover:border-danger/40 hover:text-danger focus-visible:focus-ring inline-flex size-8 shrink-0 items-center justify-center rounded-full border px-0 transition-colors duration-200";
 
-function Code({
-  name,
-  code,
-  expires,
-  onClose,
-}: {
-  name: string;
-  code: string;
-  expires: string;
-  onClose: () => void;
-}) {
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
   return (
-    <div className="bg-bg border-gold/40 relative mt-3 rounded-lg border p-4" role="status">
+    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
+  ).toUpperCase();
+}
+
+function Code({ code, expires, onClose }: { code: string; expires: string; onClose: () => void }) {
+  return (
+    <div className="bg-bg border-gold/40 relative mt-3 rounded-md border px-3 py-2.5" role="status">
       <button
         type="button"
         onClick={onClose}
-        className="text-muted hover:text-ink focus-visible:focus-ring absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-full"
+        className="text-muted hover:text-ink focus-visible:focus-ring absolute top-1.5 right-1.5 inline-flex size-7 items-center justify-center rounded-full"
       >
         <X aria-hidden strokeWidth={1.5} className="size-4" />
         <span className="sr-only">Hide the code</span>
       </button>
-      <p className="text-small text-muted">Code for {name}&apos;s phone</p>
-      <p className="text-ink text-h2 mt-1 font-mono font-semibold tracking-[0.3em] tabular-nums">
+      <p className="text-ink text-h3 font-mono font-semibold tracking-[0.25em] tabular-nums">
         {code.slice(0, 3)} {code.slice(3)}
       </p>
-      <p className="text-small text-ink-soft mt-2">
-        On the phone, open <strong>artifexfurniturebd.com/lead</strong>, add it to the home screen,
-        and type this code. It works once, until {expires}.
+      <p className="text-small text-ink-soft mt-1 pr-6">
+        Type it at <strong>artifexfurniturebd.com/lead</strong>. Works once, until {expires}.
       </p>
     </div>
   );
 }
 
-function SalesmanRow({ salesman }: { salesman: PhoneSalesman }) {
+function SalesmanCard({ salesman }: { salesman: PhoneSalesman }) {
   const toast = useToast();
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState<{ code: string; expires: string } | null>(null);
+  const count = salesman.phones.length;
 
   const connect = () =>
     startTransition(async () => {
@@ -83,20 +79,39 @@ function SalesmanRow({ salesman }: { salesman: PhoneSalesman }) {
     });
 
   return (
-    <li className={cn("border-line border-b py-4 last:border-0", pending && "opacity-70")}>
-      <div className="flex flex-wrap items-center gap-3">
+    <li
+      className={cn(
+        "border-line bg-surface rounded-lg border p-3 transition-opacity duration-200",
+        pending && "opacity-70",
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="bg-gold/15 text-gold-dark inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+        >
+          {initials(salesman.name) || <UserRound strokeWidth={1.5} className="size-4" />}
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-ink font-medium">{salesman.name}</p>
-          <p className="text-small text-muted">
-            {salesman.phones.length === 0
-              ? "No phone connected"
-              : `${salesman.phones.length} ${salesman.phones.length === 1 ? "phone" : "phones"} connected`}
+          <p className="text-ink truncate text-sm font-semibold">{salesman.name}</p>
+          <p className="text-small text-muted flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className={cn("size-1.5 rounded-full", count > 0 ? "bg-success" : "bg-line")}
+            />
+            {count === 0 ? "No phone" : `${count} ${count === 1 ? "phone" : "phones"}`}
           </p>
         </div>
-        <Button variant="secondary" onClick={connect} disabled={pending}>
-          <Smartphone aria-hidden strokeWidth={1.5} className="size-4" />
-          Connect a phone<span className="sr-only"> for {salesman.name}</span>
-        </Button>
+        <button
+          type="button"
+          onClick={connect}
+          aria-label={`Connect a phone for ${salesman.name}`}
+          disabled={pending}
+          className="border-line text-ink hover:border-gold hover:bg-bg focus-visible:focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors duration-200 disabled:opacity-60"
+        >
+          <Plus aria-hidden strokeWidth={1.75} className="size-3.5" />
+          Phone
+        </button>
         <ConfirmButton
           variant="secondary"
           className={ICON_BUTTON}
@@ -117,32 +132,27 @@ function SalesmanRow({ salesman }: { salesman: PhoneSalesman }) {
             })
           }
         >
-          <Trash2 aria-hidden strokeWidth={1.5} className="size-4" />
+          <Trash2 aria-hidden strokeWidth={1.5} className="size-3.5" />
           <span className="sr-only">Remove {salesman.name}</span>
         </ConfirmButton>
       </div>
 
-      {code && (
-        <Code
-          name={salesman.name}
-          code={code.code}
-          expires={code.expires}
-          onClose={() => setCode(null)}
-        />
-      )}
+      {code && <Code code={code.code} expires={code.expires} onClose={() => setCode(null)} />}
 
-      {salesman.phones.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-2" aria-label={`${salesman.name}'s phones`}>
+      {count > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${salesman.name}'s phones`}>
           {salesman.phones.map((p) => (
-            <li key={p.id} className="bg-bg flex items-center gap-3 rounded-md px-3 py-2">
-              <Smartphone aria-hidden strokeWidth={1.5} className="text-muted size-4 shrink-0" />
-              <p className="text-small text-ink-soft min-w-0 flex-1">
-                <span className="text-ink font-medium">{p.label}</span> · connected {p.connected}
-                {p.lastUsed && ` · last used ${p.lastUsed}`}
-              </p>
+            <li
+              key={p.id}
+              title={`Connected ${p.connected}${p.lastUsed ? ` · last used ${p.lastUsed}` : ""}`}
+              className="bg-bg text-ink-soft inline-flex h-7 items-center gap-1.5 rounded-full pr-1 pl-2.5 text-xs"
+            >
+              <Smartphone aria-hidden strokeWidth={1.5} className="text-muted size-3.5" />
+              <span className="text-ink font-medium">{p.label}</span>
+              <span className="text-muted">{p.lastUsed ? `used ${p.lastUsed}` : p.connected}</span>
               <ConfirmButton
                 variant="secondary"
-                className={cn(ICON_BUTTON, "size-8")}
+                className="text-muted hover:text-danger focus-visible:focus-ring inline-flex size-5 shrink-0 items-center justify-center rounded-full border-0 bg-transparent px-0 transition-colors duration-200"
                 title="Remove this phone?"
                 description={
                   <>
@@ -159,7 +169,7 @@ function SalesmanRow({ salesman }: { salesman: PhoneSalesman }) {
                   })
                 }
               >
-                <X aria-hidden strokeWidth={1.5} className="size-4" />
+                <X aria-hidden strokeWidth={1.75} className="size-3" />
                 <span className="sr-only">
                   Remove {salesman.name}&apos;s {p.label}
                 </span>
@@ -196,13 +206,13 @@ export function ShowroomPhonesPanel({ salesmen }: { salesmen: PhoneSalesman[] })
       hint="Only connected phones can log customers from the app"
     >
       <form
-        className="flex flex-wrap items-start gap-2"
+        className="flex items-start gap-2 sm:max-w-md"
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
-        <div className="min-w-0 flex-1 basis-56">
+        <div className="min-w-0 flex-1">
           <label htmlFor="new-salesman" className="sr-only">
             New salesman&apos;s name
           </label>
@@ -232,9 +242,9 @@ export function ShowroomPhonesPanel({ salesmen }: { salesmen: PhoneSalesman[] })
           No salesmen yet. Add one, then connect their phone with a code.
         </p>
       ) : (
-        <ul className="mt-3">
+        <ul className="mt-4 grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {salesmen.map((s) => (
-            <SalesmanRow key={s.id} salesman={s} />
+            <SalesmanCard key={s.id} salesman={s} />
           ))}
         </ul>
       )}

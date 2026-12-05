@@ -1,16 +1,10 @@
 // Showroom insights for the explorer's period and salesman (ADR-116). Built to decide three
 // things: how to bring more customers in (when they come, what they come for), what they expect
 // (what they want, what follow-ups wait for), and what we get wrong (why sales are lost, and for
-// which products). Plain-language findings first, then the evidence. Server-rendered, no client JS.
-import { CircleAlert, CircleCheck, Download, Lightbulb } from "lucide-react";
+// which products). Server-rendered, no client JS.
+import { Download } from "lucide-react";
 import { percentChange } from "@/lib/analytics";
-import {
-  WEEKDAYS,
-  hourLabel,
-  type CountRow,
-  type Insight,
-  type LeadStats,
-} from "@/lib/showroom-lead-stats";
+import { WEEKDAYS, hourLabel, type CountRow, type LeadStats } from "@/lib/showroom-lead-stats";
 import type { LeadStatus } from "@/lib/showroom-leads";
 import { cn } from "@/lib/utils";
 import { AdminPanel } from "../AdminPageHeader";
@@ -97,41 +91,14 @@ function Bars({
   );
 }
 
-function Finding({ insight }: { insight: Insight }) {
-  const Icon =
-    insight.tone === "bad" ? CircleAlert : insight.tone === "good" ? CircleCheck : Lightbulb;
-  return (
-    <li className="bg-bg flex gap-3 rounded-lg p-4">
-      <Icon
-        aria-hidden
-        strokeWidth={1.5}
-        className={cn(
-          "mt-0.5 size-5 shrink-0",
-          insight.tone === "bad"
-            ? "text-danger"
-            : insight.tone === "good"
-              ? "text-success"
-              : "text-gold-dark",
-        )}
-      />
-      <div className="min-w-0">
-        <p className="text-ink text-sm font-semibold">{insight.title}</p>
-        <p className="text-small text-ink-soft mt-0.5">{insight.text}</p>
-      </div>
-    </li>
-  );
-}
-
 export function ShowroomInsights({
   stats,
   previous,
-  insights,
   hint,
   exportHref,
 }: {
   stats: LeadStats;
   previous: LeadStats;
-  insights: Insight[];
   hint: string;
   exportHref: string;
 }) {
@@ -245,19 +212,6 @@ export function ShowroomInsights({
               ))}
             </ul>
           </div>
-
-          {insights.length > 0 && (
-            <section className="mt-8" aria-labelledby="insights-findings">
-              <h3 id="insights-findings" className={cn(H3, "mb-3")}>
-                What the numbers say
-              </h3>
-              <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {insights.map((i) => (
-                  <Finding key={i.title} insight={i} />
-                ))}
-              </ul>
-            </section>
-          )}
 
           <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <section>

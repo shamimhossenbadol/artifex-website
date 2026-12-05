@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { deleteLeadAction } from "@/server/actions/showroom-lead.actions";
 import { AdminPanel } from "../AdminPageHeader";
 import { ConfirmButton } from "../ConfirmButton";
+import { ShowMoreButton } from "../ShowMore";
 import { useSoftNavigate } from "../SoftNav";
 import { useToast } from "../Toaster";
 import { LEAD_STATUS_TONE } from "./lead-ui";
@@ -23,6 +24,8 @@ import { ShowroomLeadForm, type LeadFormValue } from "./ShowroomLeadForm";
 export type LeadItem = LeadFormValue & { day: string; time: string };
 
 const number = new Intl.NumberFormat("en-US");
+/** Customers listed before "Show all" (ADR-117: no inner scroll area). */
+const CUSTOMERS_SHOWN = 6;
 const CONTROL =
   "border-line bg-surface text-ink hover:border-ink focus-visible:focus-ring inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors duration-200";
 const ICON_BUTTON =
@@ -145,6 +148,7 @@ export function ShowroomDayPanel({
     sheetRef.current?.showModal();
   };
   const close = () => sheetRef.current?.close();
+  const [showAll, setShowAll] = useState(false);
   const top = entries[0]?.visitors ?? 0;
   const won = leads.filter((l) => l.status === "sold" || l.status === "advance").length;
   // Each salesman's sales that day, beside their customer count.
@@ -250,14 +254,21 @@ export function ShowroomDayPanel({
                 No customers logged. Use Log customer, or the salesmen&apos;s app.
               </p>
             ) : (
-              <ul
-                aria-label={`Customers on ${label}`}
-                className="max-h-[26rem] overflow-y-auto pr-1"
-              >
-                {leads.map((lead) => (
-                  <CustomerRow key={lead.id} lead={lead} onEdit={() => open(lead)} />
-                ))}
-              </ul>
+              <>
+                <ul aria-label={`Customers on ${label}`}>
+                  {(showAll ? leads : leads.slice(0, CUSTOMERS_SHOWN)).map((lead) => (
+                    <CustomerRow key={lead.id} lead={lead} onEdit={() => open(lead)} />
+                  ))}
+                </ul>
+                {leads.length > CUSTOMERS_SHOWN && (
+                  <ShowMoreButton
+                    open={showAll}
+                    total={leads.length}
+                    noun="customers"
+                    onToggle={() => setShowAll((v) => !v)}
+                  />
+                )}
+              </>
             )}
           </div>
         </div>

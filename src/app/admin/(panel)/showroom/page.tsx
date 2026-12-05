@@ -9,9 +9,9 @@ import {
   ShowroomPhonesPanel,
   type PhoneSalesman,
 } from "@/components/admin/showroom/ShowroomPhonesPanel";
+import { ShowMoreRows } from "@/components/admin/ShowMore";
 import { SoftNav } from "@/components/admin/SoftNav";
 import { dayToDate, isRealDay, type ShowroomKpi } from "@/lib/showroom";
-import { leadInsights } from "@/lib/showroom-lead-stats";
 import {
   bucketLabel,
   bucketTick,
@@ -119,7 +119,6 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
       lastUsed: p.lastUsedAt ? shortDate(p.lastUsedAt) : null,
     })),
   }));
-  const insights = leadInsights(leadStats.current, leadStats.previous);
 
   // Links keep the current view; only what changes is overridden.
   const view = {
@@ -263,7 +262,6 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
           <ShowroomInsights
             stats={leadStats.current}
             previous={leadStats.previous}
-            insights={insights}
             hint={`${period} · ${who}`}
             exportHref={`/admin/showroom/leads.csv?from=${data.range.from}&to=${data.range.to}`}
           />
@@ -327,9 +325,9 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
             </AdminPanel>
 
             <AdminPanel title="Breakdown" hint={`By ${unit} · ${who} · newest first`}>
-              <div className="max-h-[28rem] overflow-y-auto">
+              <div>
                 <table className="w-full text-sm">
-                  <thead className="bg-surface sticky top-0">
+                  <thead>
                     <tr className="text-muted border-line border-b text-left">
                       <th scope="col" className="py-2 font-medium">
                         Period
@@ -349,8 +347,11 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
                       )}
                     </tr>
                   </thead>
-                  <tbody>
-                    {[...data.buckets].reverse().map((b) => {
+                  <ShowMoreRows
+                    limit={10}
+                    colSpan={data.compare ? 4 : 2}
+                    noun={`${unit === "day" ? "days" : `${unit}s`}`}
+                    rows={[...data.buckets].reverse().map((b) => {
                       const change =
                         b.previous !== null && b.previous > 0
                           ? Math.round(((b.visitors - b.previous) / b.previous) * 100)
@@ -383,7 +384,7 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
                         </tr>
                       );
                     })}
-                  </tbody>
+                  />
                 </table>
               </div>
             </AdminPanel>

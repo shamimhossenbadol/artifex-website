@@ -5,7 +5,8 @@
 // on the phone. After that each customer is the lead status, the one question it asks, and
 // Submit; the name is the phone's. Leads are queued on the phone and sent with a UUID, so a lost
 // connection only delays them, never loses or doubles them. If the owner removes the phone, the
-// next request answers 401 and the app asks for a new code.
+// next request answers 401 and the app asks for a new code. The QR button opens the Google review
+// screen for the customer (ADR-117).
 import { Check, CloudOff, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
@@ -19,6 +20,7 @@ import {
   type LeadStatus,
 } from "@/lib/showroom-leads";
 import { cn } from "@/lib/utils";
+import { ReviewButton } from "./ReviewScreen";
 
 const API = "/api/showroom/leads";
 const STORE = {
@@ -348,12 +350,15 @@ export function LeadApp() {
             {today} today{queue.length > 0 && ` · ${queue.length} waiting to send`}
           </p>
         </div>
-        {name && (
-          <p className="border-line bg-surface text-ink inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium">
-            <UserRound aria-hidden strokeWidth={1.5} className="size-4" />
-            {name}
-          </p>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {name && (
+            <p className="border-line bg-surface text-ink inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-medium">
+              <UserRound aria-hidden strokeWidth={1.5} className="size-4" />
+              {name}
+            </p>
+          )}
+          <ReviewButton />
+        </div>
       </header>
 
       <div aria-live="polite" className="mt-4 min-h-12">

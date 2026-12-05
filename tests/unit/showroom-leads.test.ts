@@ -1,4 +1,4 @@
-// Showroom leads (ADR-112, ADR-116): the short lead schema, the insights, CSV safety, connecting
+// Showroom leads (ADR-112, ADR-116): the short lead schema, the stats, CSV safety, connecting
 // phones and the app API.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,7 +11,6 @@ import {
 import {
   csvCell,
   dhakaSlot,
-  leadInsights,
   leadStats,
   toCsv,
   type LeadStatInput,
@@ -165,32 +164,6 @@ describe("leadStats", () => {
   it("handles no leads", () => {
     const s = leadStats([]);
     expect(s).toMatchObject({ leads: 0, conversion: null, lossRate: null, fixableShare: null });
-    expect(leadInsights(s, s)).toEqual([]);
-  });
-
-  it("writes findings only with enough data, worst problems first", () => {
-    const now = leadStats([
-      ...Array.from({ length: 3 }, () => fact({ status: "sold", interests: [] })),
-      ...Array.from({ length: 3 }, () =>
-        fact({ status: "lost", lostReason: "design", interests: ["sofa"] }),
-      ),
-      fact({ status: "hot", interests: ["sofa"] }),
-      fact({ status: "follow_up", interests: [], waitingFor: "measurement" }),
-      fact({ status: "follow_up", interests: [], waitingFor: "measurement" }),
-    ]);
-    const before = leadStats([
-      fact({ status: "browsing" }),
-      fact({ status: "sold", interests: [] }),
-    ]);
-    const titles = leadInsights(now, before).map((i) => i.title);
-    expect(titles[0]).toBe("33% of customers bought");
-    expect(titles).toContain("Fix first: design not found");
-    expect(titles).toContain("Sofa: design not found");
-    expect(titles).toContain("Most wanted: Sofa");
-    expect(titles).toContain("Follow-ups wait for: home measurement");
-    expect(titles).toContain("3 customers still to win");
-    // Under 20 customers: no busiest-time finding.
-    expect(titles.some((t) => t.startsWith("Busiest"))).toBe(false);
   });
 });
 

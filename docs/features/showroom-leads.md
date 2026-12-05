@@ -1,6 +1,6 @@
 # Showroom customers, insights and the salesmen's app
 
-**Status:** Built. ADR-112 introduced leads; **ADR-116 made them short records, added the customer insights and the salesmen's web app with phone codes**, and retired the counts API. This file is the reference for the admin page, the app and its API.
+**Status:** Built. ADR-112 introduced leads; **ADR-116 made them short records, added the customer insights and the salesmen's web app with phone codes**, and retired the counts API. ADR-117 polished the admin lists, dropped the written findings and added the Google review QR screen to the app. This file is the reference for the admin page, the app and its API.
 
 ## 1. The record
 
@@ -25,18 +25,17 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
 
 ## 2. Admin (`/admin/showroom`)
 
-- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many bought) and the list of customers, newest first, each with edit and delete.
-- **Explore visitors:** unchanged (period, grouping, salesman, compare).
+- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many bought) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
+- **Explore visitors:** unchanged (period, grouping, salesman, compare); the Breakdown table shows the newest 10 rows, then **Show all** (ADR-117).
 - **Customer insights** (follows the explorer's period and salesman):
   - Cards: customers logged (vs previous), bought % (sold + advance, vs previous in points), lost % (and the fixable share), still to win (hot + follow-up).
   - Outcome bar of all six statuses.
-  - **What the numbers say:** plain-language findings, only with enough data (≥ 5 customers; timing needs ≥ 20): conversion change, the biggest fixable lost reason, the product × reason hotspot, the most wanted product, what follow-ups wait for (with a suggested action), the busiest and quietest slots, the best-converting salesman, and customers still to win.
   - What customers come for; why we lose sales (fixable reasons marked).
   - **Where we lose:** a matrix of what they came for × why they left (lost customers), darker = more, plus lost/asked per product.
   - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
   - What follow-ups wait for; salesmen scorecard (customers, bought, conversion, lost with fixable, still to win).
   - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, came for, waiting for, lost reason, logged by).
-- **Salesmen & phones:** add a salesman; **Connect a phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
+- **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman; **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
 ## 3. The salesmen's app (`/lead`)
 
@@ -46,6 +45,7 @@ A web app on the site, added to the phone's home screen (`public/lead.webmanifes
 2. **Every customer:** lead status → its question → **Submit**. The name is the phone's; it can't be changed in the app.
 3. **Offline-safe:** each lead gets a UUID and goes into a queue on the phone; the queue is sent at once, on opening, and when the connection returns. A retry never doubles a lead (the server returns the saved one).
 4. If the owner removes the phone (or the salesman), the next request answers 401 and the app asks for a new code.
+5. **Google review QR (ADR-117):** the dark QR button in the app's header opens a full-screen page to show the customer: "Enjoyed your visit?", the QR code for `https://g.page/r/CUifrqHWUSCvEAE/review` on a white card with the logo, five gold stars. The code is a pre-built SVG path (`src/components/lead-app/review-qr.ts`, made by `node scripts/make-review-qr.mjs`, which checks its own output), so it works offline and needs no QR library; the screen is kept awake while open where the phone allows it. To change the link, edit the script and rerun it.
 
 ## 4. API
 
@@ -66,7 +66,7 @@ Never cached; JSON only; no cookies.
 - Rules and lists: `src/lib/showroom-leads.ts`; insights: `src/lib/showroom-lead-stats.ts`.
 - Data: `src/server/repositories/showroom-lead.repo.ts` (counting), `showroom-device.repo.ts` (salesmen, phones, codes); services `showroom-lead.service.ts`, `showroom-device.service.ts`; actions `showroom-lead.actions.ts`, `showroom-device.actions.ts`; API plumbing `src/server/showroom-api.ts`.
 - Routes: `src/app/api/showroom/{leads,pair}/route.ts`, `src/app/lead/page.tsx`, CSV `src/app/admin/(panel)/showroom/leads.csv/route.ts`.
-- Admin UI: `src/components/admin/showroom/{ShowroomDayPanel,ShowroomLeadForm,ShowroomInsights,ShowroomPhonesPanel}.tsx`; app: `src/components/lead-app/LeadApp.tsx`.
+- Admin UI: `src/components/admin/showroom/{ShowroomDayPanel,ShowroomLeadForm,ShowroomInsights,ShowroomPhonesPanel}.tsx`; app: `src/components/lead-app/{LeadApp,ReviewScreen}.tsx`, review QR `review-qr.ts` (generated by `scripts/make-review-qr.mjs`).
 - Tests: `tests/unit/showroom-leads.test.ts`; e2e "showroom: log a customer in the admin, then from a connected phone" in `tests/e2e/admin-auth.spec.ts`.
 
 ## 6. Not built

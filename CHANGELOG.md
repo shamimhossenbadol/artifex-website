@@ -6,6 +6,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
+- 2026-12-05 — Salesmen's app status pill: "Ready for the next customer" → "Sending data to server" (spinner) → back to ready; only a failed send shows a message (ADR-123).
+
+### Changed
 - 2026-12-05 — Salesmen's app: the request status is a compact pill on the header card's edge, always shown at one size (ready / sending / logged / waiting to send) (ADR-122).
 
 ### Fixed

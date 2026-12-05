@@ -7,8 +7,9 @@
 // connection only delays them, never loses or doubles them. If the owner removes the phone, the
 // next request answers 401 and the app asks for a new code. The QR button opens the Google review
 // screen for the customer (ADR-117). ADR-118: mobile-first premium look; Submit appears only once
-// every question is answered. ADR-121/122: a fixed status pill on the header card's bottom edge
-// shows each request (sending, logged, waiting to send) and otherwise rests on "ready".
+// every question is answered. ADR-121..123: a fixed status pill on the header card's bottom edge
+// rests on "Ready for the next customer", shows "Sending data to server" while a request runs,
+// and only a failure gets its own message.
 import { ArrowRight, Check, CloudOff, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_BAR, LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
@@ -31,24 +32,15 @@ const STORE = {
   queue: "artifex-lead:queue",
   count: "artifex-lead:count",
 } as const;
-/** How long a finished request's status stays in the pill (ms). */
+/** How long a failed send stays in the pill (ms). */
 const NOTICE_MS = 3000;
-const PILL_ICON: Record<PillKind, string> = {
-  sending: "bg-bg text-ink-soft",
-  sent: "bg-success text-white",
-  waiting: "bg-gold/20 text-gold-dark",
-  ready: "bg-success/12",
-};
-const PILL_TEXT: Record<PillKind, string> = {
-  sending: "text-ink-soft",
-  sent: "text-success",
-  waiting: "text-gold-dark",
-  ready: "text-ink-soft",
-};
+const SENDING_TEXT = "Sending data to server";
 
-/** A request's status (ADR-121, ADR-122): sending, then sent or kept on the phone. */
-type Notice = { id: number; kind: "sending" | "sent" | "waiting"; text: string };
-type PillKind = Notice["kind"] | "ready";
+/**
+ * The status pill (ADR-123): ready → "Sending data to server" while a request runs → back to
+ * ready on success; only a failure gets its own message, for a few seconds.
+ */
+type Notice = { id: number; kind: "sending" | "failed" };
 
 type Lead = {
   clientId: string;
@@ -362,25 +354,15 @@ export function LeadApp() {
     setWaiting(queued);
     if (queued > 0) {
       const id = Date.now();
-      setNotice({ id, kind: "sending", text: `Sending ${queued} waiting…` });
-      void flush(key).then((left) =>
-        setNotice(
-          left === 0
-            ? {
-                id,
-                kind: "sent",
-                text: `${queued} waiting ${queued === 1 ? "customer" : "customers"} sent`,
-              }
-            : { id, kind: "waiting", text: `Couldn't send · ${left} waiting` },
-        ),
-      );
+      setNotice({ id, kind: "sending" });
+      void flush(key).then((left) => setNotice(left === 0 ? null : { id, kind: "failed" }));
     }
     const online = () => void flush(key);
     window.addEventListener("online", online);
     return () => window.removeEventListener("online", online);
   }, [check, flush]);
 
-  // A finished request's status shows for a few seconds, then the pill rests; "sending" stays.
+  // A failure shows for a few seconds, then the pill rests on ready; "sending" stays until done.
   const noticeId = notice?.id;
   const noticeDone = notice !== null && notice.kind !== "sending";
   useEffect(() => {
@@ -413,9 +395,8 @@ export function LeadApp() {
     const n = today + 1;
     write(STORE.count, { day: dhakaDay(), n });
     setToday(n);
-    const label = LEAD_STATUSES.find((s) => s.value === status)?.label ?? "";
     const id = Date.now();
-    setNotice({ id, kind: "sending", text: `Sending ${label.toLowerCase()} customer…` });
+    setNotice({ id, kind: "sending" });
     setStatus(null);
     setInterests([]);
     setWaitingFor(null);
@@ -423,12 +404,9 @@ export function LeadApp() {
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
+      // A newer customer's send may be showing; otherwise back to ready, or the failure.
       setNotice((n) =>
-        n !== null && n.id !== id
-          ? n // A newer customer's status is showing.
-          : left === 0
-            ? { id, kind: "sent", text: `${label} customer logged.` }
-            : { id, kind: "waiting", text: `Saved on the phone · ${left} waiting` },
+        n !== null && n.id !== id ? n : left === 0 ? null : { id, kind: "failed" },
       ),
     );
   };
@@ -450,12 +428,6 @@ export function LeadApp() {
       />
     );
   }
-
-  const pill: { key: string; kind: PillKind; text: string } = notice
-    ? { key: `n${notice.id}${notice.kind}`, kind: notice.kind, text: notice.text }
-    : waiting > 0
-      ? { key: "waiting", kind: "waiting", text: `${waiting} waiting to send` }
-      : { key: "ready", kind: "ready", text: "Ready for the next customer" };
 
   let step = 1;
   return (
@@ -487,32 +459,38 @@ export function LeadApp() {
       </header>
 
       {/*
-        Status pill (ADR-122): always shown, one fixed size, centred on the card's bottom edge.
-        Sending → sent / kept on the phone for a few seconds → ready or "N waiting to send".
+        Status pill (ADR-122, ADR-123): always shown, one fixed size, centred on the card's bottom
+        edge, its content centred. Ready → sending (spinner on the right) → ready; a failure shows
+        for a few seconds. While customers wait on the phone, ready says how many.
       */}
       <div className="relative z-10 -mt-5 flex justify-center px-5">
         <p
           role="status"
-          className="border-line bg-surface flex h-10 w-full max-w-72 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[13px] font-medium shadow-lg shadow-black/10"
+          className="border-line bg-surface flex h-10 w-full max-w-72 items-center justify-center gap-2 rounded-full border px-4 text-[13px] font-medium shadow-lg shadow-black/10"
         >
-          <span
-            key={pill.key}
-            aria-hidden
-            className={cn(
-              "animate-settle inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-              PILL_ICON[pill.kind],
-            )}
-          >
-            {pill.kind === "sending" && (
-              <LoaderCircle strokeWidth={2} className="size-4 animate-spin" />
-            )}
-            {pill.kind === "sent" && <Check strokeWidth={2.5} className="size-4" />}
-            {pill.kind === "waiting" && <CloudOff strokeWidth={2} className="size-4" />}
-            {pill.kind === "ready" && <span className="bg-success size-2 rounded-full" />}
-          </span>
-          <span className={cn("min-w-0 flex-1 truncate text-center", PILL_TEXT[pill.kind])}>
-            {pill.text}
-          </span>
+          {notice?.kind === "sending" ? (
+            <span key="sending" className="text-ink-soft animate-settle flex items-center gap-2">
+              {SENDING_TEXT}
+              <LoaderCircle
+                aria-hidden
+                strokeWidth={2.25}
+                className="text-gold-dark size-4 animate-spin"
+              />
+            </span>
+          ) : notice?.kind === "failed" ? (
+            <span key="failed" className="text-danger animate-settle flex items-center gap-2">
+              <CloudOff aria-hidden strokeWidth={2} className="size-4" />
+              Couldn&apos;t send · saved on the phone
+            </span>
+          ) : (
+            <span key="ready" className="text-ink-soft animate-settle flex items-center gap-2">
+              <span
+                aria-hidden
+                className={cn("size-2 rounded-full", waiting > 0 ? "bg-gold" : "bg-success")}
+              />
+              {waiting > 0 ? `Ready · ${waiting} not sent yet` : "Ready for the next customer"}
+            </span>
+          )}
         </p>
       </div>
 

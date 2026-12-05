@@ -87,6 +87,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-05 — ADR-123: lead app status pill simplified (ready / sending data to server / failure only; "not sent yet" count when queued). Checked at 375×812 — lead-app/LeadApp.tsx, tests/e2e/admin-auth.spec.ts, docs
 - 2026-12-05 — ADR-122: lead app status pill on the header edge, always shown, fixed 288×40 (checked through ready → sending → saved → waiting at 375×812) — lead-app/LeadApp.tsx, docs
 - 2026-12-05 — ADR-121: lead app initials in the header, request status line under the card (no toast), queue fix (customers logged during a send were lost). Checked at 375×812 with a dummy token: sending → waiting → fades; two quick submits both kept — lead-app/LeadApp.tsx, docs
 - 2026-12-05 — ADR-120: lead app light connect screen, full-width header (name, count, QR), waiting-to-send bottom message, light non-scrolling review screen (checked at 375×812 and 360×640) — lead-app/{LeadApp,ReviewScreen}.tsx, tests/e2e/admin-auth.spec.ts, docs

@@ -1004,3 +1004,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner wanted the request status more compact, always visible and aligned with the header card at a fixed size, instead of a line that appears and disappears and shifts the form.
 **Decision:** One pill (`role="status"`), 40 px high and `max-w-72` wide, centred and overlapping the header card's bottom edge (`-mt-5`; the header keeps `pb-10` for it). It shows the current request (sending → logged / kept on the phone, 3 s) and otherwise rests on "Ready for the next customer" (green dot) or "N waiting to send" (gold). A `waiting` count is kept in state from the queue (on open, on submit, after every send). The icon re-animates on each change; the pill's size never changes, so nothing below moves.
 **Consequences:** The form no longer jumps when a status appears. No new dependency.
+
+### ADR-123 — Lead app status pill: ready, sending, failure only
+**Date:** 2026-12-05 · **Status:** Accepted (amends ADR-122)
+**Context:** The owner wanted the pill simpler: idle shows "Ready for the next customer"; a submit shows "Sending data to server" with a progress spinner on the right, centred with the text; success returns straight to ready (no "… customer logged."); only a failure gets a message.
+**Decision:** `Notice` is now `sending | failed`. Ready (green dot) is the resting state; "Sending data to server" + spinner while `flush` runs (on submit and on opening with a queue); success clears the notice; failure shows "Couldn't send · saved on the phone" (danger colour) for 3 s. While customers wait on the phone the resting state reads "Ready · N not sent yet" (gold dot), so unsent customers are never invisible. Content is centred in the fixed 288×40 pill.
+**Consequences:** The e2e test now waits for the pill to read "Ready for the next customer" after Submit (it would read "not sent yet" if the send failed). No new dependency.

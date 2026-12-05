@@ -501,7 +501,8 @@ test("showroom: log a customer in the admin, then from a connected phone (ADR-11
   await expect(phone.getByText("E2E Phone Man")).toBeVisible();
   await phone.getByRole("button", { name: "Sold", exact: true }).click();
   await phone.getByRole("button", { name: "Submit" }).click();
-  await expect(phone.getByText("Sold customer logged.")).toBeVisible();
+  // Sent: the status pill goes back to ready (ADR-123).
+  await expect(phone.getByRole("status")).toHaveText("Ready for the next customer");
   await expect(phone.getByText(/^1 customer today$/)).toBeVisible();
 
   // The same code can't connect a second phone.

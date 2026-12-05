@@ -616,15 +616,33 @@ dialog.drawer.admin-sidebar::backdrop {
   body:has(> #invoice-print-root) > :not(#invoice-print-root) {
     display: none !important;
   }
+  /*
+   * The sheet fills the whole printable page (ADR-111). With no margins that is exactly 297 mm, as
+   * before. When the printer or the print dialog forces a margin, Chrome shrinks the 210 mm sheet
+   * to fit and the page area becomes taller than 297 mm in layout terms: filling it keeps the red
+   * band on the bottom edge instead of leaving a white gap (and a strip of page background) under
+   * it. Never shorter than A4.
+   */
+  html:has(> body > #challan-print-root),
+  html:has(> body > #invoice-print-root),
+  body:has(> #challan-print-root),
+  body:has(> #invoice-print-root) {
+    height: 100%;
+    min-height: 0;
+    background: var(--color-surface);
+  }
   #challan-print-root,
   #invoice-print-root {
     display: block;
     width: 210mm;
-    height: 297mm;
+    height: 100%;
+    min-height: 297mm;
     overflow: hidden;
   }
   #challan-print-root .challan-sheet,
   #invoice-print-root .challan-sheet {
+    height: 100%;
+    min-height: 297mm;
     page: challan;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

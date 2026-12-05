@@ -706,10 +706,12 @@ test("invoice: items × prices, discount and advance, print only the sheet, keep
   await page.emulateMedia({ media: "screen" });
 
   await page.getByRole("button", { name: "Print invoice" }).click();
-  // Printing saves first (ADR-094), then opens the print dialog.
+  // Printing opens the print dialog straight away, then saves (ADR-111; ADR-094 saved first).
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
     .toBe(1);
+  // The button stays disabled until the save is done.
+  await expect(page.getByRole("button", { name: "Print invoice" })).toBeEnabled();
   // Printing keeps the form (ADR-073); only Clear empties it.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("E2E Invoice Customer");

@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Fixed
+- 2026-12-05 — Printing an invoice no longer gives a blank page: the print dialog opens first, then the invoice is saved. Challan, gate pass and invoice sheets fill the printable page, so the red website band stays at the bottom on paper even when the printer adds a margin (ADR-111).
+
+### Added
+- 2026-12-05 — Plan for showroom visitor leads (who came, interest, status with reasons, follow-ups, app API): docs/features/showroom-leads.md, awaiting approval.
+
+### Fixed
 - 2026-12-03 — Approved reviews now show on the homepage and product pages (they were read during the build from the empty test database); a unit test guards every cached service (ADR-110).
 
 ### Changed

@@ -238,6 +238,9 @@ export function InvoiceMaker({
   const [savedId, setSavedId] = useState<number | null>(null);
   const [reopened, setReopened] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Bumped by Clear and by reopening: a save that finishes after either belongs to the previous
+  // invoice, so it must not attach its id to the form now showing (ADR-111: saving after print).
+  const formGeneration = useRef(0);
   const productListId = useId();
   // Same starting date on the server and in the browser (from the request time).
   const [draft, setDraft] = useState<InvoiceDraft>(() => newDraft(new Date(issuedAt)));
@@ -351,21 +354,29 @@ export function InvoiceMaker({
       requestAnimationFrame(() => alertRef.current?.scrollIntoView({ block: "nearest" }));
       return;
     }
-    // Save first (ADR-094), then print. A failed save doesn't block printing.
+    // Print first, straight from the tap, then save (ADR-111; ADR-094 saved first). Waiting for
+    // the save lost the tap's user activation (phones may then refuse or blank the print) and the
+    // save's page refresh could be mid-way when the browser snapshotted the sheet, which printed a
+    // blank page. window.print() returns when the dialog closes (or at once on phones), so the
+    // printed copy is always the sheet as it stands now. A failed save still only shows a toast.
+    const printed = draft;
+    const generation = formGeneration.current;
+    window.print();
     setSaving(true);
     try {
-      const result = await saveInvoiceAction(savedId, draft);
-      if (result.ok && result.data) setSavedId(result.data.id);
-      else toast.error(result.ok ? "The invoice wasn't saved." : `Not saved: ${result.error}`);
+      const result = await saveInvoiceAction(savedId, printed);
+      if (result.ok && result.data) {
+        if (formGeneration.current === generation) setSavedId(result.data.id);
+      } else toast.error(result.ok ? "The invoice wasn't saved." : `Not saved: ${result.error}`);
     } catch {
       toast.error("The invoice wasn't saved. Check the connection.");
     } finally {
       setSaving(false);
     }
-    window.print();
   }
 
   function reopen(id: number, saved: InvoiceDraft) {
+    formGeneration.current++;
     setDraft(rekey(saved));
     setSavedId(id);
     setReopened(true);
@@ -823,6 +834,7 @@ export function InvoiceMaker({
                   terms: d.terms,
                 }));
                 setShowProblems(false);
+                formGeneration.current++;
                 setSavedId(null);
                 setReopened(false);
               }}

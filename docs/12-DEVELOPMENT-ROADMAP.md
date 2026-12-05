@@ -160,6 +160,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10b Price options with selectable chips (ADR-103)
 - [x] 10c Showroom visitors API + admin analytics (ADR-105)
 - [x] 10d Customer reviews: collect page, moderation, homepage carousel, /reviews, product reviews (ADR-104)
+- [ ] 10e Showroom visitor leads: who, interest, status (sold / advance / hot / follow-up / browsing / lost + reason), follow-ups, analytics, app API (plan: docs/features/showroom-leads.md, awaiting approval)
 
 ---
 

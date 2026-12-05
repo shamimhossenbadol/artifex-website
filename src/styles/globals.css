@@ -662,6 +662,18 @@ dialog.drawer.admin-sidebar::backdrop {
     break-after: avoid;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+    /* Lets the red band's shadow below show (ADR-115); clip, unlike hidden, allows a margin. */
+    overflow: clip;
+    overflow-clip-margin: 4mm;
+  }
+  /*
+   * The sheet is half a millimetre under A4, which left a hairline of white under the red band.
+   * The band paints 4 mm further down (a shadow: no layout, so never a second page) and the paper
+   * edge cuts it off, so it always reaches the bottom edge (ADR-115).
+   */
+  #challan-print-root .challan-sheet > footer,
+  #invoice-print-root .challan-sheet > footer {
+    box-shadow: 0 4mm 0 0 var(--color-brand);
   }
 }
 

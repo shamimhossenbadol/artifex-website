@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Fixed
+- 2026-12-05 — Invoice print preview is no longer blank: the page no longer re-renders the invoice while the browser prepares the print, and the invoice is saved only after the print dialog closes. The red band on the challan and the invoice now reaches the bottom edge of the paper (ADR-115).
 - 2026-12-05 — Challan and invoice print preview no longer shows a blank white page: the printed sheet is back in the normal page flow, filling the page width and one A4 page tall (ADR-114).
 - 2026-12-05 — Invoice and challan printing: always exactly one page (no blank second page), the red website band fills the full page width at the bottom, and the challan no longer prints blank. The sheet is pinned to the printed page instead of sized by percentages (ADR-113).
 - 2026-12-05 — Printing an invoice no longer gives a blank page: the print dialog opens first, then the invoice is saved. Challan, gate pass and invoice sheets fill the printable page, so the red website band stays at the bottom on paper even when the printer adds a margin (ADR-111).

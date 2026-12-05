@@ -146,6 +146,24 @@ const PX_PER_MM = 96 / 25.4;
  * and the empty space above the bottom signature, which limits how far it can move up
  * (ADR-077, ADR-080).
  */
+/**
+ * Resolves once the print dialog has closed: at once where window.print() blocks (desktop), on
+ * afterprint where it returns straight away, and after a minute at the latest, so a browser that
+ * never sends afterprint still saves (ADR-115).
+ */
+function printDialogClosed(printing: { current: boolean }): Promise<void> {
+  if (!printing.current) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", done);
+      resolve();
+    };
+    const timer = window.setTimeout(done, 60_000);
+    window.addEventListener("afterprint", done);
+  });
+}
+
 function measurePreview(liftMm: number) {
   const sheet = document.getElementById(INVOICE_PREVIEW_ID);
   if (!sheet) return null;
@@ -238,6 +256,8 @@ export function InvoiceMaker({
   const [savedId, setSavedId] = useState<number | null>(null);
   const [reopened, setReopened] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** True from beforeprint to afterprint: nothing may re-render the sheet meanwhile (ADR-115). */
+  const printingRef = useRef(false);
   // Bumped by Clear and by reopening: a save that finishes after either belongs to the previous
   // invoice, so it must not attach its id to the form now showing (ADR-111: saving after print).
   const formGeneration = useRef(0);
@@ -277,6 +297,10 @@ export function InvoiceMaker({
     const container = previewRef.current;
     if (!container) return;
     const measure = () => {
+      // Never while printing (ADR-115): the preview is hidden then, so it measures as zero, and the
+      // state change would re-render the invoice while the browser builds the print preview,
+      // which then came out blank.
+      if (printingRef.current || window.matchMedia("print").matches) return;
       const m = measurePreview(liftRef.current);
       if (!m) return;
       setHasRoom(m.emptySpace >= SIGNATURE_LIFT_STEP_MM * PX_PER_MM);
@@ -309,11 +333,21 @@ export function InvoiceMaker({
       if (active) measure();
     });
     window.addEventListener("resize", measure);
+    const beforePrint = () => {
+      printingRef.current = true;
+    };
+    const afterPrint = () => {
+      printingRef.current = false;
+    };
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
     return () => {
       active = false;
       observer.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", measure);
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
     };
   }, []);
 
@@ -355,13 +389,14 @@ export function InvoiceMaker({
       return;
     }
     // Print first, straight from the tap, then save (ADR-111; ADR-094 saved first). Waiting for
-    // the save lost the tap's user activation (phones may then refuse or blank the print) and the
-    // save's page refresh could be mid-way when the browser snapshotted the sheet, which printed a
-    // blank page. window.print() returns when the dialog closes (or at once on phones), so the
-    // printed copy is always the sheet as it stands now. A failed save still only shows a toast.
+    // the save lost the tap's user activation and the save's page refresh could be mid-way when
+    // the browser built the print preview. The save (and its re-render) also waits until the
+    // print dialog has closed (ADR-115): window.print() returns at once on some browsers (phones),
+    // and nothing may change the page while the preview is built. A failed save shows a toast.
     const printed = draft;
     const generation = formGeneration.current;
     window.print();
+    await printDialogClosed(printingRef);
     setSaving(true);
     try {
       const result = await saveInvoiceAction(savedId, printed);

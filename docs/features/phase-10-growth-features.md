@@ -81,6 +81,8 @@ model ProductPriceOption {
 
 **Goal:** record each day's showroom walk-ins per salesman from the Android app, and analyse them in the admin.
 
+> Superseded by ADR-116: counts now come from customers logged one by one in the salesmen's web app at /lead; the counts API below is retired. See docs/features/showroom-leads.md.
+
 **Data:**
 ```prisma
 model ShowroomVisit {

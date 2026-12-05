@@ -1,5 +1,4 @@
-// Shared look of showroom leads in the admin (ADR-112): status colours and small helpers.
-import { formatBDT } from "@/lib/format";
+// Shared look of showroom leads in the admin (ADR-112, ADR-116): status colours and small helpers.
 import type { LeadStatus } from "@/lib/showroom-leads";
 
 /** Status pill colours (design tokens only). */
@@ -22,9 +21,6 @@ export const LEAD_STATUS_BAR: Record<LeadStatus, string> = {
   lost: "bg-danger",
 };
 
-/** ৳ 1,25,000: the site's own Taka format (lakh grouping). */
-export const formatTaka = formatBDT;
-
 /** "5 Dec" (or "5 Dec 2025" outside the current year) from "YYYY-MM-DD". */
 export function shortDay(day: string, today: string): string {
   const d = new Date(`${day}T00:00:00Z`);
@@ -35,6 +31,3 @@ export function shortDay(day: string, today: string): string {
     timeZone: "UTC",
   });
 }
-
-/** "01711111111" → "+8801711111111" for wa.me / tel: links. */
-export const intlPhone = (phone: string) => `+88${phone}`;

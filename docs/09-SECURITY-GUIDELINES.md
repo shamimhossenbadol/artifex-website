@@ -80,7 +80,7 @@ Force HTTPS with a `.htaccess` redirect (10 §7). Turn off `poweredByHeader`.
 
 ### 7a. Public write paths (Phase 10)
 - **`submitReviewAction` (ADR-104)** is the only public mutation. Zod-validated; honeypot + minimum fill time; 3 per visitor (daily-rotating HMAC of the IP with `AUTH_SECRET`, IP never stored) and 100 pending per day; stored as PENDING, plain text only, nothing public changes until an admin approves.
-- **`/api/showroom/*` (ADR-105)**: `Authorization: Bearer <SHOWROOM_API_KEY>` compared with sha256 + `timingSafeEqual`; 503 when the key isn't configured, 401 when wrong; body ≤ 16 KB and ≤ 50 entries; the day is always set by the server (Dhaka), a `date` in the body is refused. Leads (ADR-112): body ≤ 8 KB, one shared Zod schema, `clientId` UUID; the app may change only today's leads and open follow-ups and delete only today's. Lead names and phones are customer data: admin and API key only, never cached or public; the CSV export is admin-only and prefixes cells starting with = + - @ so spreadsheets don't run them as formulas.
+- **`/api/showroom/*` (ADR-105, ADR-116)**: phones only, no shared key. A phone is connected with a one-time 6-digit code made in the admin (crypto.randomInt, SHA-256 stored, 15 minutes, single use, an unused code is replaced by the next); it receives a 32-byte random token stored only as SHA-256. Every lead request needs `Authorization: Bearer <token>`; the salesman comes from the token, never the body; removed phones or salesmen get 401. Wrong codes: 10 per 15 minutes for the whole showroom, then 429. Bodies ≤ 8 KB, validated with the shared Zod schema; the day is always set by the server (Dhaka). Responses `no-store`.
 
 ## 8. Secrets & environment
 

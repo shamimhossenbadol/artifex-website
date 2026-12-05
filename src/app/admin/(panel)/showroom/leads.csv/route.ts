@@ -1,13 +1,12 @@
-// CSV export of showroom leads for a period (ADR-112). Admin only: the proxy guards /admin and
-// requireAdmin() checks again here. Contains customer names and phones, so never cached.
+// CSV export of the customers logged in a period (ADR-112, ADR-116). Admin only: the proxy guards
+// /admin and requireAdmin() checks again here. Never cached.
 import type { NextRequest } from "next/server";
 import { dhakaToday, isRealDay } from "@/lib/showroom";
 import {
-  LEAD_BUDGETS,
   LEAD_INTERESTS,
-  LEAD_SOURCES,
   LEAD_STATUSES,
   LOST_REASONS,
+  WAITING_FOR,
   optionLabel,
 } from "@/lib/showroom-leads";
 import { toCsv } from "@/lib/showroom-lead-stats";
@@ -30,45 +29,20 @@ export async function GET(request: NextRequest): Promise<Response> {
   }
 
   const leads = await getLeadsForExport({ from, to });
-  const label = (list: readonly { value: string; label: string }[], v: string | null) =>
-    v ? optionLabel(list, v) : "";
   const csv = toCsv([
-    [
-      "Date",
-      "Salesman",
-      "Visitors",
-      "Customer",
-      "Phone",
-      "Came for",
-      "Product",
-      "Status",
-      "Amount (BDT)",
-      "Advance (BDT)",
-      "Lost reason",
-      "Competitor",
-      "Follow-up",
-      "Heard about us",
-      "Budget",
-      "Note",
-      "Logged by",
-    ],
+    ["Date", "Time", "Salesman", "Status", "Came for", "Waiting for", "Lost reason", "Logged by"],
     ...leads.map((l) => [
       l.day,
+      l.createdAt.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Dhaka",
+      }),
       l.salesman,
-      l.visitors,
-      l.name,
-      l.phone,
+      optionLabel(LEAD_STATUSES, l.status),
       l.interests.map((i) => optionLabel(LEAD_INTERESTS, i)).join("; "),
-      l.product?.title ?? l.productName,
-      label(LEAD_STATUSES, l.status),
-      l.amount,
-      l.details.advance?.advance ?? null,
-      label(LOST_REASONS, l.lostReason),
-      l.details.lost?.competitor ?? null,
-      l.followUpAt,
-      label(LEAD_SOURCES, l.source),
-      label(LEAD_BUDGETS, l.budget),
-      l.note,
+      l.waitingFor ? optionLabel(WAITING_FOR, l.waitingFor) : "",
+      l.lostReason ? optionLabel(LOST_REASONS, l.lostReason) : "",
       l.createdBy,
     ]),
   ]);

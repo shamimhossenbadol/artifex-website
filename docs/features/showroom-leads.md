@@ -1,145 +1,75 @@
-# Showroom visitor leads
+# Showroom customers, insights and the salesmen's app
 
-**Status:** Built 2026-12-05 (ADR-112). This file is the reference for the admin page and the Android app's API.
-**Extends:** ADR-105 (showroom visitor counts) and ADR-107/109 (showroom page).
+**Status:** Built. ADR-112 introduced leads; **ADR-116 made them short records, added the customer insights and the salesmen's web app with phone codes**, and retired the counts API. This file is the reference for the admin page, the app and its API.
 
-## 1. Goal
+## 1. The record
 
-Today each salesman only reports **how many** people walked in. The owner wants to know **who** they were, **what** they came for, and **what happened**: sold, coming back, or lost, and if lost, **why**. That turns the showroom page into a sales tool:
+One lead is **one customer who walked in**, counted for the salesman who served them on that day (Dhaka). There are no customer details, amounts or dates. A lead is:
 
-- What sells and what doesn't (interest by category).
-- Why sales are lost (price? size? fabric not available?) so stock, pricing and ads can change.
-- Who to call back today (follow-ups due).
-- Which salesman converts best, and where visitors heard of Artifex (to judge the Facebook ads).
-
-It must be **fast on the shop floor**: a salesman logs a visitor in about 10 seconds on the phone app, with taps, not typing.
-
-## 2. One visitor entry ("lead")
-
-A lead is one walk-in **group** (a couple or family counts as one lead with a head count).
-
-| Field | Required | Input | Notes |
-|---|---|---|---|
-| Salesman | yes | picker (recent names) | who served them |
-| Visitors | yes | stepper, default 1 (1–20) | people in the group; feeds the daily visitor totals |
-| Customer name | no | text | |
-| Phone | no | phone keypad | Bangladeshi mobile, checked; needed for a follow-up |
-| Interested in | yes | chips, more than one allowed | Sofa · Bed · Dining · Chair · Wardrobe & storage · Curtain · Chandelier & lighting · Other |
-| Product | no | catalogue suggestions or free text | `productId` links a catalogue product; `productName` keeps the name (free text when it isn't in the catalogue). For Sold / Advance paid this is the product sold |
-| Lead status | yes | 6 big buttons (§3) | opens the matching extra fields |
-| Heard about us | no | chips | Passing by · Facebook · Instagram · Google / Maps · Friend or family · Returning customer · Website · Other |
-| Budget | no | chips | Under ৳25k · ৳25–50k · ৳50k–1 lakh · ৳1–2 lakh · Over ৳2 lakh |
-| Note | no | text, 500 chars | |
-
-### Extra fields by interest (shown only when that chip is on)
-
-**Furniture** (Sofa, Bed, Dining, Chair, Wardrobe):
-- Room: Living · Bedroom · Dining · Kids · Office
-- Material: Segun (teak) · Mehogoni · Oak · Engineered wood · Fabric · Leatherette
-- Size (one list): Sofa 2 · 3 · 3+2 · 3+2+1 · L-shape; Bed single · semi-double · queen · king; Standard · Custom size
-
-**Curtain:**
-- Windows (number)
-- Fabric: Blackout · Sheer · Velvet · Linen · Jacquard · Not sure
-- Fitting: Track · Rod · Not sure
-- **Home measurement visit needed** (yes/no); when yes: preferred date
-
-## 3. Lead statuses and the fields each one opens
-
-| Status | Meaning | Opens |
-|---|---|---|
-| **Sold** | Bought today | Amount (৳) · Invoice no. (optional) · Delivery date |
-| **Advance paid** | Ordered, paid an advance | Advance (৳) · Total (৳) · Delivery date |
-| **Hot** | Very likely, will decide within days | Follow-up date (default +2 days) · Contact by: Call / WhatsApp |
-| **Follow-up** | Interested, needs time | Follow-up date (default +7 days) · Contact by · What they're waiting for: Family decision · Salary / budget · Comparing shops · Home measurement · Other |
-| **Just browsing** | No real intent today | — |
-| **Lost** | Won't buy from us | **Reason** (required, one): Price too high · Size didn't fit · Design not found · Colour / fabric not available · Delivery too slow · Quality concern · Bought elsewhere · Just comparing · Custom request we can't do · Other. Plus **Competitor** (optional text) and **What would have won them** (optional text) |
-
-- Hot and Follow-up need a phone number (asked for when picked).
-- A lead's status can change later (Follow-up → Sold), from the app or the admin; the history is kept (date, old → new status, who).
-- Every list above lives in one file (`src/lib/showroom-leads.ts`) and is **served to the app** (§5), so the owner can add a reason or a fabric without an app update.
-
-## 4. Admin (Showroom page)
-
-- **Day panel**: the day's leads under the salesmen, each with a status pill; **Add lead** opens a drawer with the same form as the app (conditional fields).
-- **New "Leads" panel** (follows the explorer's period, salesman and compare settings):
-  - Funnel: Visitors → Leads → Hot/Follow-up → Sold, with conversion %.
-  - **Follow-ups due** today and overdue, with Call / WhatsApp buttons and "Mark sold / lost".
-  - **Lost reasons** bar chart (what to fix), **Interest by category**, **Heard about us** (are the ads bringing people in?), **Budget** spread.
-  - Salesman table gains Leads, Sold and Conversion %.
-  - Leads list with filters (status, interest, salesman, has phone) and CSV export.
-- **Leads count for their salesman.** Adding a lead adds its head count to that salesman's visitor count for the day (same transaction); editing moves the difference, deleting takes it off. A count sent the old way (counts API or Edit day) can't go below the head count of that salesman's leads that day. So an app that logs leads should not also send those people as counts.
-- **Built:** Leads panel (day), Add/Edit side sheet, Follow-ups due, Leads & sales analytics with CSV export (`/admin/showroom/leads.csv?from=&to=`). Not built yet: a full leads list with filters (use the CSV) and the 2-year anonymisation in §7.
-
-## 5. API for the app (same key, same rules as ADR-105)
-
-All under `/api/showroom`, `Authorization: Bearer <SHOWROOM_API_KEY>`, JSON, never cached, the server sets the day (today in Dhaka).
-
-| Method & path | Purpose |
+| Lead status | Asks |
 |---|---|
-| `GET /api/showroom/leads/{id}` | One lead. |
-| `GET /api/showroom/lead-options` | Every list (statuses with their fields, reasons, interests, sources, budgets, furniture/curtain options) with stable `value`s and display labels. The app builds its form from this, and caches it with `version`. |
-| `POST /api/showroom/leads` | Create a lead. Carries a `clientId` (UUID made by the app): sending the same `clientId` again returns the existing lead instead of a duplicate, so offline queues can retry safely. |
-| `PATCH /api/showroom/leads/{id}` | Change status or details (e.g. Follow-up → Sold). Only fields sent change. |
-| `GET /api/showroom/leads?date=&status=&salesman=` | One day's leads (default today), newest first. |
-| `GET /api/showroom/follow-ups?salesman=` | Hot and Follow-up leads due today or overdue. |
-| `DELETE /api/showroom/leads/{id}` | Remove a mistake (today's leads only from the app; the admin can delete any). |
+| Sold | nothing more |
+| Advance paid | nothing more |
+| Hot | what they came for (one or more) |
+| Follow-up | what they're waiting for (one) |
+| Just browsing | what they came for (one or more) |
+| Lost | why the sale was lost (one), and what they came for (one or more) |
 
-Example `POST` body:
+- **Came for:** Sofa, Bed, Dining, Chair, Wardrobe & storage, Curtain, Chandelier & lighting, Other.
+- **Waiting for:** Family decision, Salary / budget, Comparing shops, Home measurement, Other.
+- **Lost reasons:** Price too high, Size didn't fit, Design not found, Colour / fabric not available, Delivery too slow, Quality concern, Bought elsewhere, Just comparing, Custom request we can't do, Other. The first seven, plus "custom", are **fixable** (range, price, stock, service: ours to solve). "Bought elsewhere", "Just comparing" and "Other" are the market.
 
-```json
-{
-  "clientId": "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e",
-  "salesman": "Karim",
-  "visitors": 2,
-  "name": "Mr. Hasan",
-  "phone": "01711111111",
-  "interests": ["sofa", "curtain"],
-  "productId": 42,
-  "status": "lost",
-  "lost": { "reason": "price_high", "competitor": "Road 5 shop", "wouldWin": "10% discount" },
-  "source": "facebook",
-  "budget": "50k_1l",
-  "furniture": { "room": "living", "material": "segun", "size": "sofa_3_2" },
-  "curtain": { "windows": 3, "fabric": "blackout", "fitting": "track", "measureVisit": true, "measureDate": "2026-12-08" },
-  "note": "Liked the grey fabric"
-}
-```
+Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/showroom-leads.ts` (one Zod schema for the admin and the API).
 
-Validation is one Zod schema shared by the API and the admin form (`src/lib/showroom-leads.ts`): unknown values are refused with the same `400 { error, issues: [{ path, message }] }` shape as the counts API; the status-specific block must match the status (`sold.amount`, `advance.advance`, `lost.reason` are required for those statuses; blocks for other statuses are dropped). `hot` and `follow_up` need `phone`; `followUp.date` defaults to today +2 / +7 days. `advance` is `{ advance, total?, deliveryDate? }`; `sold` is `{ amount, invoiceNo?, deliveryDate? }`; `followUp` is `{ date?, contactBy?, waitingFor? }`. Phones are normalised to `01XXXXXXXXX` (`+880…` accepted). Amounts are whole taka.
+**Counting:** saving a lead adds 1 to its salesman's `ShowroomVisit` row for the day (same transaction); deleting takes it off; changing the salesman moves it. Every visitor KPI and chart reads those rows, so visitors = customers logged. Nothing else writes the counts any more (the admin "Edit day" editor and `POST /api/showroom/visits` are gone; days before ADR-116 keep their counts).
 
-### Responses
+## 2. Admin (`/admin/showroom`)
 
-| Request | Success | Errors |
-|---|---|---|
-| `POST /leads` | `201 { created: true, lead }`; the same `clientId` again: `200 { created: false, lead }` (nothing changes) | `400` invalid (with `issues`), `401` key, `413` body over 8 KB, `500` |
-| `GET /leads` | `200 { date, count, visitors, leads[] }` | `400` bad date (future or > 400 days back) or filter |
-| `PATCH /leads/{id}` | `200 { lead }`. Send only the fields to change; a top-level block (e.g. `sold`) is replaced whole. Changing `visitors` or `salesman` moves the count. | `400` invalid, `403` not today's and not an open Hot/Follow-up lead, `404` |
-| `DELETE /leads/{id}` | `200 { deleted: true }`; the visitors come off the count | `403` not today's, `404` |
-| `GET /follow-ups` | `200 { date, count, leads[] }`, oldest due first (max 100) | |
+- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many bought) and the list of customers, newest first, each with edit and delete.
+- **Explore visitors:** unchanged (period, grouping, salesman, compare).
+- **Customer insights** (follows the explorer's period and salesman):
+  - Cards: customers logged (vs previous), bought % (sold + advance, vs previous in points), lost % (and the fixable share), still to win (hot + follow-up).
+  - Outcome bar of all six statuses.
+  - **What the numbers say:** plain-language findings, only with enough data (≥ 5 customers; timing needs ≥ 20): conversion change, the biggest fixable lost reason, the product × reason hotspot, the most wanted product, what follow-ups wait for (with a suggested action), the busiest and quietest slots, the best-converting salesman, and customers still to win.
+  - What customers come for; why we lose sales (fixable reasons marked).
+  - **Where we lose:** a matrix of what they came for × why they left (lost customers), darker = more, plus lost/asked per product.
+  - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
+  - What follow-ups wait for; salesmen scorecard (customers, bought, conversion, lost with fixable, still to win).
+  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, came for, waiting for, lost reason, logged by).
+- **Salesmen & phones:** add a salesman; **Connect a phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
-A `lead` is: `id, clientId, day, salesman, salesmanKey, visitors, name, phone, interests[], productId, productName, product { title, slug } | null, status, amount, lostReason, followUpAt, source, budget, note, details { sold?, advance?, followUp?, lost?, furniture?, curtain? }, createdBy, createdAt, updatedAt`.
+## 3. The salesmen's app (`/lead`)
 
-## 6. Data (MariaDB, one migration)
+A web app on the site, added to the phone's home screen (`public/lead.webmanifest`, standalone). Not indexed, no site header.
 
-- `ShowroomLead`: id, `clientId` (unique), day, salesman + salesmanKey, visitors, name, phone, interests (JSON array), productId (nullable, `SET NULL` when the product is deleted), status, `details` (JSON: the status block and the furniture/curtain fields), source, budget, followUpAt (indexed), amount, note, `createdBy` ("app" | "admin"), createdAt, updatedAt. Indexes: (day), (status, followUpAt), (salesmanKey, day).
-- `ShowroomLeadEvent`: leadId, from → to status, at, by. For the history and the funnel.
-- JSON columns keep the option-specific fields flexible (new curtain fields need no migration); everything we filter or chart on is a real column.
+1. **First use:** the salesman types the 6-digit code from the admin. The phone gets its own token and the salesman's name, kept in the browser's storage. Nothing else to remember.
+2. **Every customer:** lead status → its question → **Submit**. The name is the phone's; it can't be changed in the app.
+3. **Offline-safe:** each lead gets a UUID and goes into a queue on the phone; the queue is sent at once, on opening, and when the connection returns. A retry never doubles a lead (the server returns the saved one).
+4. If the owner removes the phone (or the salesman), the next request answers 401 and the app asks for a new code.
 
-## 7. Privacy
+## 4. API
 
-Names and phone numbers are customer data: admin and API key only, never on the public site, excluded from any public JSON. The CSV export is admin-only. Leads older than 2 years can be anonymised (name and phone removed, numbers kept), the same idea as the 60-day invoice cleanup (ADR-095).
+Never cached; JSON only; no cookies.
 
-## 8. Questions for the owner (built with the defaults; PROGRESS open question 18)
+| Request | Auth | Body | Answers |
+|---|---|---|---|
+| `POST /api/showroom/pair` | none | `{ "code": "123456" }` | `200 { token, salesman }`; `400` wrong or expired code; `429` too many wrong codes |
+| `GET /api/showroom/leads` | `Bearer <token>` | | `200 { version, salesman, statuses[{value,label,asks[]}], interests[], waitingFor[], lostReasons[] }`; `401` |
+| `POST /api/showroom/leads` | `Bearer <token>` | `{ clientId (UUID), status, interests?, waitingFor?, lostReason? }` | `201 { created: true, lead }`; same clientId again `200 { created: false, lead }`; `400 { error, issues[{path,message}] }`; `401`; `413` over 8 KB |
 
-1. **Phone number:** optional on every lead, required for Hot and Follow-up. *(built this way)*
-2. **Statuses:** the six in §3. *(built this way; merging Hot and Follow-up later is a data update)*
-3. **Totals:** leads add to the salesman's count, and a count sent the old way can't go below the leads. *(built this way)*
+- The salesman is always the phone's (a `salesman` in the body is ignored). The day is always today in Dhaka (a `date` in the body is refused).
+- **Codes:** 6 digits from `crypto.randomInt`, stored as SHA-256, valid 15 minutes, single use (one conditional update), a new code for the same salesman cancels the unused one. **Attempt limit:** 10 wrong codes in 15 minutes pause connecting for everyone (table `ShowroomPairFailure`, rows older than a day cleared).
+- **Tokens:** 32 random bytes (base64url, 43 characters), stored as SHA-256 only; last use written at most hourly.
 
-## 9. Where it lives
+## 5. Where it lives
 
-- Options, schema: `src/lib/showroom-leads.ts`; analytics and CSV helpers: `src/lib/showroom-lead-stats.ts`.
-- Data: `src/server/repositories/showroom-lead.repo.ts` (count adjustments), `src/server/services/showroom-lead.service.ts`, actions in `src/server/actions/showroom-lead.actions.ts`.
-- API: `src/app/api/showroom/{lead-options,leads,leads/[id],follow-ups}/route.ts`.
-- Admin: `src/components/admin/showroom/ShowroomLeadsPanel.tsx`, `ShowroomLeadForm.tsx`, `ShowroomLeadStats.tsx`; CSV `src/app/admin/(panel)/showroom/leads.csv/route.ts`.
-- Tests: `tests/unit/showroom-leads.test.ts`, e2e "showroom leads" in `tests/e2e/admin-auth.spec.ts`.
+- Rules and lists: `src/lib/showroom-leads.ts`; insights: `src/lib/showroom-lead-stats.ts`.
+- Data: `src/server/repositories/showroom-lead.repo.ts` (counting), `showroom-device.repo.ts` (salesmen, phones, codes); services `showroom-lead.service.ts`, `showroom-device.service.ts`; actions `showroom-lead.actions.ts`, `showroom-device.actions.ts`; API plumbing `src/server/showroom-api.ts`.
+- Routes: `src/app/api/showroom/{leads,pair}/route.ts`, `src/app/lead/page.tsx`, CSV `src/app/admin/(panel)/showroom/leads.csv/route.ts`.
+- Admin UI: `src/components/admin/showroom/{ShowroomDayPanel,ShowroomLeadForm,ShowroomInsights,ShowroomPhonesPanel}.tsx`; app: `src/components/lead-app/LeadApp.tsx`.
+- Tests: `tests/unit/showroom-leads.test.ts`; e2e "showroom: log a customer in the admin, then from a connected phone" in `tests/e2e/admin-auth.spec.ts`.
+
+## 6. Not built
+
+- Columns from ADR-112 (name, phone, product, amount, follow-up date, source, budget, note) stay in `ShowroomLead`, unused and cleared on edit; dropping them is a later migration.
+- No per-salesman PIN: the phone is the credential. Lost phone → remove it in the admin.

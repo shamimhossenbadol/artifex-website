@@ -451,78 +451,98 @@ test("dashboard shows visitor KPIs; the Pixel ID is validated and loads the pixe
 
 // --- ADR-046: delivery challan. Built in the browser, printed, then cleared; nothing is stored. ---
 
-test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-105)", async ({
+test("showroom: log a customer in the admin, then from a connected phone (ADR-116)", async ({
   page,
+  context,
 }) => {
   await signIn(page, EMAIL!, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/showroom");
   // No visible title (ADR-109): the h1 is for screen readers; the page opens on the cards.
   await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeAttached();
-  await expect(page.getByRole("group", { name: "Visitors by day" })).toBeVisible();
-
-  // "Add" on an empty day, "Edit" once it has visitors (ADR-109).
-  await page.getByRole("button", { name: /^(Add|Edit) visitors for / }).click();
-  await page.getByLabel("Salesman 1", { exact: true }).fill("E2E Karim");
-  await page.getByLabel("Visitors for E2E Karim").fill("12");
-  await page.getByRole("button", { name: "Add salesman" }).click();
-  await page.getByLabel("Salesman 2", { exact: true }).fill("E2E Rahim");
-  await page.getByLabel("Visitors for E2E Rahim").fill("8");
-  await page.getByRole("button", { name: "Save day" }).click();
-  await expect(shown(page.getByText("Showroom counts saved.")).first()).toBeVisible();
-
-  const day = page.getByRole("list", { name: /^Salesmen on / });
-  await expect(day.getByText("E2E Karim")).toBeVisible();
-  await expect(day.getByText("60%")).toBeVisible();
-  const todayCard = page.locator("dl > div").filter({ hasText: /^Today/ });
-  await expect(todayCard).toContainText("20");
-
-  // An empty list clears the day.
-  await page.getByRole("button", { name: /^Edit visitors for / }).click();
-  await page.getByRole("button", { name: "Remove E2E Karim" }).click();
-  await page.getByRole("button", { name: "Remove E2E Rahim" }).click();
-  await page.getByRole("button", { name: "Save day" }).click();
-  await expect(page.getByText("Nothing recorded for this day.")).toBeVisible();
-});
-
-test("showroom leads: a lead adds its visitors to the salesman, then is deleted (ADR-112)", async ({
-  page,
-}) => {
-  await signIn(page, EMAIL!, NEW_PASSWORD);
-  await expect(page).toHaveURL(/\/admin$/);
-  await page.goto("/admin/showroom");
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: /^Add lead for / }).click();
-  const sheet = page.getByRole("dialog", { name: "Add a lead" });
+  // The admin form: salesman, status, the status's questions, Submit.
+  await page.getByRole("button", { name: /^Log customer for / }).click();
+  const sheet = page.getByRole("dialog", { name: "Log a customer" });
   await expect(sheet).toBeVisible();
-  await sheet.getByLabel("Salesman").fill("E2E Lead Man");
-  await sheet.getByRole("button", { name: "One more visitor" }).click();
-  // Lost opens its reasons; the reason is required.
-  await sheet.getByRole("button", { name: /^Lost/ }).click();
-  await sheet.getByRole("button", { name: "Sofa", exact: true }).click();
-  await sheet.getByRole("button", { name: "Add lead" }).click();
+  await sheet
+    .getByLabel(/Type the salesman's name|Not in the list\? Type the name/)
+    .fill("E2E Lead Man");
+  await sheet.getByRole("button", { name: "Lost", exact: true }).click();
+  await sheet.getByRole("button", { name: "Submit" }).click();
   await expect(sheet.getByText("Pick why the sale was lost")).toBeVisible();
   await sheet.getByRole("button", { name: "Price too high" }).click();
-  await sheet.getByRole("button", { name: "Add lead" }).click();
-  await expect(shown(page.getByText(/^Lead added\./)).first()).toBeVisible();
+  await sheet.getByRole("button", { name: "Sofa", exact: true }).click();
+  await sheet.getByRole("button", { name: "Submit" }).click();
+  await expect(shown(page.getByText("Customer logged for E2E Lead Man.")).first()).toBeVisible();
   await expect(sheet).toBeHidden();
 
-  // The lead is on the day, and its 2 visitors are on that salesman's count.
-  const leads = page.getByRole("list", { name: /^Leads on / });
-  await expect(leads.getByText("Lost: Price too high")).toBeVisible();
+  // One lead = one customer for that salesman that day.
+  const customers = page.getByRole("list", { name: /^Customers on / });
+  await expect(customers.getByText("Price too high · came for Sofa")).toBeVisible();
   const day = page.getByRole("list", { name: /^Salesmen on / });
-  await expect(day.getByRole("listitem").filter({ hasText: "E2E Lead Man" })).toContainText("2");
+  await expect(day.getByRole("listitem").filter({ hasText: "E2E Lead Man" })).toContainText("1");
 
-  // Deleting it takes the visitors off again.
-  await leads.getByRole("button", { name: "Delete lead Walk-in" }).click();
+  // Connect a phone: add the salesman, make a one-time code, type it in the app.
+  await page.getByLabel("New salesman's name").fill("E2E Phone Man");
+  await page.getByRole("button", { name: "Add salesman" }).click();
+  await expect(shown(page.getByText(/^E2E Phone Man added\./)).first()).toBeVisible();
+  await page.getByRole("button", { name: "Connect a phone for E2E Phone Man" }).click();
+  const codeText = await page.getByText(/^\d{3} \d{3}$/).textContent();
+  const code = (codeText ?? "").replace(/\s/g, "");
+  expect(code).toMatch(/^\d{6}$/);
+
+  const phone = await context.newPage();
+  await phone.goto("/lead");
+  await phone.getByLabel("Code").fill(code);
+  await phone.getByRole("button", { name: "Connect this phone" }).click();
+  await expect(phone.getByText("Log a customer")).toBeVisible();
+  await expect(phone.getByText("E2E Phone Man")).toBeVisible();
+  await phone.getByRole("button", { name: "Sold", exact: true }).click();
+  await phone.getByRole("button", { name: "Submit" }).click();
+  await expect(phone.getByText("Sold customer logged.")).toBeVisible();
+  await expect(phone.getByText(/^1 today$/)).toBeVisible();
+
+  // The same code can't connect a second phone.
+  const second = await context.browser()!.newContext();
+  const other = await second.newPage();
+  await other.goto(new URL("/lead", page.url()).toString());
+  await other.getByLabel("Code").fill(code);
+  await other.getByRole("button", { name: "Connect this phone" }).click();
+  await expect(other.getByText(/wrong or has expired/)).toBeVisible();
+  await second.close();
+
+  // The phone's customer is on the day; removing the salesman disconnects the phone.
+  await page.reload();
+  await expect(
+    page
+      .getByRole("list", { name: /^Salesmen on / })
+      .getByRole("listitem")
+      .filter({ hasText: "E2E Phone Man" }),
+  ).toContainText("1 sold");
+  await page.getByRole("button", { name: "Remove E2E Phone Man", exact: true }).click();
   await page
-    .getByRole("dialog", { name: "Delete this lead?" })
-    .getByRole("button", { name: "Delete" })
+    .getByRole("dialog", { name: "Remove E2E Phone Man?" })
+    .getByRole("button", { name: "Remove" })
     .click();
-  await expect(shown(page.getByText("Lead deleted.")).first()).toBeVisible();
-  await expect(page.getByText("No leads logged for this day.")).toBeVisible();
-  await expect(page.getByText("Nothing recorded for this day.")).toBeVisible();
+  await expect(shown(page.getByText("E2E Phone Man removed.")).first()).toBeVisible();
+  await phone.reload();
+  await expect(phone.getByText("This phone was disconnected.", { exact: false })).toBeVisible();
+  await phone.close();
+
+  // Clean up: delete both customers.
+  for (const salesman of ["E2E Phone Man", "E2E Lead Man"]) {
+    await page
+      .getByRole("list", { name: /^Customers on / })
+      .getByRole("button", { name: new RegExp(`^Delete .* customer of ${salesman} at `) })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Delete this customer?" })
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await expect(shown(page.getByText("Customer deleted.")).first()).toBeVisible();
+  }
 });
 
 test("reviews: a customer's review waits for approval, then shows on the site (ADR-104)", async ({

@@ -5,6 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- 2026-12-05 — Showroom is simpler and smarter (ADR-116): each customer is logged as salesman + lead status + one question (came for / waiting for / why lost), and counts as one visitor for that salesman; the day editor, customer details and amounts are gone. New **Customer insights**: conversion, lost and fixable-lost rates, findings in plain words, what customers come for, why sales are lost, a product × reason matrix, a day × hour heatmap and a salesmen scorecard.
+
+### Added
+- 2026-12-05 — Salesmen's lead app at /lead (add to the phone's home screen): connect once with a 6-digit code from the admin's new **Salesmen & phones** panel; the salesman's name is automatic; works offline and sends later (ADR-116).
+
+### Removed
+- 2026-12-05 — The shared-key showroom API (counts, summary, lead options, lead edit/delete, follow-ups) and `SHOWROOM_API_KEY` (ADR-116).
+
 ### Fixed
 - 2026-12-05 — Invoice print preview is no longer blank: the page no longer re-renders the invoice while the browser prepares the print, and the invoice is saved only after the print dialog closes. The red band on the challan and the invoice now reaches the bottom edge of the paper (ADR-115).
 - 2026-12-05 — Challan and invoice print preview no longer shows a blank white page: the printed sheet is back in the normal page flow, filling the page width and one A4 page tall (ADR-114).

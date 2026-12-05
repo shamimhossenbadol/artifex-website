@@ -1,32 +1,38 @@
-// Showroom visitor leads for the Android app (ADR-112, docs/features/showroom-leads.md).
-// POST: log a lead for today (Dhaka); its head count is added to that salesman's visitors.
-// GET: one day's leads (default today), newest first, optionally by status or salesman.
+// The salesmen's app API (ADR-112, ADR-116; docs/features/showroom-leads.md). Needs a connected
+// phone (POST /api/showroom/pair). POST logs one customer for today (Dhaka) under the phone's
+// salesman; GET returns who the phone belongs to and the option lists. Never cached.
 import { revalidatePath } from "next/cache";
 import type { NextRequest } from "next/server";
-import { dhakaToday, showroomDaySchema } from "@/lib/showroom";
-import { MAX_LEAD_BODY_BYTES, leadQuerySchema, parseLeadCreate } from "@/lib/showroom-leads";
-import { checkShowroomKey, json, readJsonBody } from "@/server/showroom-api";
-import { createLead, getDayLeads, leadJson } from "@/server/services/showroom-lead.service";
+import { dhakaToday } from "@/lib/showroom";
+import { MAX_LEAD_BODY_BYTES, leadOptions, parseLeadCreate } from "@/lib/showroom-leads";
+import { json, readJsonBody, requirePhone } from "@/server/showroom-api";
+import { createLead, leadJson } from "@/server/services/showroom-lead.service";
 
 export async function POST(request: NextRequest): Promise<Response> {
-  const denied = checkShowroomKey(request);
-  if (denied) return denied;
+  const phone = await requirePhone(request);
+  if (!phone.ok) return phone.response;
   const read = await readJsonBody(request, MAX_LEAD_BODY_BYTES);
   if (!read.ok) return read.response;
+  if (!read.body || typeof read.body !== "object" || Array.isArray(read.body)) {
+    return json(400, { error: "Send the lead as a JSON object." });
+  }
 
-  // The server picks the day (today in Dhaka), as for the counts.
-  const today = dhakaToday();
-  const parsed = parseLeadCreate(read.body, today);
+  // The salesman is the phone's, whatever the body says.
+  const parsed = parseLeadCreate({ ...read.body, salesman: phone.salesman });
   if (!parsed.ok) return json(400, { error: "Some values are not valid.", issues: parsed.issues });
 
   try {
+    // The server picks the day (today in Dhaka), so a wrong phone clock can't move a lead.
     const { lead, created } = await createLead(
-      today,
+      dhakaToday(),
       parsed.data.lead,
       "app",
       parsed.data.clientId,
     );
-    if (created) revalidatePath("/admin/showroom");
+    if (created) {
+      revalidatePath("/admin/showroom");
+      revalidatePath("/admin");
+    }
     return json(created ? 201 : 200, { created, lead: leadJson(lead) });
   } catch (err) {
     console.error("[api.showroom.leads]", err);
@@ -35,27 +41,7 @@ export async function POST(request: NextRequest): Promise<Response> {
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
-  const denied = checkShowroomKey(request);
-  if (denied) return denied;
-  const params = request.nextUrl.searchParams;
-  const query = leadQuerySchema.safeParse({
-    date: params.get("date") ?? undefined,
-    status: params.get("status") ?? undefined,
-    salesman: params.get("salesman") ?? undefined,
-  });
-  if (!query.success) {
-    return json(400, { error: query.error.issues[0]?.message ?? "Check the filters." });
-  }
-  const day = showroomDaySchema().safeParse(query.data.date ?? dhakaToday());
-  if (!day.success) return json(400, { error: day.error.issues[0]?.message ?? "Check the date." });
-  const leads = await getDayLeads(day.data, {
-    status: query.data.status,
-    salesmanKey: query.data.salesman,
-  });
-  return json(200, {
-    date: day.data,
-    count: leads.length,
-    visitors: leads.reduce((n, l) => n + l.visitors, 0),
-    leads: leads.map(leadJson),
-  });
+  const phone = await requirePhone(request);
+  if (!phone.ok) return phone.response;
+  return json(200, leadOptions(phone.salesman));
 }

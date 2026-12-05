@@ -1,0 +1,243 @@
+"use client";
+// Salesmen and their phones (ADR-116). Add a salesman, then "Connect a phone": a one-time 6-digit
+// code (15 minutes) the salesman types in the lead app at /lead. Each connected phone is listed
+// and can be removed on its own (it stops working at once); removing a salesman disconnects all
+// their phones and keeps their leads.
+import { Plus, Smartphone, Trash2, X } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { cn } from "@/lib/utils";
+import {
+  addSalesmanAction,
+  connectPhoneAction,
+  removePhoneAction,
+  removeSalesmanAction,
+} from "@/server/actions/showroom-device.actions";
+import { AdminPanel } from "../AdminPageHeader";
+import { ConfirmButton } from "../ConfirmButton";
+import { useToast } from "../Toaster";
+
+export type PhoneSalesman = {
+  id: number;
+  name: string;
+  phones: { id: number; label: string; connected: string; lastUsed: string | null }[];
+};
+
+const ICON_BUTTON =
+  "border-line bg-surface text-ink-soft hover:border-danger/40 hover:text-danger focus-visible:focus-ring inline-flex size-9 shrink-0 items-center justify-center rounded-full border px-0 transition-colors duration-200";
+
+function Code({
+  name,
+  code,
+  expires,
+  onClose,
+}: {
+  name: string;
+  code: string;
+  expires: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="bg-bg border-gold/40 relative mt-3 rounded-lg border p-4" role="status">
+      <button
+        type="button"
+        onClick={onClose}
+        className="text-muted hover:text-ink focus-visible:focus-ring absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-full"
+      >
+        <X aria-hidden strokeWidth={1.5} className="size-4" />
+        <span className="sr-only">Hide the code</span>
+      </button>
+      <p className="text-small text-muted">Code for {name}&apos;s phone</p>
+      <p className="text-ink text-h2 mt-1 font-mono font-semibold tracking-[0.3em] tabular-nums">
+        {code.slice(0, 3)} {code.slice(3)}
+      </p>
+      <p className="text-small text-ink-soft mt-2">
+        On the phone, open <strong>artifexfurniturebd.com/lead</strong>, add it to the home screen,
+        and type this code. It works once, until {expires}.
+      </p>
+    </div>
+  );
+}
+
+function SalesmanRow({ salesman }: { salesman: PhoneSalesman }) {
+  const toast = useToast();
+  const [pending, startTransition] = useTransition();
+  const [code, setCode] = useState<{ code: string; expires: string } | null>(null);
+
+  const connect = () =>
+    startTransition(async () => {
+      const result = await connectPhoneAction(salesman.id);
+      if (!result.ok || !result.data) {
+        toast.error(result.ok ? "Couldn't make a code." : result.error);
+        return;
+      }
+      setCode({
+        code: result.data.code,
+        expires: new Date(result.data.expiresAt).toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: "Asia/Dhaka",
+        }),
+      });
+    });
+
+  return (
+    <li className={cn("border-line border-b py-4 last:border-0", pending && "opacity-70")}>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-ink font-medium">{salesman.name}</p>
+          <p className="text-small text-muted">
+            {salesman.phones.length === 0
+              ? "No phone connected"
+              : `${salesman.phones.length} ${salesman.phones.length === 1 ? "phone" : "phones"} connected`}
+          </p>
+        </div>
+        <Button variant="secondary" onClick={connect} disabled={pending}>
+          <Smartphone aria-hidden strokeWidth={1.5} className="size-4" />
+          Connect a phone<span className="sr-only"> for {salesman.name}</span>
+        </Button>
+        <ConfirmButton
+          variant="secondary"
+          className={ICON_BUTTON}
+          title={`Remove ${salesman.name}?`}
+          description={
+            <>
+              {salesman.name} leaves the list and their phones stop working. The customers they
+              logged stay in the reports.
+            </>
+          }
+          confirmLabel="Remove"
+          disabled={pending}
+          onConfirm={() =>
+            startTransition(async () => {
+              const result = await removeSalesmanAction(salesman.id);
+              if (result.ok) toast.success(`${salesman.name} removed.`);
+              else toast.error(result.error);
+            })
+          }
+        >
+          <Trash2 aria-hidden strokeWidth={1.5} className="size-4" />
+          <span className="sr-only">Remove {salesman.name}</span>
+        </ConfirmButton>
+      </div>
+
+      {code && (
+        <Code
+          name={salesman.name}
+          code={code.code}
+          expires={code.expires}
+          onClose={() => setCode(null)}
+        />
+      )}
+
+      {salesman.phones.length > 0 && (
+        <ul className="mt-3 flex flex-col gap-2" aria-label={`${salesman.name}'s phones`}>
+          {salesman.phones.map((p) => (
+            <li key={p.id} className="bg-bg flex items-center gap-3 rounded-md px-3 py-2">
+              <Smartphone aria-hidden strokeWidth={1.5} className="text-muted size-4 shrink-0" />
+              <p className="text-small text-ink-soft min-w-0 flex-1">
+                <span className="text-ink font-medium">{p.label}</span> · connected {p.connected}
+                {p.lastUsed && ` · last used ${p.lastUsed}`}
+              </p>
+              <ConfirmButton
+                variant="secondary"
+                className={cn(ICON_BUTTON, "size-8")}
+                title="Remove this phone?"
+                description={
+                  <>
+                    {salesman.name}&apos;s {p.label.toLowerCase()} stops working at once. Connect it
+                    again with a new code.
+                  </>
+                }
+                confirmLabel="Remove"
+                onConfirm={() =>
+                  startTransition(async () => {
+                    const result = await removePhoneAction(p.id);
+                    if (result.ok) toast.success("Phone removed.");
+                    else toast.error(result.error);
+                  })
+                }
+              >
+                <X aria-hidden strokeWidth={1.5} className="size-4" />
+                <span className="sr-only">
+                  Remove {salesman.name}&apos;s {p.label}
+                </span>
+              </ConfirmButton>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function ShowroomPhonesPanel({ salesmen }: { salesmen: PhoneSalesman[] }) {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  const add = () =>
+    startTransition(async () => {
+      const result = await addSalesmanAction(name);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setError(null);
+      setName("");
+      toast.success(`${result.data?.name ?? "Salesman"} added. Connect their phone next.`);
+    });
+
+  return (
+    <AdminPanel
+      title="Salesmen & phones"
+      hint="Only connected phones can log customers from the app"
+    >
+      <form
+        className="flex flex-wrap items-start gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <div className="min-w-0 flex-1 basis-56">
+          <label htmlFor="new-salesman" className="sr-only">
+            New salesman&apos;s name
+          </label>
+          <Input
+            id="new-salesman"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="New salesman's name"
+            maxLength={60}
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+          />
+          {error && (
+            <p role="alert" className="text-small text-danger mt-1">
+              {error}
+            </p>
+          )}
+        </div>
+        <Button type="submit" disabled={pending}>
+          <Plus aria-hidden strokeWidth={1.75} className="size-4" />
+          Add salesman
+        </Button>
+      </form>
+
+      {salesmen.length === 0 ? (
+        <p className="text-muted mt-5">
+          No salesmen yet. Add one, then connect their phone with a code.
+        </p>
+      ) : (
+        <ul className="mt-3">
+          {salesmen.map((s) => (
+            <SalesmanRow key={s.id} salesman={s} />
+          ))}
+        </ul>
+      )}
+    </AdminPanel>
+  );
+}

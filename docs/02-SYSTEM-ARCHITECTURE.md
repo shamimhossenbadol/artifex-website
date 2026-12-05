@@ -133,8 +133,9 @@ E:\ArtifexFurniture\Website\      # repo root (git)
 | `/admin/**` | Dynamic, `noindex`, no cache | |
 | `/api/search?q=` | Dynamic, short `Cache-Control` | Max 8 suggestions |
 | `/api/track` (POST) | Dynamic, `no-store` | Anonymous visit/click beacon, same-origin only, 204 (ADR-040) |
-| `/api/showroom/visits` (POST, GET), `/api/showroom/summary` (GET) | Dynamic, `no-store`, Bearer key | Showroom visitor counts from the Android app (ADR-105, docs/features/showroom-visitors-api.md) |
-| `/api/showroom/lead-options` (GET), `/api/showroom/leads` (POST, GET), `/api/showroom/leads/[id]` (GET, PATCH, DELETE), `/api/showroom/follow-ups` (GET) | Dynamic, `no-store`, Bearer key | Showroom visitor leads from the Android app (ADR-112, docs/features/showroom-leads.md) |
+| `/api/showroom/pair` (POST) | Dynamic, `no-store`, no auth, wrong-code limit | A salesman's phone swaps a one-time 6-digit code for its token (ADR-116, docs/features/showroom-leads.md) |
+| `/api/showroom/leads` (POST, GET) | Dynamic, `no-store`, Bearer phone token | The salesmen's app: log a customer; GET returns the phone's salesman and the option lists (ADR-116) |
+| `/lead` | Static page, client app, `noindex` | The salesmen's lead app (home-screen web app, ADR-116) |
 | `/admin/showroom/leads.csv` (GET) | Dynamic, `no-store`, admin only | CSV export of showroom leads (ADR-112) |
 | `https://media.<domain>/<key>` | Served by Cloudflare R2, not by our app | `Cache-Control: public, max-age=31536000, immutable` is set on each object at upload (keys are content-hashed) |
 | `/sitemap.xml`, `/robots.txt` | Generated | |

@@ -2,12 +2,16 @@ import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { Metadata } from "next";
 import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminPageHeader";
 import { ShowroomChart } from "@/components/admin/showroom/ShowroomChart";
-import { ShowroomDayPanel } from "@/components/admin/showroom/ShowroomDayPanel";
+import { ShowroomDayPanel, type LeadItem } from "@/components/admin/showroom/ShowroomDayPanel";
 import { ShowroomExploreForm } from "@/components/admin/showroom/ShowroomExploreForm";
-import { ShowroomLeadsPanel, type LeadItem } from "@/components/admin/showroom/ShowroomLeadsPanel";
-import { ShowroomLeadStats } from "@/components/admin/showroom/ShowroomLeadStats";
+import { ShowroomInsights } from "@/components/admin/showroom/ShowroomInsights";
+import {
+  ShowroomPhonesPanel,
+  type PhoneSalesman,
+} from "@/components/admin/showroom/ShowroomPhonesPanel";
 import { SoftNav } from "@/components/admin/SoftNav";
 import { dayToDate, isRealDay, type ShowroomKpi } from "@/lib/showroom";
+import { leadInsights } from "@/lib/showroom-lead-stats";
 import {
   bucketLabel,
   bucketTick,
@@ -17,6 +21,7 @@ import {
 } from "@/lib/showroom-explore";
 import { cn } from "@/lib/utils";
 import { requireAdmin } from "@/server/services/auth.service";
+import { getSalesmenWithPhones } from "@/server/services/showroom-device.service";
 import {
   exploreShowroom,
   getShowroomDay,
@@ -24,8 +29,7 @@ import {
 } from "@/server/services/showroom.service";
 import {
   getDayLeads,
-  getDueFollowUps,
-  getLeadProductOptions,
+  getKnownSalesmen,
   getLeadStats,
   type ShowroomLeadRecord,
 } from "@/server/services/showroom-lead.service";
@@ -33,6 +37,8 @@ import {
 export const metadata: Metadata = { title: "Showroom" };
 
 const number = new Intl.NumberFormat("en-US");
+const shortDate = (d: Date) =>
+  d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" });
 const STAT = "bg-bg rounded-lg px-4 py-3.5";
 const dayLabel = (day: string) =>
   dayToDate(day).toLocaleDateString("en-GB", {
@@ -43,26 +49,20 @@ const dayLabel = (day: string) =>
     timeZone: "UTC",
   });
 
-/** Only what the client panels need (no salesman keys, client ids or timestamps). */
+/** Only what the day panel needs (no salesman keys or client ids); the time in Dhaka. */
 const leadItem = (l: ShowroomLeadRecord): LeadItem => ({
   id: l.id,
   day: l.day,
+  time: l.createdAt.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Dhaka",
+  }),
   salesman: l.salesman,
-  visitors: l.visitors,
-  name: l.name,
-  phone: l.phone,
-  interests: l.interests,
-  productId: l.productId,
-  productName: l.productName,
-  product: l.product ? { title: l.product.title } : null,
   status: l.status,
-  amount: l.amount,
+  interests: l.interests,
+  waitingFor: l.waitingFor,
   lostReason: l.lostReason,
-  followUpAt: l.followUpAt,
-  source: l.source,
-  budget: l.budget,
-  note: l.note,
-  details: l.details,
 });
 
 function Change({ change, versus }: { change: number | null; versus?: string }) {
@@ -87,9 +87,10 @@ function Change({ change, versus }: { change: number | null; versus?: string }) 
 }
 
 /**
- * Showroom visitors (ADR-105, ADR-107; 07 §3.10): five KPI cards, the chosen day's salesmen with
- * corrections, the day's leads and the follow-ups due (ADR-112), then the explorer: any period (presets or dates), grouped by day/week/month/year,
- * for everyone or one salesman, optionally against the previous period. Everything lives in the
+ * Showroom (ADR-105, ADR-107, ADR-116; 07 §3.10): five KPI cards, the chosen day (its customers
+ * per salesman and the customers logged, with Log customer), the explorer (any period, grouped by
+ * day/week/month/year, for everyone or one salesman, optionally against the previous period), and
+ * the customer insights for that period. Everything lives in the
  * URL, so a view can be bookmarked or shared. No visible title: the page opens on the cards, and
  * every control loads in place without a page reload (ADR-109).
  */
@@ -101,17 +102,24 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
   const day = query.day && isRealDay(query.day) && query.day <= today ? query.day : today;
 
   const data = await exploreShowroom(query, today);
-  const [dayData, dayLeads, followUps, products, leadStats] = await Promise.all([
+  const [dayData, dayLeads, knownSalesmen, leadStats, phoneSalesmen] = await Promise.all([
     getShowroomDay(day),
     getDayLeads(day),
-    getDueFollowUps(today),
-    getLeadProductOptions(),
+    getKnownSalesmen(today),
     getLeadStats(data.range, data.previousRange, data.salesman),
+    getSalesmenWithPhones(),
   ]);
-  // Names for the lead form: everyone seen in the explorer's span and on the day.
-  const salesmanNames = [
-    ...new Set([...data.salesmanOptions, ...dayData.entries.map((e) => e.salesman)]),
-  ].sort((a, b) => a.localeCompare(b));
+  const phones: PhoneSalesman[] = phoneSalesmen.map((s) => ({
+    id: s.id,
+    name: s.name,
+    phones: s.phones.map((p) => ({
+      id: p.id,
+      label: p.label ?? "Phone",
+      connected: shortDate(p.pairedAt),
+      lastUsed: p.lastUsedAt ? shortDate(p.lastUsedAt) : null,
+    })),
+  }));
+  const insights = leadInsights(leadStats.current, leadStats.previous);
 
   // Links keep the current view; only what changes is overridden.
   const view = {
@@ -175,18 +183,9 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
             label={dayLabel(day)}
             total={dayData.total}
             entries={dayData.entries}
-            baseQuery={keep}
-          />
-
-          <ShowroomLeadsPanel
-            key={`leads-${day}`}
-            date={day}
-            today={today}
-            dayLabel={dayLabel(day)}
             leads={dayLeads.map(leadItem)}
-            followUps={followUps.map(leadItem)}
-            products={products}
-            salesmen={salesmanNames}
+            salesmen={knownSalesmen}
+            baseQuery={keep}
           />
 
           <AdminPanel title="Explore visitors" hint={`${period} · ${who}`}>
@@ -261,18 +260,18 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
             </div>
           </AdminPanel>
 
-          <ShowroomLeadStats
+          <ShowroomInsights
             stats={leadStats.current}
             previous={leadStats.previous}
+            insights={insights}
             hint={`${period} · ${who}`}
-            visitors={data.total.value}
             exportHref={`/admin/showroom/leads.csv?from=${data.range.from}&to=${data.range.to}`}
           />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AdminPanel title="Salesmen" hint={`${period} · share of visitors`}>
               {data.salesmen.length === 0 ? (
-                <p className="text-muted">No salesmen recorded in this period.</p>
+                <p className="text-muted">No customers logged in this period.</p>
               ) : (
                 <ol className="flex flex-col gap-3.5">
                   {data.salesmen.map((s, i) => (
@@ -389,6 +388,8 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
               </div>
             </AdminPanel>
           </div>
+
+          <ShowroomPhonesPanel salesmen={phones} />
         </div>
       </SoftNav>
     </>

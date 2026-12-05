@@ -1,156 +1,90 @@
-// Showroom visitor leads (ADR-112): the shared schema, the stats, CSV safety and the app API.
+// Showroom leads (ADR-112, ADR-116): the short lead schema, the insights, CSV safety, connecting
+// phones and the app API.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   leadOptions,
-  leadToInput,
-  normalizeBdMobile,
   parseLead,
   parseLeadCreate,
+  readWaitingFor,
   type LeadData,
 } from "@/lib/showroom-leads";
-import { csvCell, leadStats, toCsv, type LeadStatInput } from "@/lib/showroom-lead-stats";
-
-const TODAY = "2026-12-05";
-const base = { salesman: "  Karim  Uddin ", interests: ["sofa"], status: "browsing" };
+import {
+  csvCell,
+  dhakaSlot,
+  leadInsights,
+  leadStats,
+  toCsv,
+  type LeadStatInput,
+} from "@/lib/showroom-lead-stats";
 
 function ok(input: unknown): LeadData {
-  const r = parseLead(input, TODAY);
+  const r = parseLead(input);
   if (!r.ok) throw new Error(JSON.stringify(r.issues));
   return r.data;
 }
-function issues(input: unknown): string[] {
-  const r = parseLead(input, TODAY);
+const issues = (input: unknown) => {
+  const r = parseLead(input);
   return r.ok ? [] : r.issues.map((i) => i.path);
-}
+};
 
 describe("lead schema", () => {
-  it("normalises the salesman, defaults visitors to 1 and keeps nulls tidy", () => {
-    const lead = ok(base);
-    expect(lead).toMatchObject({
+  it("Sold and Advance paid need only the salesman and status", () => {
+    expect(ok({ salesman: "  Karim  Uddin ", status: "sold" })).toEqual({
       salesman: "Karim Uddin",
-      visitors: 1,
-      name: null,
-      phone: null,
-      amount: null,
-      lostReason: null,
-      followUpAt: null,
-      details: {},
-    });
-  });
-
-  it("requires the block of the chosen status", () => {
-    expect(issues({ ...base, status: "sold" })).toContain("sold");
-    expect(issues({ ...base, status: "advance" })).toContain("advance");
-    expect(issues({ ...base, status: "lost" })).toContain("lost");
-    expect(issues({ ...base, status: "lost", lost: { reason: "nope" } })).toContain("lost.reason");
-    expect(issues({ ...base, status: "won" })).toContain("status");
-  });
-
-  it("stores the sale amount, the lost reason and drops blocks of other statuses", () => {
-    const sold = ok({
-      ...base,
       status: "sold",
-      sold: { amount: 125000, invoiceNo: " INV-7 " },
-      lost: { reason: "price_high" },
+      interests: [],
+      waitingFor: null,
+      lostReason: null,
     });
-    expect(sold.amount).toBe(125000);
-    expect(sold.details).toEqual({ sold: { amount: 125000, invoiceNo: "INV-7" } });
-
-    const lost = ok({ ...base, status: "lost", lost: { reason: "price_high", competitor: "" } });
-    expect(lost.lostReason).toBe("price_high");
-    expect(lost.details).toEqual({ lost: { reason: "price_high" } });
-  });
-
-  it("uses the order total (or the advance) as the amount of an advance order", () => {
+    // Answers the status doesn't ask for are dropped.
     expect(
-      ok({ ...base, status: "advance", advance: { advance: 20000, total: 90000 } }).amount,
-    ).toBe(90000);
-    expect(ok({ ...base, status: "advance", advance: { advance: 20000 } }).amount).toBe(20000);
+      ok({ salesman: "Karim", status: "advance", interests: ["sofa"], lostReason: "size" }),
+    ).toMatchObject({ interests: [], lostReason: null });
+  });
+
+  it("asks each status its own question", () => {
+    expect(issues({ salesman: "K", status: "hot" })).toEqual(["interests"]);
+    expect(issues({ salesman: "K", status: "browsing", interests: [] })).toEqual(["interests"]);
+    expect(issues({ salesman: "K", status: "follow_up" })).toEqual(["waitingFor"]);
+    expect(issues({ salesman: "K", status: "lost" })).toEqual(["interests", "lostReason"]);
     expect(
-      issues({ ...base, status: "advance", advance: { advance: 50000, total: 10000 } }),
-    ).toContain("advance.total");
-  });
-
-  it("needs a phone for Hot and Follow-up and fills the call-back date", () => {
-    expect(issues({ ...base, status: "hot" })).toContain("phone");
-    const hot = ok({ ...base, status: "hot", phone: "+880 1711-111111" });
-    expect(hot.phone).toBe("01711111111");
-    expect(hot.followUpAt).toBe("2026-12-07");
-    const later = ok({
-      ...base,
-      status: "follow_up",
-      phone: "01811111111",
-      followUp: { waitingFor: "family" },
+      ok({ salesman: "K", status: "lost", lostReason: "price_high", interests: ["sofa", "sofa"] }),
+    ).toMatchObject({ lostReason: "price_high", interests: ["sofa"] });
+    expect(ok({ salesman: "K", status: "follow_up", waitingFor: "family" })).toMatchObject({
+      waitingFor: "family",
+      interests: [],
     });
-    expect(later.followUpAt).toBe("2026-12-12");
-    expect(later.details.followUp).toEqual({ date: "2026-12-12", waitingFor: "family" });
   });
 
-  it("refuses bad phones, empty interests and too many visitors", () => {
-    expect(issues({ ...base, phone: "12345" })).toContain("phone");
-    expect(issues({ ...base, interests: [] })).toContain("interests");
-    expect(issues({ ...base, interests: ["boat"] })).toContain("interests.0");
-    expect(issues({ ...base, visitors: 21 })).toContain("visitors");
-    expect(issues({ ...base, visitors: 0 })).toContain("visitors");
+  it("refuses unknown values and a missing salesman or status", () => {
+    expect(issues({ salesman: " ", status: "sold" })).toEqual(["salesman"]);
+    expect(issues({ salesman: "K" })).toEqual(["status"]);
+    expect(issues({ salesman: "K", status: "hot", interests: ["boat"] })).toEqual(["interests.0"]);
+    expect(issues({ salesman: "K", status: "lost", lostReason: "x", interests: ["bed"] })).toEqual([
+      "lostReason",
+    ]);
   });
 
-  it("keeps furniture and curtain fields only with a matching interest", () => {
-    const both = ok({
-      ...base,
-      interests: ["sofa", "curtain", "sofa"],
-      furniture: { room: "living", material: "" },
-      curtain: { windows: 3, fabric: "blackout", measureVisit: false, measureDate: "2026-12-08" },
-    });
-    expect(both.interests).toEqual(["sofa", "curtain"]);
-    expect(both.details.furniture).toEqual({ room: "living" });
-    // No measurement visit: its date is dropped.
-    expect(both.details.curtain).toEqual({ windows: 3, fabric: "blackout", measureVisit: false });
-
-    const bedOnly = ok({ ...base, interests: ["lighting"], furniture: { room: "living" } });
-    expect(bedOnly.details).toEqual({});
+  it("app create: needs a UUID clientId and refuses a date", () => {
+    const body = {
+      clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e",
+      salesman: "K",
+      status: "sold",
+    };
+    expect(parseLeadCreate(body).ok).toBe(true);
+    expect(parseLeadCreate({ ...body, clientId: "x" }).ok).toBe(false);
+    expect(parseLeadCreate({ ...body, date: "2026-12-01" }).ok).toBe(false);
   });
 
-  it("round-trips through leadToInput (edits and PATCH merges)", () => {
-    const lead = ok({
-      ...base,
-      status: "hot",
-      phone: "01711111111",
-      interests: ["curtain"],
-      curtain: { windows: 2 },
-      note: "Grey fabric",
-    });
-    expect(ok(leadToInput(lead))).toEqual(lead);
+  it("reads waiting-for from new and ADR-112 rows", () => {
+    expect(readWaitingFor({ waitingFor: "budget" })).toBe("budget");
+    expect(readWaitingFor({ followUp: { waitingFor: "family" } })).toBe("family");
+    expect(readWaitingFor(null)).toBeNull();
   });
-});
 
-describe("normalizeBdMobile", () => {
-  it.each([
-    ["01711111111", "01711111111"],
-    ["+8801711111111", "01711111111"],
-    ["8801911-111111", "01911111111"],
-    ["017 1111 1111", "01711111111"],
-    ["01211111111", null],
-    ["0171111111", null],
-  ])("%s → %s", (input, expected) => {
-    expect(normalizeBdMobile(input)).toBe(expected);
-  });
-});
-
-describe("parseLeadCreate", () => {
-  const clientId = "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e";
-  it("needs a UUID clientId and refuses a date", () => {
-    expect(parseLeadCreate({ ...base, clientId }, TODAY).ok).toBe(true);
-    const noId = parseLeadCreate(base, TODAY);
-    expect(noId.ok ? [] : noId.issues.map((i) => i.path)).toContain("clientId");
-    const dated = parseLeadCreate({ ...base, clientId, date: "2026-11-01" }, TODAY);
-    expect(dated.ok ? [] : dated.issues.map((i) => i.path)).toContain("date");
-  });
-});
-
-describe("leadOptions", () => {
-  it("serves every list with stable values and the status rules", () => {
-    const o = leadOptions();
-    expect(o.version).toBeGreaterThan(0);
+  it("serves the app the phone's salesman and every list", () => {
+    const o = leadOptions("Karim");
+    expect(o.salesman).toBe("Karim");
     expect(o.statuses.map((s) => s.value)).toEqual([
       "sold",
       "advance",
@@ -159,83 +93,111 @@ describe("leadOptions", () => {
       "browsing",
       "lost",
     ]);
-    expect(o.statuses.find((s) => s.value === "hot")).toMatchObject({
-      needsPhone: true,
-      followUpDays: 2,
-    });
-    expect(o.interests.find((i) => i.value === "curtain")?.group).toBe("curtain");
-    expect(o.interests.find((i) => i.value === "sofa")?.group).toBe("furniture");
-    expect(o.lostReasons.length).toBeGreaterThan(5);
+    expect(o.statuses.find((s) => s.value === "lost")?.asks).toEqual(["lostReason", "interests"]);
+    expect(o.interests.length).toBeGreaterThan(0);
   });
 });
 
-// ---------- Stats and CSV ---------------------------------------------------------------------
+// ---------- Insights --------------------------------------------------------------------------
 
-const fact = (p: Partial<LeadStatInput>): LeadStatInput => ({
+// Saturday 5 Dec 2026, 17:30 in Dhaka (11:30 UTC).
+const SAT_5PM = new Date("2026-12-05T11:30:00Z");
+const fact = (over: Partial<LeadStatInput>): LeadStatInput => ({
   salesmanKey: "karim",
   salesman: "Karim",
-  visitors: 1,
   status: "browsing",
-  amount: null,
-  lostReason: null,
-  source: null,
   interests: ["sofa"],
-  productName: null,
-  productTitle: null,
-  details: {},
-  ...p,
+  waitingFor: null,
+  lostReason: null,
+  createdAt: SAT_5PM,
+  ...over,
 });
 
 describe("leadStats", () => {
-  it("counts outcomes, conversion, revenue, reasons and products", () => {
+  it("places a lead on its Dhaka weekday and hour (Saturday first)", () => {
+    expect(dhakaSlot(SAT_5PM)).toEqual({ weekday: 0, hour: 17 });
+    // 23:30 UTC Friday is 05:30 Saturday in Dhaka.
+    expect(dhakaSlot(new Date("2026-12-04T23:30:00Z"))).toEqual({ weekday: 0, hour: 5 });
+  });
+
+  it("counts outcomes, demand, fixable lost sales, the matrix and salesmen", () => {
     const s = leadStats([
-      fact({ status: "sold", amount: 100000, productName: "Oslo sofa", visitors: 2 }),
-      fact({
-        status: "advance",
-        amount: 80000,
-        productTitle: "Oslo Sofa",
-        details: { advance: { advance: 20000, total: 80000 } },
-      }),
-      fact({ status: "lost", lostReason: "price_high", salesmanKey: "rahim", salesman: "Rahim" }),
-      fact({ status: "hot", interests: ["curtain", "sofa"], source: "facebook" }),
+      fact({ status: "sold", interests: [] }),
+      fact({ status: "advance", interests: [], salesmanKey: "rahim", salesman: "Rahim" }),
+      fact({ status: "lost", lostReason: "price_high", interests: ["sofa"] }),
+      fact({ status: "lost", lostReason: "price_high", interests: ["sofa", "bed"] }),
+      fact({ status: "lost", lostReason: "bought_elsewhere", interests: ["bed"] }),
+      fact({ status: "follow_up", interests: [], waitingFor: "family" }),
+      fact({ status: "hot", interests: ["dining"] }),
+      fact({ status: "browsing", interests: ["sofa"] }),
     ]);
-    expect(s).toMatchObject({
-      leads: 4,
-      people: 5,
-      won: 2,
-      open: 1,
-      lost: 1,
-      conversion: 50,
-      revenue: 180000,
-      advances: 20000,
+    expect(s).toMatchObject({ leads: 8, won: 2, lost: 3, hot: 1, followUp: 1, conversion: 25 });
+    expect(s.lossRate).toBe(38);
+    expect(s.fixableLost).toBe(2);
+    expect(s.fixableShare).toBe(67);
+    expect(s.lostReasons[0]).toMatchObject({ value: "price_high", count: 2, fixable: true });
+    expect(s.lostReasons[1]).toMatchObject({ value: "bought_elsewhere", fixable: false });
+    expect(s.demand[0]).toMatchObject({ value: "sofa", count: 3 });
+    // Rows: sofa (2 lost), bed (2 lost); columns: price, bought elsewhere.
+    expect(s.matrix.rows.map((r) => [r.value, r.lost, r.asked])).toEqual([
+      ["sofa", 2, 3],
+      ["bed", 2, 2],
+    ]);
+    expect(s.matrix.cells).toEqual([
+      [2, 0],
+      [1, 1],
+    ]);
+    expect(s.waitingFor).toEqual([
+      { value: "family", label: "Family decision", count: 1, share: 100 },
+    ]);
+    expect(s.heat[0]![17]).toBe(8);
+    expect(s.byWeekday[0]).toBe(8);
+    expect(s.salesmen[0]).toMatchObject({
+      salesman: "Karim",
+      leads: 7,
+      won: 1,
+      lost: 3,
+      fixableLost: 2,
+      open: 2,
     });
-    expect(s.byStatus.map((r) => r.value)).toEqual([
-      "sold",
-      "advance",
-      "hot",
-      "follow_up",
-      "browsing",
-      "lost",
-    ]);
-    expect(s.lostReasons).toEqual([{ value: "price_high", label: "Price too high", count: 1 }]);
-    expect(s.interests[0]).toMatchObject({ value: "sofa", count: 4 });
-    expect(s.sources).toEqual([{ value: "facebook", label: "Facebook", count: 1 }]);
-    // Same product, different case: one row.
-    expect(s.products).toEqual([{ name: "Oslo sofa", count: 2, amount: 180000 }]);
-    expect(s.salesmen[0]).toMatchObject({ salesman: "Karim", leads: 3, won: 2, conversion: 67 });
-    expect(s.salesmen[1]).toMatchObject({ salesman: "Rahim", leads: 1, lost: 1, conversion: 0 });
   });
 
   it("handles no leads", () => {
-    expect(leadStats([])).toMatchObject({ leads: 0, conversion: null, revenue: 0, products: [] });
+    const s = leadStats([]);
+    expect(s).toMatchObject({ leads: 0, conversion: null, lossRate: null, fixableShare: null });
+    expect(leadInsights(s, s)).toEqual([]);
+  });
+
+  it("writes findings only with enough data, worst problems first", () => {
+    const now = leadStats([
+      ...Array.from({ length: 3 }, () => fact({ status: "sold", interests: [] })),
+      ...Array.from({ length: 3 }, () =>
+        fact({ status: "lost", lostReason: "design", interests: ["sofa"] }),
+      ),
+      fact({ status: "hot", interests: ["sofa"] }),
+      fact({ status: "follow_up", interests: [], waitingFor: "measurement" }),
+      fact({ status: "follow_up", interests: [], waitingFor: "measurement" }),
+    ]);
+    const before = leadStats([
+      fact({ status: "browsing" }),
+      fact({ status: "sold", interests: [] }),
+    ]);
+    const titles = leadInsights(now, before).map((i) => i.title);
+    expect(titles[0]).toBe("33% of customers bought");
+    expect(titles).toContain("Fix first: design not found");
+    expect(titles).toContain("Sofa: design not found");
+    expect(titles).toContain("Most wanted: Sofa");
+    expect(titles).toContain("Follow-ups wait for: home measurement");
+    expect(titles).toContain("3 customers still to win");
+    // Under 20 customers: no busiest-time finding.
+    expect(titles.some((t) => t.startsWith("Busiest"))).toBe(false);
   });
 });
 
 describe("CSV", () => {
   it("quotes and defuses formula-looking cells", () => {
-    expect(csvCell('He said "hi", then left')).toBe('"He said ""hi"", then left"');
-    expect(csvCell("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
-    expect(csvCell(-5)).toBe("-5");
+    expect(csvCell('say "hi", ok')).toBe('"say ""hi"", ok"');
+    expect(csvCell("=SUM(A1)")).toBe("'=SUM(A1)");
     expect(csvCell(null)).toBe("");
     expect(
       toCsv([
@@ -246,89 +208,162 @@ describe("CSV", () => {
   });
 });
 
+// ---------- Connecting phones -----------------------------------------------------------------
+
+const deviceRepo = vi.hoisted(() => ({
+  countPairFailures: vi.fn(),
+  createPairCode: vi.fn(),
+  deactivateSalesman: vi.fn(),
+  deleteDevice: vi.fn(),
+  findDeviceByToken: vi.fn(),
+  findSalesmenWithPhones: vi.fn(),
+  findActiveSalesmanNames: vi.fn(),
+  pairWithCode: vi.fn(),
+  recordPairFailure: vi.fn(),
+  upsertSalesman: vi.fn(),
+}));
+vi.mock("@/server/repositories/showroom-device.repo", () => deviceRepo);
+vi.mock("next/server", async (orig) => ({
+  ...(await orig<typeof import("next/server")>()),
+  connection: vi.fn(),
+}));
+
+const devices = await import("@/server/services/showroom-device.service");
+
+describe("phone connect codes", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("makes a 6-digit code, stores only its hash, valid 15 minutes", async () => {
+    deviceRepo.createPairCode.mockResolvedValue(true);
+    const now = new Date("2026-12-05T10:00:00Z");
+    const made = await devices.makePairCode(3, now);
+    expect(made?.code).toMatch(/^\d{6}$/);
+    expect(made?.expiresAt.toISOString()).toBe("2026-12-05T10:15:00.000Z");
+    const [id, hash] = deviceRepo.createPairCode.mock.calls[0]!;
+    expect(id).toBe(3);
+    expect(hash).toBe(devices.sha256(made!.code));
+    expect(hash).not.toContain(made!.code);
+  });
+
+  it("gives a connected phone a token, hashed in the database", async () => {
+    deviceRepo.countPairFailures.mockResolvedValue(0);
+    deviceRepo.pairWithCode.mockResolvedValue("Karim");
+    const result = await devices.pairPhone("123456", "Mozilla/5.0 (Linux; Android 14) Mobile");
+    expect(result).toMatchObject({ ok: true, salesman: "Karim" });
+    const token = result.ok ? result.token : "";
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(deviceRepo.pairWithCode).toHaveBeenCalledWith(
+      devices.sha256("123456"),
+      devices.sha256(token),
+      "Android phone",
+      expect.any(Date),
+    );
+  });
+
+  it("counts wrong codes and pauses connecting after too many", async () => {
+    deviceRepo.countPairFailures.mockResolvedValue(0);
+    deviceRepo.pairWithCode.mockResolvedValue(null);
+    expect(await devices.pairPhone("000000", null)).toEqual({ ok: false, reason: "wrong" });
+    expect(deviceRepo.recordPairFailure).toHaveBeenCalledTimes(1);
+    deviceRepo.countPairFailures.mockResolvedValue(devices.PAIR_MAX_FAILURES);
+    expect(await devices.pairPhone("123456", null)).toEqual({ ok: false, reason: "locked" });
+    expect(deviceRepo.pairWithCode).toHaveBeenCalledTimes(1);
+  });
+
+  it("only looks up well-formed tokens", async () => {
+    expect(await devices.phoneSalesman("short")).toBeNull();
+    expect(deviceRepo.findDeviceByToken).not.toHaveBeenCalled();
+  });
+});
+
 // ---------- App API ---------------------------------------------------------------------------
 
-const service = vi.hoisted(() => ({
+const leadService = vi.hoisted(() => ({
   createLead: vi.fn(),
-  getDayLeads: vi.fn(),
-  getDueFollowUps: vi.fn(),
-  getLead: vi.fn(),
-  changeLead: vi.fn(),
-  removeLead: vi.fn(),
   leadJson: (l: unknown) => l,
 }));
-vi.mock("@/server/services/showroom-lead.service", () => service);
+vi.mock("@/server/services/showroom-lead.service", () => leadService);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/env", () => ({ serverEnv: () => ({ SHOWROOM_API_KEY: "k".repeat(40) }) }));
 
 const leadsRoute = await import("@/app/api/showroom/leads/route");
-const leadRoute = await import("@/app/api/showroom/leads/[id]/route");
-const optionsRoute = await import("@/app/api/showroom/lead-options/route");
+const pairRoute = await import("@/app/api/showroom/pair/route");
 const { NextRequest } = await import("next/server");
 
-const AUTH = { authorization: `Bearer ${"k".repeat(40)}`, "content-type": "application/json" };
-const req = (url: string, init: { method?: string; body?: unknown; auth?: boolean } = {}) =>
+const TOKEN = "t".repeat(43);
+const req = (url: string, init: { method?: string; body?: unknown; token?: string | null } = {}) =>
   new NextRequest(`https://example.com${url}`, {
     method: init.method ?? "GET",
-    headers: init.auth === false ? {} : AUTH,
+    headers: {
+      "content-type": "application/json",
+      ...(init.token === null ? {} : { authorization: `Bearer ${init.token ?? TOKEN}` }),
+    },
     ...(init.body !== undefined
       ? { body: typeof init.body === "string" ? init.body : JSON.stringify(init.body) }
       : {}),
   });
-const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-describe("showroom lead API", () => {
+describe("salesmen's app API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    deviceRepo.findDeviceByToken.mockImplementation(async (hash: string) =>
+      hash === devices.sha256(TOKEN) ? { id: 1, salesman: "Karim" } : null,
+    );
   });
 
-  it("serves the options with the key only", async () => {
+  it("refuses requests without a connected phone", async () => {
+    expect((await leadsRoute.GET(req("/api/showroom/leads", { token: null }))).status).toBe(401);
     expect(
-      (await optionsRoute.GET(req("/api/showroom/lead-options", { auth: false }))).status,
+      (await leadsRoute.GET(req("/api/showroom/leads", { token: "u".repeat(43) }))).status,
     ).toBe(401);
-    const res = await optionsRoute.GET(req("/api/showroom/lead-options"));
-    expect(res.status).toBe(200);
-    expect((await res.json()).statuses).toHaveLength(6);
+    const res = await leadsRoute.POST(
+      req("/api/showroom/leads", { method: "POST", token: null, body: { status: "sold" } }),
+    );
+    expect(res.status).toBe(401);
+    expect(leadService.createLead).not.toHaveBeenCalled();
   });
 
-  it("creates a lead (201), returns an existing one for a repeated clientId (200)", async () => {
+  it("tells the phone who it belongs to", async () => {
+    const res = await leadsRoute.GET(req("/api/showroom/leads"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 2 });
+  });
+
+  it("logs a lead under the phone's salesman, whatever the body says", async () => {
+    leadService.createLead.mockResolvedValue({ lead: { id: 9 }, created: true });
     const body = {
       clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e",
-      salesman: "Karim",
-      visitors: 2,
+      salesman: "Someone Else",
+      status: "lost",
+      lostReason: "price_high",
       interests: ["sofa"],
-      status: "sold",
-      sold: { amount: 50000 },
     };
-    service.createLead.mockResolvedValueOnce({ lead: { id: 1 }, created: true });
-    const first = await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body }));
-    expect(first.status).toBe(201);
-    expect(service.createLead).toHaveBeenCalledWith(
-      expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      expect.objectContaining({ salesman: "Karim", visitors: 2, amount: 50000 }),
-      "app",
-      body.clientId,
-    );
-    service.createLead.mockResolvedValueOnce({ lead: { id: 1 }, created: false });
-    const again = await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body }));
-    expect(again.status).toBe(200);
-    expect(await again.json()).toMatchObject({ created: false });
+    const res = await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body }));
+    expect(res.status).toBe(201);
+    const [, lead, by, clientId] = leadService.createLead.mock.calls[0]!;
+    expect(lead).toMatchObject({ salesman: "Karim", status: "lost", lostReason: "price_high" });
+    expect(by).toBe("app");
+    expect(clientId).toBe(body.clientId);
+
+    leadService.createLead.mockResolvedValue({ lead: { id: 9 }, created: false });
+    expect(
+      (await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body }))).status,
+    ).toBe(200);
   });
 
   it("refuses invalid leads, bad JSON and big bodies without saving", async () => {
-    const bad = await leadsRoute.POST(
+    const invalid = await leadsRoute.POST(
       req("/api/showroom/leads", {
         method: "POST",
-        body: { clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e", status: "lost", interests: [] },
+        body: { clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e", status: "hot" },
       }),
     );
-    expect(bad.status).toBe(400);
-    const json = await bad.json();
-    expect(json.issues.map((i: { path: string }) => i.path)).toEqual(
-      expect.arrayContaining(["salesman", "interests"]),
-    );
+    expect(invalid.status).toBe(400);
+    expect((await invalid.json()).issues).toEqual([
+      { path: "interests", message: "Pick at least one thing they came for" },
+    ]);
     expect(
-      (await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body: "{nope" }))).status,
+      (await leadsRoute.POST(req("/api/showroom/leads", { method: "POST", body: "{x" }))).status,
     ).toBe(400);
     expect(
       (
@@ -337,52 +372,40 @@ describe("showroom lead API", () => {
         )
       ).status,
     ).toBe(413);
-    expect(service.createLead).not.toHaveBeenCalled();
+    expect(leadService.createLead).not.toHaveBeenCalled();
   });
 
-  it("lists a day's leads with filters", async () => {
-    service.getDayLeads.mockResolvedValue([{ id: 1, visitors: 2 }]);
-    const res = await leadsRoute.GET(req("/api/showroom/leads?status=lost&salesman=Karim%20Uddin"));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ count: 1, visitors: 2 });
-    expect(service.getDayLeads).toHaveBeenCalledWith(expect.any(String), {
-      status: "lost",
-      salesmanKey: "karim uddin",
-    });
-    expect((await leadsRoute.GET(req("/api/showroom/leads?status=maybe"))).status).toBe(400);
-  });
+  it("connects a phone with a code: 200, 400 wrong, 429 locked", async () => {
+    deviceRepo.countPairFailures.mockResolvedValue(0);
+    deviceRepo.pairWithCode.mockResolvedValue("Karim");
+    const ok = await pairRoute.POST(
+      req("/api/showroom/pair", { method: "POST", token: null, body: { code: "123 456" } }),
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ salesman: "Karim" });
 
-  it("PATCH changes only today's leads or open follow-ups; DELETE passes the app rule on", async () => {
-    service.changeLead.mockResolvedValue({ ok: true, lead: { id: 7 } });
-    const res = await leadRoute.PATCH(
-      req("/api/showroom/leads/7", {
-        method: "PATCH",
-        body: { status: "sold", sold: { amount: 1 } },
-      }),
-      ctx("7"),
-    );
-    expect(res.status).toBe(200);
-    expect(service.changeLead).toHaveBeenCalledWith(
-      7,
-      { status: "sold", sold: { amount: 1 } },
-      "app",
-      { todayOnly: true },
-    );
     expect(
       (
-        await leadRoute.PATCH(
-          req("/api/showroom/leads/abc", { method: "PATCH", body: {} }),
-          ctx("abc"),
+        await pairRoute.POST(
+          req("/api/showroom/pair", { method: "POST", token: null, body: { code: "12" } }),
         )
       ).status,
-    ).toBe(404);
-
-    service.removeLead.mockResolvedValue({ ok: false, status: 403, error: "Only today's" });
-    const del = await leadRoute.DELETE(
-      req("/api/showroom/leads/7", { method: "DELETE" }),
-      ctx("7"),
-    );
-    expect(del.status).toBe(403);
-    expect(service.removeLead).toHaveBeenCalledWith(7, "app", { todayOnly: true });
+    ).toBe(400);
+    deviceRepo.pairWithCode.mockResolvedValue(null);
+    expect(
+      (
+        await pairRoute.POST(
+          req("/api/showroom/pair", { method: "POST", token: null, body: { code: "999999" } }),
+        )
+      ).status,
+    ).toBe(400);
+    deviceRepo.countPairFailures.mockResolvedValue(10);
+    expect(
+      (
+        await pairRoute.POST(
+          req("/api/showroom/pair", { method: "POST", token: null, body: { code: "999999" } }),
+        )
+      ).status,
+    ).toBe(429);
   });
 });

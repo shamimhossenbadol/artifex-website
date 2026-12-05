@@ -1,4 +1,5 @@
-// Showroom visitors (ADR-105): saving a day from the app or the admin, and the dashboard numbers.
+// Showroom visitors (ADR-105, ADR-116): the dashboard numbers. The counts come from the leads
+// (one lead = one customer for its salesman that day); nothing else writes them any more.
 import { connection } from "next/server";
 import { percentChange } from "@/lib/analytics";
 import {
@@ -8,7 +9,6 @@ import {
   showroomWindows,
   type ShowroomKpi,
   type ShowroomKpiKey,
-  type ShowroomSave,
   type DayRange,
 } from "@/lib/showroom";
 import {
@@ -28,8 +28,6 @@ import {
   showroomSalesmanNames,
   showroomSalesmanTotals,
   sumShowroomVisitors,
-  writeShowroomDay,
-  type ShowroomSource,
 } from "@/server/repositories/showroom.repo";
 
 export type ShowroomDay = {
@@ -51,16 +49,6 @@ export async function getShowroomDay(
       null,
     ),
   };
-}
-
-/** Merge (default) or replace the day's list, then return the day as stored. */
-export async function saveShowroomDay(
-  input: ShowroomSave,
-  source: ShowroomSource,
-): Promise<ShowroomDay> {
-  await writeShowroomDay(input.date, input.entries, input.mode === "replace", source);
-  const day = await getShowroomDay(input.date);
-  return { date: day.date, total: day.total, entries: day.entries };
 }
 
 /** `date` is today in Dhaka; the four KPIs are keyed by period. */

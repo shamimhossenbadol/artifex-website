@@ -87,7 +87,6 @@ Environment variables (**Add Variable** for each):
 | `R2_ACCESS_KEY_ID` | from Step 3 |
 | `R2_SECRET_ACCESS_KEY` | from Step 3 |
 | `R2_BUCKET` | `artifex-media` |
-| `SHOWROOM_API_KEY` | optional (ADR-105): a random key of 32+ characters (`openssl rand -base64 36`) for the showroom Android app; share it only with the app developer |
 | `NODE_ENV` | `production` |
 | `HOSTNAME` | `127.0.0.1` |
 | `NODE_OPTIONS` | `--max-old-space-size=512` |

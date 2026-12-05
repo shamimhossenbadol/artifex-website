@@ -318,6 +318,37 @@ model ShowroomLeadEvent {
   @@index([leadId])
 }
 
+model ShowroomSalesman {              // ADR-116: salesmen whose phones may log leads
+  id        Int              @id @default(autoincrement())
+  name      String           @db.VarChar(60)
+  nameKey   String           @unique @db.VarChar(60) // normalizeSalesman key, as ShowroomLead.salesmanKey
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  devices   ShowroomDevice[]
+}
+
+model ShowroomDevice {                // ADR-116: a phone connected with a one-time code
+  id            Int              @id @default(autoincrement())
+  salesmanId    Int
+  salesman      ShowroomSalesman @relation(fields: [salesmanId], references: [id], onDelete: Cascade)
+  codeHash      String?          @unique @db.Char(64) // SHA-256 of the pending 6-digit code (null once used)
+  codeExpiresAt DateTime?
+  tokenHash     String?          @unique @db.Char(64) // SHA-256 of the phone's token (null until connected)
+  label         String?          @db.VarChar(60)      // "Android phone", from the browser
+  createdAt     DateTime         @default(now())
+  pairedAt      DateTime?
+  lastUsedAt    DateTime?
+
+  @@index([salesmanId])
+}
+
+model ShowroomPairFailure {           // ADR-116: wrong connect codes, for the attempt limit
+  id Int      @id @default(autoincrement())
+  at DateTime @default(now())
+
+  @@index([at])
+}
+
 model Review {                        // ADR-104: customer reviews, moderated before they show
   id          Int          @id @default(autoincrement())
   name        String       @db.VarChar(60)

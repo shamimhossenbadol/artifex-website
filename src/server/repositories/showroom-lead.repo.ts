@@ -1,16 +1,13 @@
-// Showroom visitor leads (ADR-112). A lead's head count is added to its salesman's visitor count
-// for the day (ShowroomVisit), in the same transaction, so the day totals and every chart built on
-// them include logged leads automatically. Editing or deleting a lead moves the count back.
+// Showroom visitor leads (ADR-112, ADR-116). Each lead is one customer, counted for its salesman
+// on its day (ShowroomVisit) in the same transaction, so the day totals and every chart built on
+// them come from the leads. Editing a lead's salesman moves the count; deleting takes it off.
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { dateToDay, dayToDate, normalizeSalesman, type DayRange } from "@/lib/showroom";
 import {
-  FOLLOW_UP_STATUSES,
-  readLeadDetails,
   readLeadInterests,
+  readWaitingFor,
   type LeadData,
-  type LeadDetails,
-  type LeadInterest,
   type LeadStatus,
 } from "@/lib/showroom-leads";
 import type { ShowroomSource } from "./showroom.repo";
@@ -24,20 +21,10 @@ const LEAD_SELECT = {
   salesman: true,
   salesmanKey: true,
   visitors: true,
-  name: true,
-  phone: true,
-  interests: true,
-  productId: true,
-  productName: true,
-  product: { select: { title: true, slug: true } },
   status: true,
-  amount: true,
+  interests: true,
   lostReason: true,
-  followUpAt: true,
-  source: true,
-  budget: true,
   details: true,
-  note: true,
   createdBy: true,
   createdAt: true,
   updatedAt: true,
@@ -45,13 +32,13 @@ const LEAD_SELECT = {
 
 type LeadRow = Prisma.ShowroomLeadGetPayload<{ select: typeof LEAD_SELECT }>;
 
-/** A stored lead, JSON columns parsed, dates as "YYYY-MM-DD". */
+/** A stored lead, dates as "YYYY-MM-DD". `visitors` is 1, except on some ADR-112 group leads. */
 export type ShowroomLeadRecord = LeadData & {
   id: number;
   clientId: string | null;
   day: string;
   salesmanKey: string;
-  product: { title: string; slug: string } | null;
+  visitors: number;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -65,51 +52,43 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
     salesman: row.salesman,
     salesmanKey: row.salesmanKey,
     visitors: row.visitors,
-    name: row.name,
-    phone: row.phone,
-    interests: readLeadInterests(row.interests),
-    productId: row.productId,
-    productName: row.productName,
-    product: row.product,
     status: row.status as LeadStatus,
-    amount: row.amount,
+    interests: readLeadInterests(row.interests),
+    waitingFor: readWaitingFor(row.details),
     lostReason: row.lostReason,
-    followUpAt: row.followUpAt ? dateToDay(row.followUpAt) : null,
-    source: row.source,
-    budget: row.budget,
-    note: row.note,
-    details: readLeadDetails(row.details),
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
 }
 
-/** Columns written from validated lead data. */
+/**
+ * Columns written from validated lead data. The customer, amount and date columns of ADR-112 are
+ * no longer used (ADR-116) and are cleared, so an edited old lead holds only what the form shows.
+ */
 function columns(lead: LeadData) {
   const { key } = normalizeSalesman(lead.salesman);
   return {
     salesman: lead.salesman,
     salesmanKey: key,
-    visitors: lead.visitors,
-    name: lead.name,
-    phone: lead.phone,
-    interests: lead.interests as Prisma.InputJsonValue,
-    productId: lead.productId,
-    productName: lead.productName,
     status: lead.status,
-    amount: lead.amount,
+    interests: lead.interests as Prisma.InputJsonValue,
     lostReason: lead.lostReason,
-    followUpAt: lead.followUpAt ? dayToDate(lead.followUpAt) : null,
-    source: lead.source,
-    budget: lead.budget,
-    details: lead.details as Prisma.InputJsonValue,
-    note: lead.note,
+    details: (lead.waitingFor ? { waitingFor: lead.waitingFor } : {}) as Prisma.InputJsonValue,
+    name: null,
+    phone: null,
+    productId: null,
+    productName: null,
+    amount: null,
+    followUpAt: null,
+    source: null,
+    budget: null,
+    note: null,
   };
 }
 
 /**
- * Adds (or, with a negative number, removes) head count on a salesman's day. Never below what that
+ * Adds (or, with a negative number, removes) visitors on a salesman's day. Never below what that
  * salesman's remaining leads account for; a day that drops to zero is removed.
  */
 async function adjustVisit(
@@ -136,7 +115,6 @@ async function adjustVisit(
     _sum: { visitors: true },
   });
   const visitors = Math.max(row.visitors + change, leads._sum.visitors ?? 0, 0);
-  // Nobody left for that salesman that day: drop the row (as removing them in the editor does).
   if (visitors === 0) await tx.showroomVisit.delete({ where });
   else await tx.showroomVisit.update({ where, data: { visitors, source } });
 }
@@ -151,7 +129,7 @@ export async function findLead(id: number): Promise<ShowroomLeadRecord | null> {
   return row ? toRecord(row) : null;
 }
 
-/** Creates a lead on `day` and adds its head count to the salesman's day. */
+/** Creates a lead on `day` and counts the customer for the salesman's day. */
 export async function insertLead(
   day: string,
   lead: LeadData,
@@ -161,7 +139,7 @@ export async function insertLead(
   const date = dayToDate(day);
   const row = await db.$transaction(async (tx) => {
     const created = await tx.showroomLead.create({
-      data: { ...columns(lead), clientId, day: date, createdBy: by },
+      data: { ...columns(lead), visitors: 1, clientId, day: date, createdBy: by },
       select: LEAD_SELECT,
     });
     await tx.showroomLeadEvent.create({
@@ -173,7 +151,7 @@ export async function insertLead(
   return toRecord(row);
 }
 
-/** Replaces a lead's fields; moves the head count if the salesman or the count changed. */
+/** Replaces a lead's fields; moves its count when the salesman changes. */
 export async function updateLead(
   id: number,
   lead: LeadData,
@@ -196,9 +174,7 @@ export async function updateLead(
         data: { leadId: id, fromStatus: old.status, toStatus: lead.status, by },
       });
     }
-    if (old.salesmanKey === next.salesmanKey) {
-      await adjustVisit(tx, old.day, updated.salesman, updated.visitors - old.visitors, by);
-    } else {
+    if (old.salesmanKey !== next.salesmanKey) {
       await adjustVisit(tx, old.day, old.salesman, -old.visitors, by);
       await adjustVisit(tx, old.day, updated.salesman, updated.visitors, by);
     }
@@ -207,7 +183,7 @@ export async function updateLead(
   return row ? toRecord(row) : null;
 }
 
-/** Deletes a lead and takes its head count off the salesman's day. */
+/** Deletes a lead and takes it off the salesman's day. */
 export async function deleteLead(id: number, by: ShowroomSource): Promise<boolean> {
   return db.$transaction(async (tx) => {
     const old = await tx.showroomLead.findUnique({
@@ -238,85 +214,17 @@ export async function findLeadsForDay(
   return rows.map(toRecord);
 }
 
-/** Hot and Follow-up leads due on or before `day`, oldest due first. */
-export async function findDueFollowUps(
-  day: string,
+/** Every lead in a range (optionally one salesman), for the analytics. */
+export async function findLeadsInRange(
+  range: DayRange,
   salesmanKey?: string,
-  take = 100,
+  take = 20_000,
 ): Promise<ShowroomLeadRecord[]> {
-  const rows = await db.showroomLead.findMany({
-    where: {
-      status: { in: [...FOLLOW_UP_STATUSES] },
-      followUpAt: { lte: dayToDate(day) },
-      ...(salesmanKey ? { salesmanKey } : {}),
-    },
-    orderBy: [{ followUpAt: "asc" }, { id: "asc" }],
-    take,
-    select: LEAD_SELECT,
-  });
-  return rows.map(toRecord);
-}
-
-/** The light columns the analytics need, for every lead in a range. */
-export type LeadFact = {
-  day: string;
-  salesmanKey: string;
-  salesman: string;
-  visitors: number;
-  status: LeadStatus;
-  amount: number | null;
-  lostReason: string | null;
-  source: string | null;
-  interests: LeadInterest[];
-  productName: string | null;
-  productTitle: string | null;
-  details: LeadDetails;
-};
-
-export async function findLeadFacts(range: DayRange, salesmanKey?: string): Promise<LeadFact[]> {
   const rows = await db.showroomLead.findMany({
     where: {
       day: { gte: dayToDate(range.from), lte: dayToDate(range.to) },
       ...(salesmanKey ? { salesmanKey } : {}),
     },
-    select: {
-      day: true,
-      salesmanKey: true,
-      salesman: true,
-      visitors: true,
-      status: true,
-      amount: true,
-      lostReason: true,
-      source: true,
-      interests: true,
-      productName: true,
-      product: { select: { title: true } },
-      details: true,
-    },
-  });
-  return rows.map((r) => ({
-    day: dateToDay(r.day),
-    salesmanKey: r.salesmanKey,
-    salesman: r.salesman,
-    visitors: r.visitors,
-    status: r.status as LeadStatus,
-    amount: r.amount,
-    lostReason: r.lostReason,
-    source: r.source,
-    interests: readLeadInterests(r.interests),
-    productName: r.productName,
-    productTitle: r.product?.title ?? null,
-    details: readLeadDetails(r.details),
-  }));
-}
-
-/** Leads in a range for the CSV export (capped). */
-export async function findLeadsInRange(
-  range: DayRange,
-  take = 5000,
-): Promise<ShowroomLeadRecord[]> {
-  const rows = await db.showroomLead.findMany({
-    where: { day: { gte: dayToDate(range.from), lte: dayToDate(range.to) } },
     orderBy: [{ day: "desc" }, { createdAt: "desc" }],
     take,
     select: LEAD_SELECT,

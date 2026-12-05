@@ -1,10 +1,9 @@
 "use server";
-// Showroom leads from the admin (ADR-112): requireAdmin → Zod → service → revalidate. The admin
-// may log a lead on any past day (corrections) and change or delete any lead. Saving the form
-// sends the whole lead, so it replaces the stored one.
+// Showroom leads from the admin (ADR-112, ADR-116): requireAdmin → Zod → service → revalidate.
+// The admin may log a customer on any past day (corrections) and change or delete any lead.
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
-import { dhakaToday, showroomDaySchema } from "@/lib/showroom";
+import { showroomDaySchema } from "@/lib/showroom";
 import { parseLead } from "@/lib/showroom-leads";
 import { requireAdmin } from "@/server/services/auth.service";
 import { changeLead, createLead, removeLead } from "@/server/services/showroom-lead.service";
@@ -20,41 +19,33 @@ const fieldErrors = (issues: { path: string; message: string }[]) => {
   return out;
 };
 
+const validId = (id: number) => Number.isInteger(id) && id >= 1 && id <= 2_147_483_647;
+
 export async function saveLeadAction(input: {
   id?: number;
   date: string;
   lead: Record<string, unknown>;
 }): Promise<ActionResult<{ id: number }>> {
   await requireAdmin();
-  const today = dhakaToday();
+  const parsed = parseLead(input.lead);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      error: "Please answer the highlighted questions.",
+      fieldErrors: fieldErrors(parsed.issues),
+    };
+  }
   try {
     if (input.id !== undefined) {
-      if (!Number.isInteger(input.id) || input.id < 1) {
-        return { ok: false, error: "That lead doesn't exist." };
-      }
-      const result = await changeLead(input.id, input.lead, "admin", { replace: true });
-      if (!result.ok) {
-        return {
-          ok: false,
-          error: result.issues ? "Please fix the highlighted fields." : result.error,
-          ...(result.issues ? { fieldErrors: fieldErrors(result.issues) } : {}),
-        };
-      }
+      if (!validId(input.id)) return { ok: false, error: "That lead doesn't exist." };
+      const lead = await changeLead(input.id, parsed.data, "admin");
+      if (!lead) return { ok: false, error: "That lead doesn't exist." };
       refresh();
-      return { ok: true, data: { id: result.lead.id } };
+      return { ok: true, data: { id: lead.id } };
     }
-
     const day = showroomDaySchema().safeParse(input.date);
     if (!day.success) {
       return { ok: false, error: day.error.issues[0]?.message ?? "Check the date." };
-    }
-    const parsed = parseLead(input.lead, today);
-    if (!parsed.ok) {
-      return {
-        ok: false,
-        error: "Please fix the highlighted fields.",
-        fieldErrors: fieldErrors(parsed.issues),
-      };
     }
     const { lead } = await createLead(day.data, parsed.data, "admin");
     refresh();
@@ -67,10 +58,9 @@ export async function saveLeadAction(input: {
 
 export async function deleteLeadAction(id: number): Promise<ActionResult> {
   await requireAdmin();
-  if (!Number.isInteger(id) || id < 1) return { ok: false, error: "That lead doesn't exist." };
+  if (!validId(id)) return { ok: false, error: "That lead doesn't exist." };
   try {
-    const result = await removeLead(id, "admin");
-    if (!result.ok) return { ok: false, error: result.error };
+    if (!(await removeLead(id, "admin"))) return { ok: false, error: "That lead doesn't exist." };
     refresh();
     return { ok: true };
   } catch (err) {

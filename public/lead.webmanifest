@@ -1,0 +1,12 @@
+{
+  "name": "Artifex leads",
+  "short_name": "Leads",
+  "description": "Log showroom customers for Artifex Furniture.",
+  "start_url": "/lead",
+  "scope": "/lead",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F8F6F2",
+  "theme_color": "#F8F6F2",
+  "icons": [{ "src": "/logo-mark-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+}

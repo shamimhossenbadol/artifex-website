@@ -1,14 +1,11 @@
-// Showroom visitors (ADR-105): one count per salesman per Dhaka day, sent by the Android app or
-// entered in the admin. Pure helpers: input validation, salesman names, date windows and KPIs.
+// Showroom visitors (ADR-105, ADR-116): one count per salesman per Dhaka day, kept by the logged
+// leads (one lead = one customer). Pure helpers: input validation, salesman names, date windows and KPIs.
 import { z } from "zod";
 import { percentChange } from "@/lib/analytics";
 import { toDhakaDateInput } from "@/lib/validation/home";
 
-export const MAX_SHOWROOM_ENTRIES = 50;
-export const MAX_DAILY_VISITORS = 10_000;
 /** How far back the app may write (days). */
 export const SHOWROOM_BACKFILL_DAYS = 400;
-export const MAX_SHOWROOM_BODY_BYTES = 16_384;
 
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DAY_MS = 86_400_000;
@@ -45,22 +42,6 @@ export function normalizeSalesman(name: string): { salesman: string; key: string
   return { salesman, key: salesman.toLowerCase() };
 }
 
-const salesmanName = z
-  .string({ error: "Add the salesman's name" })
-  .transform((v) => normalizeSalesman(v).salesman)
-  .pipe(z.string().min(1, "Add the salesman's name").max(60, "Keep names under 60 characters"));
-
-export const showroomEntrySchema = z.object({
-  salesman: salesmanName,
-  visitors: z
-    .number({ error: "visitors must be a whole number" })
-    .int("visitors must be a whole number")
-    .min(0, "visitors can't be negative")
-    .max(MAX_DAILY_VISITORS, `visitors can't be above ${MAX_DAILY_VISITORS}`),
-});
-
-export type ShowroomEntry = z.infer<typeof showroomEntrySchema>;
-
 /** A day the app may write: real, not in the future, within the backfill window. */
 export function showroomDaySchema(now: Date = new Date()) {
   const today = dhakaToday(now);
@@ -71,55 +52,6 @@ export function showroomDaySchema(now: Date = new Date()) {
     .refine((d) => d <= today, "The date can't be in the future")
     .refine((d) => d >= earliest, `The date can't be more than ${SHOWROOM_BACKFILL_DAYS} days ago`);
 }
-
-/** Salesman counts; the admin may save an empty list to clear a day. */
-const entriesSchema = (min: number) =>
-  z
-    .array(showroomEntrySchema)
-    .min(min, "Send at least one salesman")
-    .max(MAX_SHOWROOM_ENTRIES, `Up to ${MAX_SHOWROOM_ENTRIES} salesmen per day`)
-    .superRefine((entries, ctx) => {
-      const seen = new Set<string>();
-      entries.forEach((e, i) => {
-        const { key } = normalizeSalesman(e.salesman);
-        if (seen.has(key)) {
-          ctx.addIssue({
-            code: "custom",
-            message: `${e.salesman} is listed twice`,
-            path: [i, "salesman"],
-          });
-        }
-        seen.add(key);
-      });
-    });
-
-/**
- * Body of POST /api/showroom/visits (ADR-105). The app sends counts only: the **server** decides the
- * day (today in Dhaka), so a wrong phone clock or a tampered request can't write to another day. A
- * body with a `date` is refused, so the app developer notices instead of it being ignored.
- */
-export function showroomApiSchema(now: Date = new Date()) {
-  return z
-    .object({
-      date: z
-        .never({ error: "Don't send a date: the server records counts for today (Dhaka time)" })
-        .optional(),
-      mode: z.enum(["merge", "replace"]).default("merge"),
-      entries: entriesSchema(1),
-    })
-    .transform(({ mode, entries }) => ({ date: dhakaToday(now), mode, entries }));
-}
-
-/** The admin "Edit day" form: any past day (corrections), replacing the day's list. */
-export function showroomSaveSchema(now: Date = new Date()) {
-  return z.object({
-    date: showroomDaySchema(now),
-    mode: z.enum(["merge", "replace"]).default("merge"),
-    entries: entriesSchema(0),
-  });
-}
-
-export type ShowroomSave = z.infer<ReturnType<typeof showroomSaveSchema>>;
 
 /** "YYYY-MM" for the admin month picker; invalid → null. */
 export function parseMonth(value: unknown): string | null {

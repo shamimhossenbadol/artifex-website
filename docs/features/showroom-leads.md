@@ -35,11 +35,13 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
   - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
   - What follow-ups wait for; salesmen scorecard (customers, bought, conversion, lost with fixable, still to win).
   - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, came for, waiting for, lost reason, logged by).
-- **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman; **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
+- **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman from the pill-shaped field in the panel header (right side; its own row on phones, ADR-119); **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
 ## 3. The salesmen's app (`/lead`)
 
 A web app on the site, added to the phone's home screen (`public/lead.webmanifest`, standalone). Not indexed, no site header.
+
+Look (ADR-118, mobile first): the connect screen is dark espresso with gold, the code typed into six boxes (one real input underneath, so paste and SMS autofill work). The lead screen opens with a dark salesman card (initials, name, today's count, waiting-to-send, the review QR button); statuses are coloured tiles in two columns; each follow-up question appears numbered under it. **Submit only appears once every question is answered** (sliding up at the bottom), and the "… customer logged." message shows at the bottom for 3 seconds, then fades.
 
 1. **First use:** the salesman types the 6-digit code from the admin. The phone gets its own token and the salesman's name, kept in the browser's storage. Nothing else to remember.
 2. **Every customer:** lead status → its question → **Submit**. The name is the phone's; it can't be changed in the app.

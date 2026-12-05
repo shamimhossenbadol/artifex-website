@@ -49,8 +49,8 @@ export function AdminPanel({
   return (
     <section className={cn("admin-card p-5 sm:p-6", className)}>
       {title && (
-        <div className="border-line mb-5 flex items-start justify-between gap-3 border-b pb-4">
-          <div className="min-w-0">
+        <div className="border-line mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+          <div className="min-w-0 flex-1 basis-56">
             <h2 className="text-ink text-[15px] font-semibold tracking-tight">{title}</h2>
             {hint && <p className="text-small text-muted mt-0.5">{hint}</p>}
           </div>

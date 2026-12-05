@@ -2,11 +2,10 @@
 // Salesmen and their phones (ADR-116). Add a salesman, then "Connect a phone": a one-time 6-digit
 // code (15 minutes) the salesman types in the lead app at /lead. Each connected phone is listed
 // and can be removed on its own (it stops working at once); removing a salesman disconnects all
-// their phones and keeps their leads. ADR-117: a compact grid of salesman cards, phones as chips.
+// their phones and keeps their leads. ADR-117: a compact grid of salesman cards, phones as chips. ADR-119: the add form sits in the
+// panel header.
 import { Plus, Smartphone, Trash2, UserRound, X } from "lucide-react";
 import { useState, useTransition } from "react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { cn } from "@/lib/utils";
 import {
   addSalesmanAction,
@@ -204,45 +203,62 @@ export function ShowroomPhonesPanel({ salesmen }: { salesmen: PhoneSalesman[] })
     <AdminPanel
       title="Salesmen & phones"
       hint="Only connected phones can log customers from the app"
-    >
-      <form
-        className="flex items-start gap-2 sm:max-w-md"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <div className="min-w-0 flex-1">
-          <label htmlFor="new-salesman" className="sr-only">
-            New salesman&apos;s name
-          </label>
-          <Input
-            id="new-salesman"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="New salesman's name"
-            maxLength={60}
-            autoComplete="off"
-            aria-invalid={error ? true : undefined}
-          />
+      action={
+        <form
+          className="w-full sm:w-72"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
+          {/* One pill: the name field with its add button inside (ADR-119). */}
+          <div
+            className={cn(
+              "bg-surface focus-within:border-ink flex h-10 items-center rounded-full border pr-1 pl-4 transition-colors duration-200",
+              error ? "border-danger" : "border-line",
+            )}
+          >
+            <label htmlFor="new-salesman" className="sr-only">
+              New salesman&apos;s name
+            </label>
+            <input
+              id="new-salesman"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+              placeholder="New salesman's name"
+              maxLength={60}
+              autoComplete="off"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "new-salesman-error" : undefined}
+              className="text-ink placeholder:text-muted min-w-0 flex-1 bg-transparent text-sm outline-none"
+            />
+            <button
+              type="submit"
+              disabled={pending || name.trim() === ""}
+              aria-label="Add salesman"
+              className="bg-ink text-bg focus-visible:focus-ring inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-medium transition-opacity duration-200 disabled:opacity-35"
+            >
+              <Plus aria-hidden strokeWidth={2} className="size-4" />
+              Add
+            </button>
+          </div>
           {error && (
-            <p role="alert" className="text-small text-danger mt-1">
+            <p id="new-salesman-error" role="alert" className="text-small text-danger mt-1 pl-4">
               {error}
             </p>
           )}
-        </div>
-        <Button type="submit" disabled={pending}>
-          <Plus aria-hidden strokeWidth={1.75} className="size-4" />
-          Add salesman
-        </Button>
-      </form>
-
+        </form>
+      }
+    >
       {salesmen.length === 0 ? (
-        <p className="text-muted mt-5">
+        <p className="text-muted">
           No salesmen yet. Add one, then connect their phone with a code.
         </p>
       ) : (
-        <ul className="mt-4 grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {salesmen.map((s) => (
             <SalesmanCard key={s.id} salesman={s} />
           ))}

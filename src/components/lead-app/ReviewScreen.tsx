@@ -7,6 +7,7 @@ import Image from "next/image";
 import { QrCode, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import logo from "@/assets/brand/artifex-logo.svg";
+import { cn } from "@/lib/utils";
 import { REVIEW_QR_PATH, REVIEW_QR_SIZE, REVIEW_URL } from "./review-qr";
 
 /** Gold corner brackets around the code, like a camera viewfinder. */
@@ -22,7 +23,8 @@ function Corners() {
   );
 }
 
-export function ReviewButton() {
+/** The QR button; `className` restyles it for the surface it sits on. */
+export function ReviewButton({ className }: { className?: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -52,7 +54,10 @@ export function ReviewButton() {
           dialogRef.current?.showModal();
           setOpen(true);
         }}
-        className="bg-espresso text-gold focus-visible:focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-200 active:scale-95"
+        className={cn(
+          "bg-espresso text-gold focus-visible:focus-ring inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-transform duration-200 active:scale-95",
+          className,
+        )}
       >
         <QrCode aria-hidden strokeWidth={1.5} className="size-5" />
         <span className="sr-only">Show the Google review QR code</span>

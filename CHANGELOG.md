@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- 2026-12-05 — Showroom admin: the add-salesman field now sits in the Salesmen & phones header, saving a row (ADR-119).
+- 2026-12-05 — Salesmen's app redesigned for phones: premium connect screen with six code boxes, a salesman card, colour status tiles; Submit appears only when everything is answered; the "customer logged" message shows at the bottom for a few seconds (ADR-118).
+
 ### Added
 - 2026-12-05 — Salesmen's app: a QR button opens a full-screen Google review page for customers to scan (ADR-117).
 

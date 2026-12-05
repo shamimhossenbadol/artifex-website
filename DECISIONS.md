@@ -974,3 +974,15 @@ The measured free space now runs from the end of everything after the items (tot
 - The findings section and `leadInsights` are removed; the cards, charts, matrix, heatmap and scorecard stay.
 - The lead app gets a full-screen **Google review** page (QR button in the header): dark espresso, gold viewfinder corners, the QR on a white card with the logo, five gold stars; Screen Wake Lock while open. The QR for `https://g.page/r/CUifrqHWUSCvEAE/review` is built once by `scripts/make-review-qr.mjs` (byte mode, version 3-M, lowest-penalty mask; it re-reads its own format bits, checks the Reed–Solomon syndromes and decodes the link before writing) into an SVG path in `src/components/lead-app/review-qr.ts`.
 **Consequences:** No new dependency (a QR package was not allowed to be downloaded; a generated path is lighter anyway and works offline). Changing the review link means editing the script and rerunning it. The code was checked by the script, not yet by a phone camera before release.
+
+### ADR-118 — Lead app: premium mobile design, Submit only when complete, short bottom message
+**Date:** 2026-12-05 · **Status:** Accepted (amends ADR-116's app UI)
+**Context:** The owner wanted the salesmen's app (used on phones) to look premium, with Submit shown only once the options are chosen and the success message shown briefly at the bottom.
+**Decision:** Connect screen in espresso and gold, matching the review screen (ADR-117): monogram, serif title, six code boxes drawn over one transparent numeric input (keeps paste, one-time-code autofill and the label "Code"), gold Connect button. Lead screen: a dark salesman card (initials, name, today's count, queue, QR button), status tiles in a 2-column grid with their status colour, numbered follow-up questions with check-marked chips. The Submit bar is rendered only when the status and its questions are all answered, so the old "answer the questions in red" error is gone. The "… customer logged." message is a pill at the bottom for 3 s, then fades. Queue, offline and token logic are unchanged. No new dependency.
+**Consequences:** A salesman can't press Submit early; nothing else changes for the API or the data.
+
+### ADR-119 — Add-salesman field in the panel header
+**Date:** 2026-12-05 · **Status:** Accepted (amends ADR-117)
+**Context:** The owner pointed out that the add-salesman form took a whole row above the cards while the panel header's right side stood empty.
+**Decision:** The form moves into the AdminPanel `action` slot as one pill (name field with a dark **+ Add** button inside, disabled until a name is typed; accessible names unchanged: "New salesman's name", "Add salesman"). AdminPanel's header now wraps (`flex-wrap`, title block `flex-1 basis-56`), so on narrow screens an action that doesn't fit drops under the title instead of squeezing it; on wider screens nothing changes for the other panels.
+**Consequences:** The salesman cards start right under the header. No new dependency.

@@ -4,6 +4,8 @@ import { AdminPageHeader, AdminPanel } from "@/components/admin/AdminPageHeader"
 import { ShowroomChart } from "@/components/admin/showroom/ShowroomChart";
 import { ShowroomDayPanel } from "@/components/admin/showroom/ShowroomDayPanel";
 import { ShowroomExploreForm } from "@/components/admin/showroom/ShowroomExploreForm";
+import { ShowroomLeadsPanel, type LeadItem } from "@/components/admin/showroom/ShowroomLeadsPanel";
+import { ShowroomLeadStats } from "@/components/admin/showroom/ShowroomLeadStats";
 import { SoftNav } from "@/components/admin/SoftNav";
 import { dayToDate, isRealDay, type ShowroomKpi } from "@/lib/showroom";
 import {
@@ -20,6 +22,13 @@ import {
   getShowroomDay,
   getShowroomSummary,
 } from "@/server/services/showroom.service";
+import {
+  getDayLeads,
+  getDueFollowUps,
+  getLeadProductOptions,
+  getLeadStats,
+  type ShowroomLeadRecord,
+} from "@/server/services/showroom-lead.service";
 
 export const metadata: Metadata = { title: "Showroom" };
 
@@ -33,6 +42,28 @@ const dayLabel = (day: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
+
+/** Only what the client panels need (no salesman keys, client ids or timestamps). */
+const leadItem = (l: ShowroomLeadRecord): LeadItem => ({
+  id: l.id,
+  day: l.day,
+  salesman: l.salesman,
+  visitors: l.visitors,
+  name: l.name,
+  phone: l.phone,
+  interests: l.interests,
+  productId: l.productId,
+  productName: l.productName,
+  product: l.product ? { title: l.product.title } : null,
+  status: l.status,
+  amount: l.amount,
+  lostReason: l.lostReason,
+  followUpAt: l.followUpAt,
+  source: l.source,
+  budget: l.budget,
+  note: l.note,
+  details: l.details,
+});
 
 function Change({ change, versus }: { change: number | null; versus?: string }) {
   if (change === null) {
@@ -57,7 +88,7 @@ function Change({ change, versus }: { change: number | null; versus?: string }) 
 
 /**
  * Showroom visitors (ADR-105, ADR-107; 07 §3.10): five KPI cards, the chosen day's salesmen with
- * corrections, then the explorer: any period (presets or dates), grouped by day/week/month/year,
+ * corrections, the day's leads and the follow-ups due (ADR-112), then the explorer: any period (presets or dates), grouped by day/week/month/year,
  * for everyone or one salesman, optionally against the previous period. Everything lives in the
  * URL, so a view can be bookmarked or shared. No visible title: the page opens on the cards, and
  * every control loads in place without a page reload (ADR-109).
@@ -69,7 +100,18 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
   const today = summary.date;
   const day = query.day && isRealDay(query.day) && query.day <= today ? query.day : today;
 
-  const [data, dayData] = await Promise.all([exploreShowroom(query, today), getShowroomDay(day)]);
+  const data = await exploreShowroom(query, today);
+  const [dayData, dayLeads, followUps, products, leadStats] = await Promise.all([
+    getShowroomDay(day),
+    getDayLeads(day),
+    getDueFollowUps(today),
+    getLeadProductOptions(),
+    getLeadStats(data.range, data.previousRange, data.salesman),
+  ]);
+  // Names for the lead form: everyone seen in the explorer's span and on the day.
+  const salesmanNames = [
+    ...new Set([...data.salesmanOptions, ...dayData.entries.map((e) => e.salesman)]),
+  ].sort((a, b) => a.localeCompare(b));
 
   // Links keep the current view; only what changes is overridden.
   const view = {
@@ -134,6 +176,17 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
             total={dayData.total}
             entries={dayData.entries}
             baseQuery={keep}
+          />
+
+          <ShowroomLeadsPanel
+            key={`leads-${day}`}
+            date={day}
+            today={today}
+            dayLabel={dayLabel(day)}
+            leads={dayLeads.map(leadItem)}
+            followUps={followUps.map(leadItem)}
+            products={products}
+            salesmen={salesmanNames}
           />
 
           <AdminPanel title="Explore visitors" hint={`${period} · ${who}`}>
@@ -207,6 +260,14 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
               <ShowroomChart bars={bars} label={`Visitors by ${unit}`} />
             </div>
           </AdminPanel>
+
+          <ShowroomLeadStats
+            stats={leadStats.current}
+            previous={leadStats.previous}
+            hint={`${period} · ${who}`}
+            visitors={data.total.value}
+            exportHref={`/admin/showroom/leads.csv?from=${data.range.from}&to=${data.range.to}`}
+          />
 
           <div className="grid gap-6 lg:grid-cols-2">
             <AdminPanel title="Salesmen" hint={`${period} · share of visitors`}>

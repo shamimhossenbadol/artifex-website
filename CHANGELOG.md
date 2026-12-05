@@ -6,10 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Fixed
+- 2026-12-05 — Invoice and challan printing: always exactly one page (no blank second page), the red website band fills the full page width at the bottom, and the challan no longer prints blank. The sheet is pinned to the printed page instead of sized by percentages (ADR-113).
 - 2026-12-05 — Printing an invoice no longer gives a blank page: the print dialog opens first, then the invoice is saved. Challan, gate pass and invoice sheets fill the printable page, so the red website band stays at the bottom on paper even when the printer adds a margin (ADR-111).
 
 ### Added
-- 2026-12-05 — Plan for showroom visitor leads (who came, interest, status with reasons, follow-ups, app API): docs/features/showroom-leads.md, awaiting approval.
+- 2026-12-05 — Showroom visitor leads (ADR-112): log who walked in, the salesman, what they came for, the product, and the outcome (Sold, Advance paid, Hot, Follow-up, Just browsing, Lost with a reason). Each lead adds its visitors to that salesman's count automatically. The Showroom page gains a Leads panel with an Add lead sheet, Follow-ups due (Call / WhatsApp), and Leads & sales analytics (conversion, sales value, lost reasons, interests, sources, products sold, per salesman) with a CSV export. App API: `/api/showroom/lead-options`, `/api/showroom/leads`, `/api/showroom/leads/{id}`, `/api/showroom/follow-ups`.
 
 ### Fixed
 - 2026-12-03 — Approved reviews now show on the homepage and product pages (they were read during the build from the empty test database); a unit test guards every cached service (ADR-110).

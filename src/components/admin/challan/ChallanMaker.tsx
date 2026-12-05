@@ -25,6 +25,7 @@ import {
 } from "@/lib/challan";
 import { INVOICE_UNITS } from "@/lib/invoice";
 import type { ChallanProductOption } from "@/server/services/challan.service";
+import { PrintPageStyle } from "../print/Letterhead";
 import { SegmentedSwitch } from "../SegmentedSwitch";
 import { CHALLAN_PREVIEW_ID, ChallanSheet, sheetOverflows } from "./ChallanSheet";
 
@@ -374,6 +375,7 @@ export function ChallanMaker({
       {isBrowser &&
         createPortal(
           <div id={CHALLAN_PRINT_ROOT_ID}>
+            <PrintPageStyle />
             <ChallanSheet draft={draft} business={business} />
           </div>,
           document.body,

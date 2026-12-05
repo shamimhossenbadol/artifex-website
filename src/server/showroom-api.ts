@@ -27,3 +27,27 @@ export function checkShowroomKey(request: Request): Response | null {
   }
   return null;
 }
+
+/** Reads a JSON body of at most `limit` bytes: the parsed value, or the response to send. */
+export async function readJsonBody(
+  request: Request,
+  limit: number,
+): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
+  const tooLarge = () => ({
+    ok: false as const,
+    response: json(413, { error: "The request is too large." }),
+  });
+  if (Number(request.headers.get("content-length") ?? 0) > limit) return tooLarge();
+  const text = await request.text();
+  if (text.length > limit) return tooLarge();
+  try {
+    return { ok: true, body: JSON.parse(text) };
+  } catch {
+    return { ok: false, response: json(400, { error: "The body must be JSON." }) };
+  }
+}
+
+/** A positive whole-number id from a route segment, or null. */
+export function parseId(value: string): number | null {
+  return /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2_147_483_647 ? Number(value) : null;
+}

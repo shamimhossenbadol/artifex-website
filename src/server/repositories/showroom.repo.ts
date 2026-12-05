@@ -6,7 +6,9 @@ export type ShowroomSource = "app" | "admin";
 
 /**
  * Writes a day's counts in one transaction: upserts each salesman; with `replace`, salesmen not in
- * the list are removed so the list becomes the whole day.
+ * the list are removed so the list becomes the whole day. Logged leads (ADR-112) set a floor: a
+ * salesman's count is never below the head count of their leads that day, and a salesman with
+ * leads stays on the day (at that floor) even when a replace list leaves them out.
  */
 export async function writeShowroomDay(
   day: string,
@@ -16,28 +18,39 @@ export async function writeShowroomDay(
 ): Promise<void> {
   const date = dayToDate(day);
   const rows = entries.map((e) => ({ ...normalizeSalesman(e.salesman), visitors: e.visitors }));
-  await db.$transaction([
-    ...(replace
-      ? [
-          db.showroomVisit.deleteMany({
-            where: { day: date, salesmanKey: { notIn: rows.map((r) => r.key) } },
-          }),
-        ]
-      : []),
-    ...rows.map((r) =>
-      db.showroomVisit.upsert({
-        where: { day_salesmanKey: { day: date, salesmanKey: r.key } },
-        create: {
+  await db.$transaction(async (tx) => {
+    const leadRows = await tx.showroomLead.groupBy({
+      by: ["salesmanKey"],
+      where: { day: date },
+      _sum: { visitors: true },
+    });
+    const floors = new Map(leadRows.map((r) => [r.salesmanKey, r._sum.visitors ?? 0]));
+    if (replace) {
+      const listed = new Set(rows.map((r) => r.key));
+      await tx.showroomVisit.deleteMany({
+        where: {
           day: date,
-          salesman: r.salesman,
-          salesmanKey: r.key,
-          visitors: r.visitors,
-          source,
+          salesmanKey: { notIn: [...listed, ...[...floors.keys()].filter((k) => !listed.has(k))] },
         },
-        update: { salesman: r.salesman, visitors: r.visitors, source },
-      }),
-    ),
-  ]);
+      });
+      // Salesmen left out of the list but with leads: back to their leads' head count.
+      for (const [key, floor] of floors) {
+        if (listed.has(key) || floor <= 0) continue;
+        await tx.showroomVisit.updateMany({
+          where: { day: date, salesmanKey: key },
+          data: { visitors: floor, source },
+        });
+      }
+    }
+    for (const r of rows) {
+      const visitors = Math.max(r.visitors, floors.get(r.key) ?? 0);
+      await tx.showroomVisit.upsert({
+        where: { day_salesmanKey: { day: date, salesmanKey: r.key } },
+        create: { day: date, salesman: r.salesman, salesmanKey: r.key, visitors, source },
+        update: { salesman: r.salesman, visitors, source },
+      });
+    }
+  });
 }
 
 /** A day's salesmen, most visitors first. */

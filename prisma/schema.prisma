@@ -64,6 +64,7 @@ model Product {
   images            ProductImage[]
   priceOptions      ProductPriceOption[]
   reviews           Review[]
+  showroomLeads     ShowroomLead[]
   specs             ProductSpec[]
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
@@ -271,6 +272,50 @@ model ShowroomVisit {                 // ADR-105: walk-ins per salesman per Dhak
 
   @@unique([day, salesmanKey])
   @@index([day])
+}
+
+model ShowroomLead {
+  id          Int                 @id @default(autoincrement())
+  clientId    String?             @unique @db.VarChar(36) // UUID from the app: retries are idempotent
+  day         DateTime            @db.Date // Dhaka day it was logged
+  salesman    String              @db.VarChar(60)
+  salesmanKey String              @db.VarChar(60) // normalizeSalesman key, as ShowroomVisit
+  visitors    Int // head count; added to that salesman's day
+  name        String?             @db.VarChar(80)
+  phone       String?             @db.VarChar(11) // 01XXXXXXXXX
+  interests   Json // ["sofa", "curtain"]
+  productId   Int?
+  product     Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName String?             @db.VarChar(150) // what they bought / wanted (free text or catalogue title)
+  status      String              @db.VarChar(12) // lib/showroom-leads LEAD_STATUSES
+  amount      Int? // sold amount, or advance order total
+  lostReason  String?             @db.VarChar(20)
+  followUpAt  DateTime?           @db.Date
+  source      String?             @db.VarChar(12)
+  budget      String?             @db.VarChar(12)
+  details     Json // status block + furniture/curtain fields
+  note        String?             @db.VarChar(500)
+  createdBy   String              @db.VarChar(10) // "app" | "admin"
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  events      ShowroomLeadEvent[]
+
+  @@index([day])
+  @@index([salesmanKey, day])
+  @@index([status, followUpAt])
+  @@index([productId])
+}
+
+model ShowroomLeadEvent {
+  id         Int          @id @default(autoincrement())
+  leadId     Int
+  lead       ShowroomLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  fromStatus String?      @db.VarChar(12)
+  toStatus   String       @db.VarChar(12)
+  by         String       @db.VarChar(10) // "app" | "admin"
+  at         DateTime     @default(now())
+
+  @@index([leadId])
 }
 
 model Review {                        // ADR-104: customer reviews, moderated before they show

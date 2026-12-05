@@ -99,3 +99,7 @@ curl -X POST https://artifexfurniturebd.com/api/showroom/visits \
 | `lastMonth` | all of last month | all of the month before |
 | `thisYear` | 1 January to today | the same days of last year |
 | `lastYear` | all of last year | all of the year before |
+
+## Leads (ADR-112)
+
+Individual visitor leads (who, what for, outcome, follow-ups) have their own endpoints, documented in [showroom-leads.md](showroom-leads.md). A lead's head count is added to its salesman's count for the day automatically, so an app that logs leads should not also send those people through `POST /api/showroom/visits`. A count sent here can't go below that salesman's leads for the day.

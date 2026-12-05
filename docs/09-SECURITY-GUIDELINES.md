@@ -80,7 +80,7 @@ Force HTTPS with a `.htaccess` redirect (10 §7). Turn off `poweredByHeader`.
 
 ### 7a. Public write paths (Phase 10)
 - **`submitReviewAction` (ADR-104)** is the only public mutation. Zod-validated; honeypot + minimum fill time; 3 per visitor (daily-rotating HMAC of the IP with `AUTH_SECRET`, IP never stored) and 100 pending per day; stored as PENDING, plain text only, nothing public changes until an admin approves.
-- **`/api/showroom/*` (ADR-105)**: `Authorization: Bearer <SHOWROOM_API_KEY>` compared with sha256 + `timingSafeEqual`; 503 when the key isn't configured, 401 when wrong; body ≤ 16 KB and ≤ 50 entries; the day is always set by the server (Dhaka), a `date` in the body is refused.
+- **`/api/showroom/*` (ADR-105)**: `Authorization: Bearer <SHOWROOM_API_KEY>` compared with sha256 + `timingSafeEqual`; 503 when the key isn't configured, 401 when wrong; body ≤ 16 KB and ≤ 50 entries; the day is always set by the server (Dhaka), a `date` in the body is refused. Leads (ADR-112): body ≤ 8 KB, one shared Zod schema, `clientId` UUID; the app may change only today's leads and open follow-ups and delete only today's. Lead names and phones are customer data: admin and API key only, never cached or public; the CSV export is admin-only and prefixes cells starting with = + - @ so spreadsheets don't run them as formulas.
 
 ## 8. Secrets & environment
 

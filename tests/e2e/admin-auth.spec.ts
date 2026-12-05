@@ -485,6 +485,46 @@ test("showroom: edit today's salesmen, see the totals, then clear the day (ADR-1
   await expect(page.getByText("Nothing recorded for this day.")).toBeVisible();
 });
 
+test("showroom leads: a lead adds its visitors to the salesman, then is deleted (ADR-112)", async ({
+  page,
+}) => {
+  await signIn(page, EMAIL!, NEW_PASSWORD);
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/showroom");
+  await page.waitForLoadState("networkidle");
+
+  await page.getByRole("button", { name: /^Add lead for / }).click();
+  const sheet = page.getByRole("dialog", { name: "Add a lead" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByLabel("Salesman").fill("E2E Lead Man");
+  await sheet.getByRole("button", { name: "One more visitor" }).click();
+  // Lost opens its reasons; the reason is required.
+  await sheet.getByRole("button", { name: /^Lost/ }).click();
+  await sheet.getByRole("button", { name: "Sofa", exact: true }).click();
+  await sheet.getByRole("button", { name: "Add lead" }).click();
+  await expect(sheet.getByText("Pick why the sale was lost")).toBeVisible();
+  await sheet.getByRole("button", { name: "Price too high" }).click();
+  await sheet.getByRole("button", { name: "Add lead" }).click();
+  await expect(shown(page.getByText(/^Lead added\./)).first()).toBeVisible();
+  await expect(sheet).toBeHidden();
+
+  // The lead is on the day, and its 2 visitors are on that salesman's count.
+  const leads = page.getByRole("list", { name: /^Leads on / });
+  await expect(leads.getByText("Lost: Price too high")).toBeVisible();
+  const day = page.getByRole("list", { name: /^Salesmen on / });
+  await expect(day.getByRole("listitem").filter({ hasText: "E2E Lead Man" })).toContainText("2");
+
+  // Deleting it takes the visitors off again.
+  await leads.getByRole("button", { name: "Delete lead Walk-in" }).click();
+  await page
+    .getByRole("dialog", { name: "Delete this lead?" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(shown(page.getByText("Lead deleted.")).first()).toBeVisible();
+  await expect(page.getByText("No leads logged for this day.")).toBeVisible();
+  await expect(page.getByText("Nothing recorded for this day.")).toBeVisible();
+});
+
 test("reviews: a customer's review waits for approval, then shows on the site (ADR-104)", async ({
   page,
 }) => {

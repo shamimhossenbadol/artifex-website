@@ -1,6 +1,6 @@
-# Showroom visitor leads — plan (proposed, not built)
+# Showroom visitor leads
 
-**Status:** Proposed 2026-12-05, waiting for the owner's go-ahead (would become ADR-112).
+**Status:** Built 2026-12-05 (ADR-112). This file is the reference for the admin page and the Android app's API.
 **Extends:** ADR-105 (showroom visitor counts) and ADR-107/109 (showroom page).
 
 ## 1. Goal
@@ -25,7 +25,7 @@ A lead is one walk-in **group** (a couple or family counts as one lead with a he
 | Customer name | no | text | |
 | Phone | no | phone keypad | Bangladeshi mobile, checked; needed for a follow-up |
 | Interested in | yes | chips, more than one allowed | Sofa · Bed · Dining · Chair · Wardrobe & storage · Curtain · Chandelier & lighting · Other |
-| Product | no | search from the catalogue | links to a real product when they pointed at one |
+| Product | no | catalogue suggestions or free text | `productId` links a catalogue product; `productName` keeps the name (free text when it isn't in the catalogue). For Sold / Advance paid this is the product sold |
 | Lead status | yes | 6 big buttons (§3) | opens the matching extra fields |
 | Heard about us | no | chips | Passing by · Facebook · Instagram · Google / Maps · Friend or family · Returning customer · Website · Other |
 | Budget | no | chips | Under ৳25k · ৳25–50k · ৳50k–1 lakh · ৳1–2 lakh · Over ৳2 lakh |
@@ -36,10 +36,10 @@ A lead is one walk-in **group** (a couple or family counts as one lead with a he
 **Furniture** (Sofa, Bed, Dining, Chair, Wardrobe):
 - Room: Living · Bedroom · Dining · Kids · Office
 - Material: Segun (teak) · Mehogoni · Oak · Engineered wood · Fabric · Leatherette
-- Size: Sofa seats (2 · 3 · 3+2 · L-shape · 3+2+1) or Bed size (Single · Semi-double · Queen · King); other items "Standard · Custom size"
+- Size (one list): Sofa 2 · 3 · 3+2 · 3+2+1 · L-shape; Bed single · semi-double · queen · king; Standard · Custom size
 
 **Curtain:**
-- Windows (number) and Rooms
+- Windows (number)
 - Fabric: Blackout · Sheer · Velvet · Linen · Jacquard · Not sure
 - Fitting: Track · Rod · Not sure
 - **Home measurement visit needed** (yes/no); when yes: preferred date
@@ -68,7 +68,8 @@ A lead is one walk-in **group** (a couple or family counts as one lead with a he
   - **Lost reasons** bar chart (what to fix), **Interest by category**, **Heard about us** (are the ads bringing people in?), **Budget** spread.
   - Salesman table gains Leads, Sold and Conversion %.
   - Leads list with filters (status, interest, salesman, has phone) and CSV export.
-- **Visitor totals stay as they are.** A salesman's count for a day becomes the larger of the count sent the old way and the sum of their leads' head counts, so the old counts API keeps working and nothing is counted twice.
+- **Leads count for their salesman.** Adding a lead adds its head count to that salesman's visitor count for the day (same transaction); editing moves the difference, deleting takes it off. A count sent the old way (counts API or Edit day) can't go below the head count of that salesman's leads that day. So an app that logs leads should not also send those people as counts.
+- **Built:** Leads panel (day), Add/Edit side sheet, Follow-ups due, Leads & sales analytics with CSV export (`/admin/showroom/leads.csv?from=&to=`). Not built yet: a full leads list with filters (use the CSV) and the 2-year anonymisation in §7.
 
 ## 5. API for the app (same key, same rules as ADR-105)
 
@@ -76,6 +77,7 @@ All under `/api/showroom`, `Authorization: Bearer <SHOWROOM_API_KEY>`, JSON, nev
 
 | Method & path | Purpose |
 |---|---|
+| `GET /api/showroom/leads/{id}` | One lead. |
 | `GET /api/showroom/lead-options` | Every list (statuses with their fields, reasons, interests, sources, budgets, furniture/curtain options) with stable `value`s and display labels. The app builds its form from this, and caches it with `version`. |
 | `POST /api/showroom/leads` | Create a lead. Carries a `clientId` (UUID made by the app): sending the same `clientId` again returns the existing lead instead of a duplicate, so offline queues can retry safely. |
 | `PATCH /api/showroom/leads/{id}` | Change status or details (e.g. Follow-up → Sold). Only fields sent change. |
@@ -98,13 +100,25 @@ Example `POST` body:
   "lost": { "reason": "price_high", "competitor": "Road 5 shop", "wouldWin": "10% discount" },
   "source": "facebook",
   "budget": "50k_1l",
-  "furniture": { "room": "living", "material": "segun", "sofaSeats": "3+2" },
+  "furniture": { "room": "living", "material": "segun", "size": "sofa_3_2" },
   "curtain": { "windows": 3, "fabric": "blackout", "fitting": "track", "measureVisit": true, "measureDate": "2026-12-08" },
   "note": "Liked the grey fabric"
 }
 ```
 
-Validation is one Zod schema shared by the API and the admin form: unknown values are refused with the same `400 { error, issues[] }` shape as today; the status-specific block must match the status (a `lost` lead needs `lost.reason`, a `sold` lead needs `sold.amount`).
+Validation is one Zod schema shared by the API and the admin form (`src/lib/showroom-leads.ts`): unknown values are refused with the same `400 { error, issues: [{ path, message }] }` shape as the counts API; the status-specific block must match the status (`sold.amount`, `advance.advance`, `lost.reason` are required for those statuses; blocks for other statuses are dropped). `hot` and `follow_up` need `phone`; `followUp.date` defaults to today +2 / +7 days. `advance` is `{ advance, total?, deliveryDate? }`; `sold` is `{ amount, invoiceNo?, deliveryDate? }`; `followUp` is `{ date?, contactBy?, waitingFor? }`. Phones are normalised to `01XXXXXXXXX` (`+880…` accepted). Amounts are whole taka.
+
+### Responses
+
+| Request | Success | Errors |
+|---|---|---|
+| `POST /leads` | `201 { created: true, lead }`; the same `clientId` again: `200 { created: false, lead }` (nothing changes) | `400` invalid (with `issues`), `401` key, `413` body over 8 KB, `500` |
+| `GET /leads` | `200 { date, count, visitors, leads[] }` | `400` bad date (future or > 400 days back) or filter |
+| `PATCH /leads/{id}` | `200 { lead }`. Send only the fields to change; a top-level block (e.g. `sold`) is replaced whole. Changing `visitors` or `salesman` moves the count. | `400` invalid, `403` not today's and not an open Hot/Follow-up lead, `404` |
+| `DELETE /leads/{id}` | `200 { deleted: true }`; the visitors come off the count | `403` not today's, `404` |
+| `GET /follow-ups` | `200 { date, count, leads[] }`, oldest due first (max 100) | |
+
+A `lead` is: `id, clientId, day, salesman, salesmanKey, visitors, name, phone, interests[], productId, productName, product { title, slug } | null, status, amount, lostReason, followUpAt, source, budget, note, details { sold?, advance?, followUp?, lost?, furniture?, curtain? }, createdBy, createdAt, updatedAt`.
 
 ## 6. Data (MariaDB, one migration)
 
@@ -116,14 +130,16 @@ Validation is one Zod schema shared by the API and the admin form: unknown value
 
 Names and phone numbers are customer data: admin and API key only, never on the public site, excluded from any public JSON. The CSV export is admin-only. Leads older than 2 years can be anonymised (name and phone removed, numbers kept), the same idea as the 60-day invoice cleanup (ADR-095).
 
-## 8. Questions for the owner
+## 8. Questions for the owner (built with the defaults; PROGRESS open question 18)
 
-1. **Phone number:** optional on every lead, required for Hot and Follow-up (recommended)?
-2. **Statuses:** are the six in §3 right, or should "Hot" and "Follow-up" be one?
-3. **Totals:** OK that visitor totals take the larger of the old count and the leads' head counts (so both apps can run during the switch)?
+1. **Phone number:** optional on every lead, required for Hot and Follow-up. *(built this way)*
+2. **Statuses:** the six in §3. *(built this way; merging Hot and Follow-up later is a data update)*
+3. **Totals:** leads add to the salesman's count, and a count sent the old way can't go below the leads. *(built this way)*
 
-## 9. Build order (one deploy each)
+## 9. Where it lives
 
-1. Schema, option lists, Zod, service and the API with tests, plus this doc as the API reference for the app developer.
-2. Admin: leads in the Day panel, the Add/Edit drawer, follow-ups due.
-3. Admin: Leads panel analytics (funnel, lost reasons, interests, sources) and CSV export.
+- Options, schema: `src/lib/showroom-leads.ts`; analytics and CSV helpers: `src/lib/showroom-lead-stats.ts`.
+- Data: `src/server/repositories/showroom-lead.repo.ts` (count adjustments), `src/server/services/showroom-lead.service.ts`, actions in `src/server/actions/showroom-lead.actions.ts`.
+- API: `src/app/api/showroom/{lead-options,leads,leads/[id],follow-ups}/route.ts`.
+- Admin: `src/components/admin/showroom/ShowroomLeadsPanel.tsx`, `ShowroomLeadForm.tsx`, `ShowroomLeadStats.tsx`; CSV `src/app/admin/(panel)/showroom/leads.csv/route.ts`.
+- Tests: `tests/unit/showroom-leads.test.ts`, e2e "showroom leads" in `tests/e2e/admin-auth.spec.ts`.

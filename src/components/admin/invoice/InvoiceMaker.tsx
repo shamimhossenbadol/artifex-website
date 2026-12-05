@@ -42,7 +42,7 @@ import {
 import { saveInvoiceAction } from "@/server/actions/invoice.actions";
 import type { ChallanProductOption } from "@/server/services/challan.service";
 import type { InvoiceStats } from "@/server/services/invoice.service";
-import { sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
+import { PrintPageStyle, sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
 import { SegmentedSwitch } from "../SegmentedSwitch";
 import { useToast } from "../Toaster";
 import { INVOICE_PREVIEW_ID, InvoiceSheet } from "./InvoiceSheet";
@@ -867,6 +867,7 @@ export function InvoiceMaker({
         {isBrowser &&
           createPortal(
             <div id={INVOICE_PRINT_ROOT_ID}>
+              <PrintPageStyle />
               <InvoiceSheet draft={draft} business={business} signature={layout} />
             </div>,
             document.body,

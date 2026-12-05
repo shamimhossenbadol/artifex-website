@@ -80,12 +80,14 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 | 14 | ~~Official contact details?~~ Answered 2026-11-12 (see #4) | — |
 | 15 | Agent assumption (2026-11-12): the phone number shown is the WhatsApp number (no separate landline was given) | +880 1757-758388 for both |
 | 16 | ~~Google Maps embed link~~ Answered 2026-11-12 (see #4) | — |
+| 18 | Showroom leads (ADR-112): phone required for Hot and Follow-up? Six statuses right (or merge Hot and Follow-up)? OK that a salesman's daily count never goes below their leads' head count? | Yes / six / yes (the recommended defaults) |
 | 17 | The **test** database contains 31 demo products (`demo-…` slugs, SEED_DEMO; doors/tables demos removed, 2 chandeliers added 2026-11-12). Remove them before entering real products? (`DELETE FROM Product WHERE slug LIKE 'demo-%'`) | Keep until real products exist |
 
 ## Session log
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-05 — ADR-113: print fix done properly (sheet pinned to the page with position: fixed, page rule rendered only on the print pages; verified with Chromium PDFs on a copy of the real admin layout at A4/Letter/default/forced margins: 1 page, full-width band). ADR-112: showroom visitor leads built (schema + migration, shared Zod schema and option lists, lead counts added to the salesman's day, app API: lead-options/leads/leads/{id}/follow-ups, admin Leads panel + side-sheet form + Follow-ups due + Leads & sales analytics + CSV); 24 new unit tests, 1 e2e — prisma, src/lib/showroom-leads*, showroom repos/services/actions, api/showroom/*, components/admin/showroom/*, showroom page, print CSS, docs 02/04/07/09/12 + features/showroom-leads.md
 - 2026-12-05 — ADR-111: invoice prints before saving (blank print), print sheets fill the printable page (band at the bottom with printer margins; verified with Chromium PDFs at 0/6 mm on a temporary sample page); showroom leads plan written (docs/features/showroom-leads.md, not built, awaiting owner answers) — InvoiceMaker, globals.css, admin-auth.spec, docs 07/12
 - 2026-12-03 — ADR-110: review services await connection() (homepage/product reviews were baked empty at build), guard test for all cached services, one-row admin reviews header — review.service, reviews admin page, tests/unit/service-connection.test.ts, docs 07
 - 2026-12-03 — ADR-109: in-place admin navigation (SoftNav), no router.refresh after successful actions, showroom without title + Day header controls + auto-applying explorer + fixed-width chart, premium admin review cards/buttons, list after Add review, mobile home reviews header. Checked visually on a temporary sample-data page (desktop and 375 px); the admin pages themselves were not run (no local DB) — SoftNav, AutoSubmitForm, ConfirmButton, showroom page/DayPanel/ExploreForm/Chart/DayEditor, reviews page/RowActions/new, HomeReviews, row-action components, admin-auth.spec, docs 06/07

@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
+- 2026-12-05 — Salesmen's app: the request status is a compact pill on the header card's edge, always shown at one size (ready / sending / logged / waiting to send) (ADR-122).
+
+### Fixed
+- 2026-12-05 — Salesmen's app: a customer logged while an earlier one was still sending could be lost; the queue now keeps both (ADR-121).
+
+### Changed
+- 2026-12-05 — Salesmen's app: initials back in the header card; sending / logged / waiting-to-send shows under the card for a few seconds instead of a bottom message (ADR-121).
+- 2026-12-05 — Salesmen's app: light connect screen; full-width header with the salesman's name, today's count and the QR; "waiting to send" shows briefly at the bottom; the review QR screen is light and fits the screen without scrolling (ADR-120).
 - 2026-12-05 — Showroom admin: the add-salesman field now sits in the Salesmen & phones header, saving a row (ADR-119).
 - 2026-12-05 — Salesmen's app redesigned for phones: premium connect screen with six code boxes, a salesman card, colour status tiles; Submit appears only when everything is answered; the "customer logged" message shows at the bottom for a few seconds (ADR-118).
 

@@ -7,8 +7,9 @@
 // connection only delays them, never loses or doubles them. If the owner removes the phone, the
 // next request answers 401 and the app asks for a new code. The QR button opens the Google review
 // screen for the customer (ADR-117). ADR-118: mobile-first premium look; Submit appears only once
-// every question is answered; the "logged" message shows at the bottom for a few seconds.
-import { ArrowRight, Check, CloudOff, LockKeyhole } from "lucide-react";
+// every question is answered. ADR-121/122: a fixed status pill on the header card's bottom edge
+// shows each request (sending, logged, waiting to send) and otherwise rests on "ready".
+import { ArrowRight, Check, CloudOff, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_BAR, LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
 import {
@@ -30,8 +31,24 @@ const STORE = {
   queue: "artifex-lead:queue",
   count: "artifex-lead:count",
 } as const;
-/** How long the "customer logged" message stays (ms). */
-const TOAST_MS = 3000;
+/** How long a finished request's status stays in the pill (ms). */
+const NOTICE_MS = 3000;
+const PILL_ICON: Record<PillKind, string> = {
+  sending: "bg-bg text-ink-soft",
+  sent: "bg-success text-white",
+  waiting: "bg-gold/20 text-gold-dark",
+  ready: "bg-success/12",
+};
+const PILL_TEXT: Record<PillKind, string> = {
+  sending: "text-ink-soft",
+  sent: "text-success",
+  waiting: "text-gold-dark",
+  ready: "text-ink-soft",
+};
+
+/** A request's status (ADR-121, ADR-122): sending, then sent or kept on the phone. */
+type Notice = { id: number; kind: "sending" | "sent" | "waiting"; text: string };
+type PillKind = Notice["kind"] | "ready";
 
 type Lead = {
   clientId: string;
@@ -56,9 +73,8 @@ const dhakaDay = () => new Date(Date.now() + 6 * 3_600_000).toISOString().slice(
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
-  return (
-    (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
-  ).toUpperCase();
+  const last = parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "";
+  return ((parts[0]?.[0] ?? "") + last).toUpperCase();
 }
 
 /** An answer chip for the follow-up questions. */
@@ -112,9 +128,9 @@ function Question({
   );
 }
 
-function Screen({ dark, children }: { dark?: boolean; children: ReactNode }) {
+function Screen({ children }: { children: ReactNode }) {
   return (
-    <main className={cn("min-h-dvh w-full", dark ? "bg-espresso text-white" : "bg-bg text-ink")}>
+    <main className="bg-bg text-ink min-h-dvh w-full">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         {children}
       </div>
@@ -159,22 +175,17 @@ function Connect({
   };
 
   return (
-    <Screen dark>
-      {/* Soft gold glow. */}
-      <div
-        aria-hidden
-        className="bg-gold/10 pointer-events-none fixed top-[12%] left-1/2 size-96 -translate-x-1/2 rounded-full blur-3xl"
-      />
-      <div className="relative my-auto flex flex-col">
+    <Screen>
+      <div className="my-auto flex flex-col">
         <span
           aria-hidden
-          className="border-gold/40 text-gold mx-auto inline-flex size-16 items-center justify-center rounded-full border font-serif text-3xl"
+          className="border-gold/50 bg-surface text-gold-dark mx-auto inline-flex size-16 items-center justify-center rounded-full border font-serif text-3xl shadow-sm"
         >
           A
         </span>
-        <p className="text-eyebrow text-gold mt-6 text-center">Artifex Furniture</p>
-        <h1 className="text-h1 mt-2 text-center text-white">Showroom leads</h1>
-        <p className="text-espresso-muted mx-auto mt-3 max-w-xs text-center">
+        <p className="text-eyebrow text-gold-dark mt-6 text-center">Artifex Furniture</p>
+        <h1 className="text-h1 text-ink mt-2 text-center">Showroom leads</h1>
+        <p className="text-ink-soft mx-auto mt-3 max-w-xs text-center text-[15px] leading-relaxed">
           {removed
             ? "This phone was disconnected. Ask the owner for a new code."
             : "Enter the 6-digit code from the owner. You only do this once on this phone."}
@@ -199,17 +210,17 @@ function Connect({
                   <span
                     key={i}
                     className={cn(
-                      "bg-espresso-soft flex h-16 items-center justify-center rounded-xl border font-mono text-2xl font-semibold tabular-nums transition-colors duration-150",
+                      "bg-surface text-ink flex h-16 items-center justify-center rounded-2xl border font-mono text-2xl font-semibold tabular-nums shadow-sm transition-colors duration-150",
                       error
-                        ? "border-danger/70"
+                        ? "border-danger"
                         : active
-                          ? "border-gold"
+                          ? "border-ink ring-ink/10 ring-4"
                           : code[i]
-                            ? "border-gold/40"
-                            : "border-espresso-line",
+                            ? "border-gold"
+                            : "border-line",
                     )}
                   >
-                    {code[i] ?? (active ? <span className="bg-gold h-7 w-px animate-pulse" /> : "")}
+                    {code[i] ?? (active ? <span className="bg-ink h-7 w-px animate-pulse" /> : "")}
                   </span>
                 );
               })}
@@ -238,17 +249,13 @@ function Connect({
           <button
             type="submit"
             disabled={code.length !== 6 || busy}
-            className="bg-gold text-espresso focus-visible:focus-ring mt-4 inline-flex h-14 items-center justify-center gap-2 rounded-full text-base font-semibold transition-opacity duration-200 active:opacity-90 disabled:opacity-30"
+            className="bg-espresso focus-visible:focus-ring mt-4 inline-flex h-14 items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-xl shadow-black/15 transition-opacity duration-200 active:opacity-90 disabled:opacity-30 disabled:shadow-none"
           >
             {busy ? "Connecting…" : "Connect this phone"}
-            {!busy && <ArrowRight aria-hidden strokeWidth={2} className="size-4" />}
+            {!busy && <ArrowRight aria-hidden strokeWidth={2} className="text-gold size-4" />}
           </button>
         </form>
       </div>
-      <p className="text-espresso-muted relative mt-8 flex items-center justify-center gap-1.5 text-xs">
-        <LockKeyhole aria-hidden strokeWidth={1.75} className="size-3.5" />
-        Only phones connected by the owner can log customers.
-      </p>
     </Screen>
   );
 }
@@ -258,15 +265,16 @@ export function LeadApp() {
   const [token, setToken] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [removed, setRemoved] = useState(false);
-  const [queue, setQueue] = useState<Lead[]>([]);
   const [today, setToday] = useState(0);
   const [invalid, setInvalid] = useState(false);
   const [status, setStatus] = useState<LeadStatus | null>(null);
   const [interests, setInterests] = useState<LeadInterest[]>([]);
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [lostReason, setLostReason] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ id: number; text: string; leaving: boolean } | null>(null);
-  const sending = useRef(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  /** Customers still on the phone, for the status pill. */
+  const [waiting, setWaiting] = useState(0);
+  const running = useRef<Promise<number> | null>(null);
 
   /** The owner removed this phone: forget it and ask for a new code. */
   const disconnect = useCallback(() => {
@@ -275,20 +283,24 @@ export function LeadApp() {
     setRemoved(true);
   }, []);
 
-  /** Sends the queued leads in order; stops at the first network or server failure. */
+  /**
+   * Sends the queued leads in order; stops at the first network or server failure. Answers how
+   * many are still waiting on the phone. One run at a time: a second call waits for the running
+   * one, which re-reads the queue after every send, so customers added meanwhile go too.
+   */
   const flush = useCallback(
-    async (key: string) => {
-      if (sending.current) return;
-      sending.current = true;
-      try {
+    (key: string): Promise<number> => {
+      if (running.current) return running.current;
+      const run = (async () => {
         let list = read<Lead[]>(STORE.queue, []);
         while (list.length > 0) {
+          const lead = list[0]!;
           let res: Response;
           try {
             res = await fetch(API, {
               method: "POST",
               headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-              body: JSON.stringify(list[0]),
+              body: JSON.stringify(lead),
             });
           } catch {
             break; // Offline: the "online" event tries again.
@@ -300,13 +312,18 @@ export function LeadApp() {
           if (res.status >= 500 || res.status === 413) break;
           // Saved (201), already saved (200), or refused for good (400): off the queue.
           if (res.status === 400) setInvalid(true);
-          list = list.slice(1);
+          list = read<Lead[]>(STORE.queue, []).filter((l) => l.clientId !== lead.clientId);
           write(STORE.queue, list);
-          setQueue(list);
+          setWaiting(list.length);
         }
-      } finally {
-        sending.current = false;
-      }
+        setWaiting(list.length);
+        return list.length;
+      })();
+      running.current = run;
+      void run.finally(() => {
+        running.current = null;
+      });
+      return run;
     },
     [disconnect],
   );
@@ -336,35 +353,44 @@ export function LeadApp() {
     /* eslint-disable react-hooks/set-state-in-effect -- reading the phone's saved state once on open */
     setToken(key);
     setName(read<string | null>(STORE.name, null));
-    setQueue(read<Lead[]>(STORE.queue, []));
     setToday(count?.day === dhakaDay() ? count.n : 0);
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
     if (!key) return;
     void check(key);
-    void flush(key);
+    const queued = read<Lead[]>(STORE.queue, []).length;
+    setWaiting(queued);
+    if (queued > 0) {
+      const id = Date.now();
+      setNotice({ id, kind: "sending", text: `Sending ${queued} waiting…` });
+      void flush(key).then((left) =>
+        setNotice(
+          left === 0
+            ? {
+                id,
+                kind: "sent",
+                text: `${queued} waiting ${queued === 1 ? "customer" : "customers"} sent`,
+              }
+            : { id, kind: "waiting", text: `Couldn't send · ${left} waiting` },
+        ),
+      );
+    }
     const online = () => void flush(key);
     window.addEventListener("online", online);
     return () => window.removeEventListener("online", online);
   }, [check, flush]);
 
-  // The "logged" message fades after a few seconds.
-  const toastId = toast?.id;
+  // A finished request's status shows for a few seconds, then the pill rests; "sending" stays.
+  const noticeId = notice?.id;
+  const noticeDone = notice !== null && notice.kind !== "sending";
   useEffect(() => {
-    if (toastId === undefined) return;
-    const fade = window.setTimeout(
-      () => setToast((t) => (t?.id === toastId ? { ...t, leaving: true } : t)),
-      TOAST_MS,
-    );
+    if (noticeId === undefined || !noticeDone) return;
     const drop = window.setTimeout(
-      () => setToast((t) => (t?.id === toastId ? null : t)),
-      TOAST_MS + 300,
+      () => setNotice((n) => (n?.id === noticeId ? null : n)),
+      NOTICE_MS,
     );
-    return () => {
-      window.clearTimeout(fade);
-      window.clearTimeout(drop);
-    };
-  }, [toastId]);
+    return () => window.clearTimeout(drop);
+  }, [noticeId, noticeDone]);
 
   const complete =
     status !== null &&
@@ -383,19 +409,28 @@ export function LeadApp() {
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
-    setQueue(list);
+    setWaiting(list.length);
     const n = today + 1;
     write(STORE.count, { day: dhakaDay(), n });
     setToday(n);
     const label = LEAD_STATUSES.find((s) => s.value === status)?.label ?? "";
-    setToast({ id: Date.now(), text: `${label} customer logged.`, leaving: false });
+    const id = Date.now();
+    setNotice({ id, kind: "sending", text: `Sending ${label.toLowerCase()} customer…` });
     setStatus(null);
     setInterests([]);
     setWaitingFor(null);
     setLostReason(null);
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    void flush(token);
+    void flush(token).then((left) =>
+      setNotice((n) =>
+        n !== null && n.id !== id
+          ? n // A newer customer's status is showing.
+          : left === 0
+            ? { id, kind: "sent", text: `${label} customer logged.` }
+            : { id, kind: "waiting", text: `Saved on the phone · ${left} waiting` },
+      ),
+    );
   };
 
   if (!ready) return <Screen>{null}</Screen>;
@@ -416,178 +451,186 @@ export function LeadApp() {
     );
   }
 
+  const pill: { key: string; kind: PillKind; text: string } = notice
+    ? { key: `n${notice.id}${notice.kind}`, kind: notice.kind, text: notice.text }
+    : waiting > 0
+      ? { key: "waiting", kind: "waiting", text: `${waiting} waiting to send` }
+      : { key: "ready", kind: "ready", text: "Ready for the next customer" };
+
   let step = 1;
   return (
-    <Screen>
-      {/* Salesman card. */}
-      <header className="bg-espresso relative overflow-hidden rounded-3xl p-5 text-white shadow-xl shadow-black/10">
+    <main className="bg-bg text-ink flex min-h-dvh w-full flex-col">
+      {/* Salesman card: full width, flush to the top of the screen. */}
+      <header className="bg-espresso relative overflow-hidden rounded-b-[1.75rem] text-white shadow-xl shadow-black/10">
         <div
           aria-hidden
-          className="bg-gold/15 pointer-events-none absolute -top-16 -right-10 size-48 rounded-full blur-2xl"
+          className="bg-gold/15 pointer-events-none absolute -top-20 -right-12 size-56 rounded-full blur-3xl"
         />
-        <div className="relative flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="relative mx-auto flex w-full max-w-lg items-center justify-between gap-4 px-5 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] pb-10">
+          <div className="flex min-w-0 items-center gap-3.5">
             <span
               aria-hidden
-              className="bg-gold/15 text-gold inline-flex size-12 shrink-0 items-center justify-center rounded-full text-base font-semibold"
+              className="border-gold/30 bg-gold/15 text-gold inline-flex size-14 shrink-0 items-center justify-center rounded-full border font-serif text-xl font-semibold"
             >
               {name ? initials(name) : "A"}
             </span>
             <div className="min-w-0">
-              <p className="text-eyebrow text-gold">Log a customer</p>
-              {name && <p className="truncate font-serif text-2xl leading-tight">{name}</p>}
+              <p className="text-h2 truncate text-white">{name ?? "Showroom leads"}</p>
+              <p className="text-espresso-muted mt-1 text-sm">
+                <span className="text-gold font-semibold tabular-nums">{today}</span>{" "}
+                {today === 1 ? "customer" : "customers"} today
+              </p>
             </div>
           </div>
-          <ReviewButton className="bg-gold/15 border-gold/30 border" />
-        </div>
-        <div className="relative mt-5 flex items-end justify-between gap-3">
-          <p className="text-espresso-muted text-sm">
-            <span className="mr-1 font-serif text-4xl leading-none text-white tabular-nums">
-              {today}
-            </span>{" "}
-            today
-          </p>
-          {queue.length > 0 && (
-            <p className="text-espresso-muted inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs">
-              <CloudOff aria-hidden strokeWidth={1.75} className="size-3.5" />
-              {queue.length} waiting to send
-            </p>
-          )}
+          <ReviewButton className="bg-gold/15 border-gold/30 size-12 border" />
         </div>
       </header>
 
-      {invalid && (
-        <p role="alert" className="bg-danger/10 text-danger mt-4 rounded-xl px-4 py-3 text-sm">
-          One customer couldn&apos;t be saved. Please log it again.
-        </p>
-      )}
-
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-        className={cn("mt-7 flex flex-1 flex-col gap-8", complete ? "pb-28" : "pb-20")}
-      >
-        <fieldset>
-          <legend className="mb-3 flex items-baseline gap-2">
-            <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
-            <span className="text-ink text-base font-semibold">Lead status</span>
-          </legend>
-          <div className="grid grid-cols-2 gap-2.5">
-            {LEAD_STATUSES.map((o) => {
-              const pressed = status === o.value;
-              return (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={pressed}
-                  onClick={() => setStatus(o.value)}
-                  className={cn(
-                    "focus-visible:focus-ring flex h-14 items-center gap-2.5 rounded-2xl border px-4 text-left text-[15px] font-semibold transition-all duration-150 active:scale-[0.97]",
-                    pressed
-                      ? cn(
-                          LEAD_STATUS_TONE[o.value],
-                          "ring-espresso ring-offset-bg border-transparent shadow-md ring-2 ring-offset-2",
-                        )
-                      : "border-line bg-surface text-ink",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "size-2.5 shrink-0 rounded-full",
-                      pressed && o.value === "sold" ? "bg-white" : LEAD_STATUS_BAR[o.value],
-                    )}
-                  />
-                  {o.label}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {status && asks(status, "lostReason") && (
-          <Question step={step++} label="Why was the sale lost?">
-            {LOST_REASONS.map((o) => (
-              <Chip
-                key={o.value}
-                pressed={lostReason === o.value}
-                onClick={() => setLostReason(o.value)}
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </Question>
-        )}
-
-        {status && asks(status, "waitingFor") && (
-          <Question step={step++} label="What are they waiting for?">
-            {WAITING_FOR.map((o) => (
-              <Chip
-                key={o.value}
-                pressed={waitingFor === o.value}
-                onClick={() => setWaitingFor(o.value)}
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </Question>
-        )}
-
-        {status && asks(status, "interests") && (
-          <Question step={step++} label="What did they come for?" hint="Pick one or more">
-            {LEAD_INTERESTS.map((o) => (
-              <Chip
-                key={o.value}
-                pressed={interests.includes(o.value)}
-                onClick={() =>
-                  setInterests((prev) =>
-                    prev.includes(o.value) ? prev.filter((i) => i !== o.value) : [...prev, o.value],
-                  )
-                }
-              >
-                {o.label}
-              </Chip>
-            ))}
-          </Question>
-        )}
-
-        {/* Submit appears only when every question is answered. */}
-        {complete && (
-          <div className="from-bg via-bg/95 animate-rise fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t to-transparent px-5 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button
-              type="submit"
-              className="bg-espresso focus-visible:focus-ring mx-auto flex h-14 w-full max-w-lg items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-xl shadow-black/20 active:scale-[0.99]"
-            >
-              Submit
-              <ArrowRight aria-hidden strokeWidth={2} className="text-gold size-4" />
-            </button>
-          </div>
-        )}
-      </form>
-
-      {/* "Logged" message: bottom of the screen, a few seconds. */}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-      >
-        {toast && (
-          <p
-            key={toast.id}
+      {/*
+        Status pill (ADR-122): always shown, one fixed size, centred on the card's bottom edge.
+        Sending → sent / kept on the phone for a few seconds → ready or "N waiting to send".
+      */}
+      <div className="relative z-10 -mt-5 flex justify-center px-5">
+        <p
+          role="status"
+          className="border-line bg-surface flex h-10 w-full max-w-72 items-center gap-2 rounded-full border pr-4 pl-1.5 text-[13px] font-medium shadow-lg shadow-black/10"
+        >
+          <span
+            key={pill.key}
+            aria-hidden
             className={cn(
-              "bg-espresso flex items-center gap-2.5 rounded-full py-2.5 pr-5 pl-2.5 text-sm font-medium text-white shadow-xl shadow-black/25 transition-all duration-300",
-              toast.leaving ? "translate-y-3 opacity-0" : "animate-rise",
+              "animate-settle inline-flex size-7 shrink-0 items-center justify-center rounded-full",
+              PILL_ICON[pill.kind],
             )}
           >
-            <span className="bg-success inline-flex size-7 items-center justify-center rounded-full">
-              <Check aria-hidden strokeWidth={2.5} className="size-4" />
-            </span>
-            {toast.text}
+            {pill.kind === "sending" && (
+              <LoaderCircle strokeWidth={2} className="size-4 animate-spin" />
+            )}
+            {pill.kind === "sent" && <Check strokeWidth={2.5} className="size-4" />}
+            {pill.kind === "waiting" && <CloudOff strokeWidth={2} className="size-4" />}
+            {pill.kind === "ready" && <span className="bg-success size-2 rounded-full" />}
+          </span>
+          <span className={cn("min-w-0 flex-1 truncate text-center", PILL_TEXT[pill.kind])}>
+            {pill.text}
+          </span>
+        </p>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        {invalid && (
+          <p role="alert" className="bg-danger/10 text-danger mt-4 rounded-xl px-4 py-3 text-sm">
+            One customer couldn&apos;t be saved. Please log it again.
           </p>
         )}
+
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className={cn("mt-6 flex flex-1 flex-col gap-8", complete ? "pb-28" : "pb-20")}
+        >
+          <fieldset>
+            <legend className="mb-3 flex items-baseline gap-2">
+              <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
+              <span className="text-ink text-base font-semibold">Lead status</span>
+            </legend>
+            <div className="grid grid-cols-2 gap-2.5">
+              {LEAD_STATUSES.map((o) => {
+                const pressed = status === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => setStatus(o.value)}
+                    className={cn(
+                      "focus-visible:focus-ring flex h-14 items-center gap-2.5 rounded-2xl border px-4 text-left text-[15px] font-semibold transition-all duration-150 active:scale-[0.97]",
+                      pressed
+                        ? cn(
+                            LEAD_STATUS_TONE[o.value],
+                            "ring-espresso ring-offset-bg border-transparent shadow-md ring-2 ring-offset-2",
+                          )
+                        : "border-line bg-surface text-ink",
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "size-2.5 shrink-0 rounded-full",
+                        pressed && o.value === "sold" ? "bg-white" : LEAD_STATUS_BAR[o.value],
+                      )}
+                    />
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {status && asks(status, "lostReason") && (
+            <Question step={step++} label="Why was the sale lost?">
+              {LOST_REASONS.map((o) => (
+                <Chip
+                  key={o.value}
+                  pressed={lostReason === o.value}
+                  onClick={() => setLostReason(o.value)}
+                >
+                  {o.label}
+                </Chip>
+              ))}
+            </Question>
+          )}
+
+          {status && asks(status, "waitingFor") && (
+            <Question step={step++} label="What are they waiting for?">
+              {WAITING_FOR.map((o) => (
+                <Chip
+                  key={o.value}
+                  pressed={waitingFor === o.value}
+                  onClick={() => setWaitingFor(o.value)}
+                >
+                  {o.label}
+                </Chip>
+              ))}
+            </Question>
+          )}
+
+          {status && asks(status, "interests") && (
+            <Question step={step++} label="What did they come for?" hint="Pick one or more">
+              {LEAD_INTERESTS.map((o) => (
+                <Chip
+                  key={o.value}
+                  pressed={interests.includes(o.value)}
+                  onClick={() =>
+                    setInterests((prev) =>
+                      prev.includes(o.value)
+                        ? prev.filter((i) => i !== o.value)
+                        : [...prev, o.value],
+                    )
+                  }
+                >
+                  {o.label}
+                </Chip>
+              ))}
+            </Question>
+          )}
+
+          {/* Submit appears only when every question is answered. */}
+          {complete && (
+            <div className="from-bg via-bg/95 animate-rise fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t to-transparent px-5 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <button
+                type="submit"
+                className="bg-espresso focus-visible:focus-ring mx-auto flex h-14 w-full max-w-lg items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-xl shadow-black/20 active:scale-[0.99]"
+              >
+                Submit
+                <ArrowRight aria-hidden strokeWidth={2} className="text-gold size-4" />
+              </button>
+            </div>
+          )}
+        </form>
       </div>
-    </Screen>
+    </main>
   );
 }

@@ -87,6 +87,9 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-05 — ADR-122: lead app status pill on the header edge, always shown, fixed 288×40 (checked through ready → sending → saved → waiting at 375×812) — lead-app/LeadApp.tsx, docs
+- 2026-12-05 — ADR-121: lead app initials in the header, request status line under the card (no toast), queue fix (customers logged during a send were lost). Checked at 375×812 with a dummy token: sending → waiting → fades; two quick submits both kept — lead-app/LeadApp.tsx, docs
+- 2026-12-05 — ADR-120: lead app light connect screen, full-width header (name, count, QR), waiting-to-send bottom message, light non-scrolling review screen (checked at 375×812 and 360×640) — lead-app/{LeadApp,ReviewScreen}.tsx, tests/e2e/admin-auth.spec.ts, docs
 - 2026-12-05 — ADR-119: add-salesman pill in the Salesmen & phones header; AdminPanel header wraps on narrow screens. Checked at 1024 and 360 px — ShowroomPhonesPanel.tsx, AdminPageHeader.tsx, docs
 - 2026-12-05 — ADR-118: lead app redesigned for phones (connect screen, salesman card, status tiles, Submit only when complete, 3-second bottom message). Checked at 375×812 with a dummy token (no local DB) — lead-app/{LeadApp,ReviewScreen}.tsx, docs
 - 2026-12-05 — ADR-117: showroom polish (Show all instead of inner scroll areas, compact salesman cards, findings removed) and a Google review QR screen in the lead app (QR built by scripts/make-review-qr.mjs, self-checked; scan it with a phone before relying on it). Checked visually with sample data — ShowMore.tsx, showroom page/panels, showroom-lead-stats.ts, lead-app/{LeadApp,ReviewScreen,review-qr}, scripts/make-review-qr.mjs, tests, docs

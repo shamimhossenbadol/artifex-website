@@ -497,12 +497,12 @@ test("showroom: log a customer in the admin, then from a connected phone (ADR-11
   await phone.goto("/lead");
   await phone.getByLabel("Code").fill(code);
   await phone.getByRole("button", { name: "Connect this phone" }).click();
-  await expect(phone.getByText("Log a customer")).toBeVisible();
+  await expect(phone.getByText("Lead status")).toBeVisible();
   await expect(phone.getByText("E2E Phone Man")).toBeVisible();
   await phone.getByRole("button", { name: "Sold", exact: true }).click();
   await phone.getByRole("button", { name: "Submit" }).click();
   await expect(phone.getByText("Sold customer logged.")).toBeVisible();
-  await expect(phone.getByText(/^1 today$/)).toBeVisible();
+  await expect(phone.getByText(/^1 customer today$/)).toBeVisible();
 
   // The same code can't connect a second phone.
   const second = await context.browser()!.newContext();

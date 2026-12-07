@@ -1010,3 +1010,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner wanted the pill simpler: idle shows "Ready for the next customer"; a submit shows "Sending data to server" with a progress spinner on the right, centred with the text; success returns straight to ready (no "… customer logged."); only a failure gets a message.
 **Decision:** `Notice` is now `sending | failed`. Ready (green dot) is the resting state; "Sending data to server" + spinner while `flush` runs (on submit and on opening with a queue); success clears the notice; failure shows "Couldn't send · saved on the phone" (danger colour) for 3 s. While customers wait on the phone the resting state reads "Ready · N not sent yet" (gold dot), so unsent customers are never invisible. Content is centred in the fixed 288×40 pill.
 **Consequences:** The e2e test now waits for the pill to read "Ready for the next customer" after Submit (it would read "not sent yet" if the send failed). No new dependency.
+
+### ADR-124 — "pleat" quantity unit for invoices and challans
+**Date:** 2026-12-07 · **Status:** Accepted (extends ADR-082 and ADR-098)
+**Context:** Curtains are sometimes sold and delivered by the pleat; the owner asked for it as a quantity unit on the invoice and challan pages.
+**Decision:** Add `pleat` to the shared `INVOICE_UNITS` list (`src/lib/invoice.ts`), after `kg`. The invoice and challan unit selects, the invoice's Zod schema and both printed sheets all read that list, so it works everywhere at once; it prints as written ("pleat"), like the other lowercase units. The challan's quantity total still shows only when every item has the same unit.
+**Consequences:** No data change (drafts and printed sheets only); no new dependency.

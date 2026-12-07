@@ -12,7 +12,7 @@ import { formatChallanDate } from "./challan";
 /** Upper bound for a quantity or a money amount (keeps typos like 1500000000 out). */
 export const MAX_INVOICE_AMOUNT = 100_000_000;
 
-/** The unit choices for an item (ADR-082); new rows start with "pcs". */
+/** The unit choices for an item (ADR-082; "pleat" for curtains, ADR-124); new rows start with "pcs". */
 export const INVOICE_UNITS = [
   "pcs",
   "set",
@@ -23,6 +23,7 @@ export const INVOICE_UNITS = [
   "sft",
   "rft",
   "kg",
+  "pleat",
 ] as const;
 
 /** Invoice numbers print as 6 digits (ADR-082). */

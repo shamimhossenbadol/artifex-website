@@ -239,7 +239,9 @@ describe("invoice number and units (ADR-082)", () => {
 
   it("offers a fixed unit list starting with pcs", () => {
     expect(INVOICE_UNITS[0]).toBe("pcs");
-    expect(INVOICE_UNITS).toEqual(expect.arrayContaining(["set", "feet", "inch", "yds", "meter"]));
+    expect(INVOICE_UNITS).toEqual(
+      expect.arrayContaining(["set", "feet", "inch", "yds", "meter", "pleat"]),
+    );
   });
 });
 

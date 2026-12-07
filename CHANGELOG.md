@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- 2026-12-07 — Invoice and challan: new quantity unit "pleat" (ADR-124).
+
 ### Changed
 - 2026-12-05 — Salesmen's app status pill: "Ready for the next customer" → "Sending data to server" (spinner) → back to ready; only a failed send shows a message (ADR-123).
 

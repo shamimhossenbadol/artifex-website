@@ -6,6 +6,7 @@ import { updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { invalid, type ActionResult } from "@/lib/action-result";
 import { clientIp } from "@/lib/auth/rules";
+import { INVITE_TOKEN_PATTERN } from "@/lib/review-coupons";
 import {
   REVIEW_STATUSES,
   reviewAdminSchema,
@@ -22,6 +23,7 @@ import {
   setReviewStatus,
   updateAdminReview,
 } from "@/server/services/review-admin.service";
+import { submitInvitedReview } from "@/server/services/review-coupon.service";
 import { submitReview } from "@/server/services/review.service";
 
 /** Approved reviews show on the homepage, /reviews and product pages. */
@@ -42,6 +44,32 @@ export async function submitReviewAction(
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   } catch (err) {
     console.error("[review.submit]", err);
+    return { ok: false, error: "Your review couldn't be sent. Please try again." };
+  }
+}
+
+const inviteTokenSchema = z.string().regex(INVITE_TOKEN_PATTERN);
+
+/**
+ * The one-time review page (ADR-125): like submitReviewAction, but the link itself is the proof
+ * of purchase, so it is used up here and may earn a coupon. No honeypot or per-IP limit: only a
+ * salesman phone can make links, and each works once.
+ */
+export async function submitInvitedReviewAction(
+  _prev: ActionResult<{ code: string | null }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ code: string | null }>> {
+  const token = inviteTokenSchema.safeParse(formData.get("invite"));
+  if (!token.success) return { ok: false, error: "This review link isn't valid." };
+  const fields = Object.fromEntries(formData);
+  delete fields.invite;
+  const parsed = reviewSubmitSchema.safeParse(fields);
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    const result = await submitInvitedReview(token.data, parsed.data);
+    return result.ok ? { ok: true, data: { code: result.code } } : result;
+  } catch (err) {
+    console.error("[review.submitInvited]", err);
     return { ok: false, error: "Your review couldn't be sent. Please try again." };
   }
 }

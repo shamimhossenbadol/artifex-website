@@ -2,6 +2,8 @@
 // The public /review form (ADR-104): a big star picker with warm labels, name, an optional
 // product, and the message with tap-to-add starters. A honeypot and the time on the form keep
 // bots out without a CAPTCHA. Submits to submitReviewAction; the review waits for the admin.
+// With `invite` (ADR-125, the one-time link from a salesman) it submits to
+// submitInvitedReviewAction instead and ends on the coupon the review earned, if any.
 import { CheckCircle2, Star } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -19,19 +21,30 @@ import {
   REVIEW_PROMPTS,
 } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
-import { submitReviewAction } from "@/server/actions/review.actions";
+import { submitInvitedReviewAction, submitReviewAction } from "@/server/actions/review.actions";
+import { CouponCard } from "./CouponCard";
+
+type Result = ActionResult<{ code: string | null }>;
+
+async function submitGeneric(_prev: Result | null, formData: FormData): Promise<Result> {
+  const result = await submitReviewAction(null, formData);
+  return result.ok ? { ok: true } : result;
+}
 
 type ProductGroup = { category: string; products: { id: number; title: string }[] };
 
 export function ReviewForm({
   products,
   defaultProductId,
+  invite,
 }: {
   products: ProductGroup[];
   defaultProductId: number | null;
+  /** The one-time link token (ADR-125). */
+  invite?: string;
 }) {
-  const [state, action, pending] = useActionState<ActionResult | null, FormData>(
-    submitReviewAction,
+  const [state, action, pending] = useActionState<Result | null, FormData>(
+    invite ? submitInvitedReviewAction : submitGeneric,
     null,
   );
   const [rating, setRating] = useState(0);
@@ -55,6 +68,14 @@ export function ReviewForm({
   useEffect(() => {
     if (state?.ok) done.current?.focus();
   }, [state]);
+
+  if (state?.ok && state.data?.code) {
+    return (
+      <div ref={done} tabIndex={-1} role="status" className="outline-none">
+        <CouponCard code={state.data.code} />
+      </div>
+    );
+  }
 
   if (state?.ok) {
     return (
@@ -269,6 +290,7 @@ export function ReviewForm({
         </label>
       </div>
       <input ref={elapsed} type="hidden" name="elapsed" defaultValue="0" />
+      {invite && <input type="hidden" name="invite" value={invite} />}
 
       {state && !state.ok && !state.fieldErrors && (
         <p role="alert" className="text-small text-danger">

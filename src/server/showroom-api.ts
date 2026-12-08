@@ -14,7 +14,7 @@ export function json(status: number, body: unknown): Response {
  */
 export async function requirePhone(
   request: Request,
-): Promise<{ ok: true; salesman: string } | { ok: false; response: Response }> {
+): Promise<{ ok: true; salesman: string; deviceId: number } | { ok: false; response: Response }> {
   const match = /^Bearer\s+(\S+)$/i.exec((request.headers.get("authorization") ?? "").trim());
   const phone = match?.[1] ? await phoneSalesman(match[1]) : null;
   if (!phone) {
@@ -23,7 +23,7 @@ export async function requirePhone(
       response: json(401, { error: "This phone isn't connected. Ask the owner for a code." }),
     };
   }
-  return { ok: true, salesman: phone.salesman };
+  return { ok: true, salesman: phone.salesman, deviceId: phone.id };
 }
 
 /** Reads a JSON body of at most `limit` bytes: the parsed value, or the response to send. */

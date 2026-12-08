@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-03 |
+| **Last updated** | 2026-12-08 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -87,6 +87,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-08 — ADR-125: review coupons (one-time review links from the lead app, coupon on submit, admin reveal-once and on/off switch). Unit tests (odds, codes, QR encoder) pass; typecheck and lint pass; the expired-link page and the API's 401 checked in the dev server. Not checked end to end (no local DB): after deploy, make a link on a phone, review, then reveal the code in the admin — prisma (schema + migration), src/lib/{qr,review-coupons}.ts, review-coupon repo/service/actions, api/showroom/review-invites, (site)/review/[token], lead-app/InviteScreen.tsx, admin/reviews/coupons, docs
 - 2026-12-07 — ADR-124: "pleat" quantity unit for invoices and challans — src/lib/invoice.ts, tests/unit/invoice.test.ts, docs/07
 - 2026-12-05 — Live showroom data reset at the owner's request (test data): all rows deleted from ShowroomVisit, ShowroomLead, ShowroomLeadEvent, ShowroomSalesman, ShowroomDevice, ShowroomPairFailure (48 leads, 6 visit rows, 4 salesmen/phones). Backup on the server: ~/backups/showroom-before-reset-20261205-070506.sql (mode 600). No code change — PROGRESS.md
 - 2026-12-05 — ADR-123: lead app status pill simplified (ready / sending data to server / failure only; "not sent yet" count when queued). Checked at 375×812 — lead-app/LeadApp.tsx, tests/e2e/admin-auth.spec.ts, docs

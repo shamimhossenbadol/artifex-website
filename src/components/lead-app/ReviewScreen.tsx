@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { REVIEW_QR_PATH, REVIEW_QR_SIZE, REVIEW_URL } from "./review-qr";
 
 /** Gold corner brackets around the code, like a camera viewfinder. */
-function Corners() {
+export function Corners() {
   const corner = "border-gold absolute size-7";
   return (
     <span aria-hidden>
@@ -24,12 +24,8 @@ function Corners() {
   );
 }
 
-/** The QR button; `className` restyles it for the surface it sits on. */
-export function ReviewButton({ className }: { className?: string }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-
-  // Keep the screen on while the customer scans (Screen Wake Lock; ignored where unsupported).
+/** Keeps the screen on while `open` (Screen Wake Lock; ignored where unsupported). */
+export function useWakeLock(open: boolean): void {
   useEffect(() => {
     if (!open || !("wakeLock" in navigator)) return;
     let lock: WakeLockSentinel | null = null;
@@ -46,6 +42,13 @@ export function ReviewButton({ className }: { className?: string }) {
       void lock?.release();
     };
   }, [open]);
+}
+
+/** The QR button; `className` restyles it for the surface it sits on. */
+export function ReviewButton({ className }: { className?: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  useWakeLock(open);
 
   return (
     <>

@@ -4,7 +4,7 @@
 // bots out without a CAPTCHA. Submits to submitReviewAction; the review waits for the admin.
 // With `invite` (ADR-125, the one-time link from a salesman) it submits to
 // submitInvitedReviewAction instead and ends on the coupon the review earned, if any.
-import { CheckCircle2, Star } from "lucide-react";
+import { CheckCircle2, Gift, Star } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +22,7 @@ import {
 } from "@/lib/reviews";
 import { cn } from "@/lib/utils";
 import { submitInvitedReviewAction, submitReviewAction } from "@/server/actions/review.actions";
-import { CouponCard } from "./CouponCard";
+import { CouponDialog } from "./CouponCard";
 
 type Result = ActionResult<{ code: string | null }>;
 
@@ -60,6 +60,8 @@ export function ReviewForm({
   const shownAt = useRef(0);
   const elapsed = useRef<HTMLInputElement>(null);
   const done = useRef<HTMLDivElement>(null);
+  // The coupon dialog opens with the thank-you; closing it leaves a button to reopen it.
+  const [couponOpen, setCouponOpen] = useState(true);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -69,21 +71,14 @@ export function ReviewForm({
     if (state?.ok) done.current?.focus();
   }, [state]);
 
-  if (state?.ok && state.data?.code) {
-    return (
-      <div ref={done} tabIndex={-1} role="status" className="outline-none">
-        <CouponCard code={state.data.code} />
-      </div>
-    );
-  }
-
   if (state?.ok) {
+    const code = state.data?.code ?? null;
     return (
       <div
         ref={done}
         tabIndex={-1}
         role="status"
-        className="border-line bg-surface flex flex-col items-center rounded-md border px-6 py-14 text-center outline-none md:px-12 md:py-20"
+        className="border-line bg-surface flex flex-col items-center rounded-xl border px-5 py-12 text-center outline-none md:px-12 md:py-20"
       >
         <CheckCircle2 aria-hidden strokeWidth={1.25} className="text-success size-12" />
         <h2 className="text-h2 mt-6">Thank you!</h2>
@@ -91,16 +86,32 @@ export function ReviewForm({
           Thank you for sharing your experience with Artifex. It means a lot to a small workshop
           like ours.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {code && couponOpen && <CouponDialog code={code} onClose={() => setCouponOpen(false)} />}
+        {code && (
+          <button
+            type="button"
+            onClick={() => setCouponOpen(true)}
+            className="bg-espresso text-gold focus-visible:focus-ring mt-8 inline-flex h-12 w-full max-w-xs items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition-transform active:scale-[0.98]"
+          >
+            <Gift aria-hidden strokeWidth={1.75} className="size-4" />
+            Show my coupon
+          </button>
+        )}
+        <div
+          className={cn(
+            "flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row",
+            code ? "mt-3" : "mt-8",
+          )}
+        >
           <Link
             href="/products"
-            className="bg-ink text-bg hover:bg-ink-soft tracking-button focus-visible:focus-ring inline-flex h-11 items-center rounded-md px-6 text-sm font-medium transition-colors"
+            className="bg-ink text-bg hover:bg-ink-soft tracking-button focus-visible:focus-ring inline-flex h-11 items-center justify-center rounded-md px-6 text-sm font-medium transition-colors"
           >
             Browse furniture
           </Link>
           <Link
             href="/reviews"
-            className="border-ink text-ink hover:bg-ink hover:text-bg tracking-button focus-visible:focus-ring inline-flex h-11 items-center rounded-md border px-6 text-sm font-medium transition-colors"
+            className="border-ink text-ink hover:bg-ink hover:text-bg tracking-button focus-visible:focus-ring inline-flex h-11 items-center justify-center rounded-md border px-6 text-sm font-medium transition-colors"
           >
             Read reviews
           </Link>
@@ -132,16 +143,16 @@ export function ReviewForm({
       onSubmit={() => {
         if (elapsed.current) elapsed.current.value = String(Date.now() - shownAt.current);
       }}
-      className="md:border-line md:bg-surface flex flex-col gap-7 md:gap-8 md:rounded-md md:border md:p-10"
+      className="border-line bg-surface flex flex-col gap-7 overflow-hidden rounded-xl border pb-6 md:gap-8 md:pb-10"
       noValidate
     >
-      <fieldset className="bg-sand rounded-md px-4 pt-6 pb-5 text-center md:px-8 md:pt-8 md:pb-6">
+      <fieldset className="bg-sand border-line border-b px-3 pt-6 pb-5 text-center md:px-8 md:pt-9 md:pb-7">
         <legend className="sr-only">How was your experience?</legend>
         <p aria-hidden className="text-h3">
           How was your experience?
         </p>
         <div
-          className="mt-4 flex items-center justify-center gap-1.5 md:gap-2"
+          className="mt-4 flex items-center justify-center gap-1 min-[360px]:gap-1.5 md:gap-2"
           onMouseLeave={() => setHover(0)}
         >
           {RATING_LABELS.map((label, i) => {
@@ -166,7 +177,7 @@ export function ReviewForm({
                 />
                 <span
                   aria-hidden
-                  className="relative block size-11 transition-transform duration-200 group-hover:scale-110 motion-safe:group-active:scale-90 md:size-12"
+                  className="relative block size-10 transition-transform duration-200 group-hover:scale-110 motion-safe:group-active:scale-90 min-[360px]:size-11 md:size-12"
                 >
                   <Star
                     strokeWidth={1.25}
@@ -221,7 +232,7 @@ export function ReviewForm({
         )}
       </fieldset>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 px-4 sm:px-6 md:grid-cols-2 md:px-10">
         <Field label="Your name" error={errors.name?.[0]}>
           <Input
             name="name"
@@ -249,7 +260,7 @@ export function ReviewForm({
         </Field>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 px-4 sm:px-6 md:px-10">
         <Field
           label="Your review"
           error={errors.message?.[0]}
@@ -293,7 +304,7 @@ export function ReviewForm({
       {invite && <input type="hidden" name="invite" value={invite} />}
 
       {state && !state.ok && !state.fieldErrors && (
-        <p role="alert" className="text-small text-danger">
+        <p role="alert" className="text-small text-danger px-4 sm:px-6 md:px-10">
           {state.error}
         </p>
       )}
@@ -302,7 +313,7 @@ export function ReviewForm({
         type="submit"
         size="lg"
         disabled={pending}
-        className="w-full md:w-auto md:min-w-72 md:self-center"
+        className="mx-4 w-auto sm:mx-6 md:mx-0 md:min-w-72 md:self-center"
       >
         {pending ? "Sending…" : "Share my review"}
       </Button>

@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Changed
+- 2026-12-08 — Review and coupon pages redesigned for phones: the review form is a card with the stars on top, a reward strip on salesmen's links, and the coupon shows as a ticket in a centred dialog. The admin Coupons page has counters, a dark "Check a coupon" card and no "How it works" panel. Form fields no longer make iPhones zoom in (ADR-126).
+
 ### Added
 - 2026-12-08 — Review coupons: the salesmen's app has a gift button that shows a one-time review QR for a customer who bought; the review earns a coupon (up to 10%, hidden until revealed). Admin → Reviews → Coupons: on/off switch, code lookup and one-time reveal (ADR-125).
 - 2026-12-07 — Invoice and challan: new quantity unit "pleat" (ADR-124).

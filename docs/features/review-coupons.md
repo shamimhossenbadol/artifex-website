@@ -5,7 +5,7 @@ Customers who **bought** review us on the website and get a coupon for their nex
 ## Flow
 
 1. **Salesman** (lead app `/lead`, after a sale): taps the **gift** button in the header. The phone calls `POST /api/showroom/review-invites` (Bearer phone token, ADR-116). The server answers `{ url, expiresAt, couponsEnabled, qr: { size, path } }` and the app shows the QR full screen (screen kept awake). "New customer" makes a fresh link. 401 → the app asks for a new connect code; 429 → 40 links per phone per Dhaka day reached.
-2. **Customer** scans → `/review/<token>`: the usual review form, headlined "get a coupon for up to 10% off" while coupons are on. Submit → the link is used up, the review is stored **PENDING** (source `invite`) and a coupon code `AFX-XXXX-XXXX` is shown with a Copy button. The discount isn't shown.
+2. **Customer** scans → `/review/<token>`: the usual review form, headlined "get a coupon for up to 10% off" while coupons are on. Submit → the link is used up, the review is stored **PENDING** (source `invite`) and the coupon (`AFX-XXXX-XXXX`) opens as a ticket in a centred dialog with a Copy button (ADR-126); "Show my coupon" reopens it. The discount isn't shown.
    - Expired (7 days), unknown or malformed link → "This link has expired" with a link to `/review`.
    - Used link opened again → the same coupon code (until revealed), or "we've got your review".
 3. **Owner/staff at the next purchase**: Admin → Reviews → **Coupons** → type the code → **Reveal discount** (confirm). The percent shows once and the coupon is used; a second reveal is refused.

@@ -47,7 +47,10 @@ export function CouponsSwitch({ enabled }: { enabled: boolean }) {
           )}
         />
       </span>
-      <span className="text-ink text-sm font-medium">{enabled ? "Coupons on" : "Coupons off"}</span>
+      <span className="text-ink text-sm font-medium">
+        <span className="max-sm:sr-only">Coupons </span>
+        {enabled ? "on" : "off"}
+      </span>
     </button>
   );
 }

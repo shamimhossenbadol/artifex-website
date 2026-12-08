@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
+import { ReviewIntro } from "@/components/reviews/ReviewIntro";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { reviewListQuerySchema } from "@/lib/reviews";
@@ -34,30 +35,24 @@ async function Form({ searchParams }: Pick<PageProps<"/review">, "searchParams">
 
 function FormSkeleton() {
   return (
-    <div aria-hidden className="md:border-line md:rounded-md md:border md:p-10">
-      <Skeleton className="h-6 w-64" />
-      <Skeleton className="mt-5 h-12 w-72" />
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
-        <Skeleton className="h-11" />
-        <Skeleton className="h-11" />
+    <div aria-hidden className="border-line overflow-hidden rounded-xl border">
+      <Skeleton className="h-40 rounded-none" />
+      <div className="p-4 md:p-10">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Skeleton className="h-11" />
+          <Skeleton className="h-11" />
+        </div>
+        <Skeleton className="mt-8 h-36" />
       </div>
-      <Skeleton className="mt-8 h-36" />
     </div>
   );
 }
 
 export default function ReviewPage({ searchParams }: PageProps<"/review">) {
   return (
-    <Container className="pt-6 pb-10 md:py-20">
-      <div className="mx-auto max-w-3xl">
-        <header className="mb-6 text-center md:mb-12">
-          <p className="text-eyebrow text-walnut">Your review</p>
-          <h1 className="text-h1 mt-3">Loved your new piece?</h1>
-          <p className="text-body md:text-body-lg text-ink-soft mx-auto mt-3 max-w-xl md:mt-4">
-            A few words from you help other families in Dhaka choose with confidence. It takes less
-            than a minute.
-          </p>
-        </header>
+    <Container className="pt-8 pb-12 md:py-20">
+      <div className="mx-auto max-w-2xl">
+        <ReviewIntro />
         <Suspense fallback={<FormSkeleton />}>
           <Form searchParams={searchParams} />
         </Suspense>

@@ -1,16 +1,18 @@
+import { Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { CouponCard } from "@/components/reviews/CouponCard";
+import { Suspense, type ReactNode } from "react";
+import { CouponTicket } from "@/components/reviews/CouponCard";
 import { ReviewForm } from "@/components/reviews/ReviewForm";
+import { ReviewIntro } from "@/components/reviews/ReviewIntro";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { COUPON_MAX_PERCENT, INVITE_DAYS } from "@/lib/review-coupons";
+import { INVITE_DAYS } from "@/lib/review-coupons";
 import { getInviteView } from "@/server/services/review-coupon.service";
 import { getReviewFormProducts } from "@/server/services/review.service";
 
-// The one-time review page (ADR-125): opened from the QR a salesman shows a buyer. The link is
-// private, so it's never indexed and never sends itself to other sites as a referrer.
+// The one-time review page (ADR-125, ADR-126): opened from the QR a salesman shows a buyer. The
+// link is private, so it's never indexed and never sends itself to other sites as a referrer.
 export const metadata: Metadata = {
   title: "Write a review",
   description: "Tell us how you're enjoying your Artifex furniture.",
@@ -20,28 +22,18 @@ export const metadata: Metadata = {
 
 type Props = PageProps<"/review/[token]">;
 
-function Header({ coupon }: { coupon: boolean }) {
+/** A short centred card for links that can't take a review. */
+function Message({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <header className="mb-6 text-center md:mb-12">
-      <p className="text-eyebrow text-walnut">Thank you for choosing Artifex</p>
-      <h1 className="text-h1 mt-3">Loved your new piece?</h1>
-      <p className="text-body md:text-body-lg text-ink-soft mx-auto mt-3 max-w-xl md:mt-4">
-        {coupon
-          ? `Share a few words and get a coupon for up to ${COUPON_MAX_PERCENT}% off your next purchase.`
-          : "A few words from you help other families in Dhaka choose with confidence. It takes less than a minute."}
-      </p>
-    </header>
-  );
-}
-
-function Message({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="border-line bg-surface mx-auto flex max-w-xl flex-col items-center rounded-md border px-6 py-14 text-center md:px-12">
-      <h1 className="text-h2">{title}</h1>
-      <p className="text-body text-ink-soft mt-3">{children}</p>
+    <div className="border-line bg-surface mx-auto flex max-w-md flex-col items-center rounded-xl border px-6 py-12 text-center">
+      <span className="bg-sand text-walnut inline-flex size-12 items-center justify-center rounded-full">
+        <Clock aria-hidden strokeWidth={1.5} className="size-5" />
+      </span>
+      <h1 className="text-h2 mt-5 text-balance">{title}</h1>
+      <p className="text-body text-ink-soft mt-3 text-pretty">{children}</p>
       <Link
         href="/products"
-        className="bg-ink text-bg hover:bg-ink-soft tracking-button focus-visible:focus-ring mt-8 inline-flex h-11 items-center rounded-md px-6 text-sm font-medium transition-colors"
+        className="bg-ink text-bg hover:bg-ink-soft tracking-button focus-visible:focus-ring mt-8 inline-flex h-12 w-full items-center justify-center rounded-md px-6 text-sm font-medium transition-colors sm:w-auto"
       >
         Browse furniture
       </Link>
@@ -66,11 +58,12 @@ async function InviteContent({ params }: Pick<Props, "params">) {
   }
   if (view.state === "done") {
     return view.code ? (
-      <div className="mx-auto max-w-2xl">
-        <CouponCard code={view.code} again />
+      // A used link shows its coupon again, centred, until it's revealed.
+      <div className="mx-auto flex min-h-[60dvh] w-full max-w-sm items-center">
+        <CouponTicket code={view.code} className="border-line border" />
       </div>
     ) : (
-      <Message title="Thanks, we've got your review">
+      <Message title="We've got your review">
         This link has already been used. Thank you for sharing your experience with us.
       </Message>
     );
@@ -79,7 +72,7 @@ async function InviteContent({ params }: Pick<Props, "params">) {
   const groups = await getReviewFormProducts();
   return (
     <>
-      <Header coupon={view.couponsEnabled} />
+      <ReviewIntro reward={view.couponsEnabled} />
       <ReviewForm
         products={groups.map((g) => ({
           category: g.category,
@@ -94,23 +87,20 @@ async function InviteContent({ params }: Pick<Props, "params">) {
 
 function InviteSkeleton() {
   return (
-    <div aria-hidden>
-      <Skeleton className="mx-auto h-6 w-64" />
-      <Skeleton className="mx-auto mt-5 h-12 w-72" />
-      <Skeleton className="mt-10 h-40" />
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
-        <Skeleton className="h-11" />
-        <Skeleton className="h-11" />
-      </div>
-      <Skeleton className="mt-8 h-36" />
+    <div aria-hidden className="flex flex-col items-center">
+      <Skeleton className="h-4 w-28" />
+      <Skeleton className="mt-4 h-10 w-full max-w-72" />
+      <Skeleton className="mt-4 h-12 w-full max-w-md" />
+      <Skeleton className="mt-6 h-20 w-full max-w-xl rounded-xl" />
+      <Skeleton className="mt-6 h-96 w-full rounded-xl" />
     </div>
   );
 }
 
 export default function InviteReviewPage({ params }: Props) {
   return (
-    <Container className="pt-6 pb-10 md:py-20">
-      <div className="mx-auto max-w-3xl">
+    <Container className="pt-8 pb-12 md:py-20">
+      <div className="mx-auto max-w-2xl">
         <Suspense fallback={<InviteSkeleton />}>
           <InviteContent params={params} />
         </Suspense>

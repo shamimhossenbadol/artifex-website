@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-08 — Review coupons: the salesmen's app has a gift button that shows a one-time review QR for a customer who bought; the review earns a coupon (up to 10%, hidden until revealed). Admin → Reviews → Coupons: on/off switch, code lookup and one-time reveal (ADR-125).
 - 2026-12-07 — Invoice and challan: new quantity unit "pleat" (ADR-124).
 
 ### Changed

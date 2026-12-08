@@ -199,6 +199,7 @@ model SiteSetting {                   // singleton, id = 1
   defaultSeoDescription String  @db.VarChar(170)
   ogImagePath           String? @db.VarChar(255)
   facebookPixelId       String? @db.VarChar(20)       // Meta Pixel ID, digits only (ADR-040)
+  reviewCouponsEnabled  Boolean @default(true)        // ADR-125: invited reviews earn a coupon
   updatedAt             DateTime @updatedAt
 }
 
@@ -338,6 +339,7 @@ model ShowroomDevice {                // ADR-116: a phone connected with a one-t
   createdAt     DateTime         @default(now())
   pairedAt      DateTime?
   lastUsedAt    DateTime?
+  reviewInvites ReviewInvite[]
 
   @@index([salesmanId])
 }
@@ -363,10 +365,39 @@ model Review {                        // ADR-104: customer reviews, moderated be
   approvedAt  DateTime?
   createdAt   DateTime     @default(now())          // the date shown on the review
   updatedAt   DateTime     @updatedAt
+  invite      ReviewInvite?
 
   @@index([status, approvedAt])
   @@index([status, isFeatured])
   @@index([productId, status])
   @@index([ipHash, createdAt])
+  @@index([createdAt])
+}
+
+model ReviewInvite {                  // ADR-125: a one-time review link a salesman made for a buyer
+  id         Int           @id @default(autoincrement())
+  tokenHash  String        @unique @db.Char(64)        // SHA-256 of the link's token (never stored)
+  salesman   String        @db.VarChar(60)             // display name at the time
+  deviceId   Int?
+  device     ShowroomDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  createdAt  DateTime      @default(now())
+  expiresAt  DateTime
+  usedAt     DateTime?                                 // set once, when the review is sent
+  reviewId   Int?          @unique
+  review     Review?       @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  coupon     ReviewCoupon?
+
+  @@index([deviceId, createdAt])
+}
+
+model ReviewCoupon {                  // ADR-125: the reward for an invited review; revealed once
+  id         Int          @id @default(autoincrement())
+  code       String       @unique @db.VarChar(16)      // "AFX-7KQ2-M9TP"
+  percent    Int          @db.TinyInt                  // 1–10, hidden until revealed
+  inviteId   Int          @unique
+  invite     ReviewInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  revealedAt DateTime?                                 // set once: the coupon is used
+
   @@index([createdAt])
 }

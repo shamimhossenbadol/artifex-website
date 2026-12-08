@@ -130,10 +130,12 @@ E:\ArtifexFurniture\Website\      # repo root (git)
 | `/about`, `/contact` | Static + tags | Contact info comes from settings |
 | `/reviews?page=&product=` | Static + tag `reviews` | Approved reviews; `?product=` is `noindex` (ADR-104) |
 | `/review?product=` | Dynamic, `noindex` | Customer review form (ADR-104) |
+| `/review/[token]` | Dynamic, `noindex, nofollow`, no referrer | One-time review link from a salesman; earns a coupon (ADR-125, docs/features/review-coupons.md) |
 | `/admin/**` | Dynamic, `noindex`, no cache | |
 | `/api/search?q=` | Dynamic, short `Cache-Control` | Max 8 suggestions |
 | `/api/track` (POST) | Dynamic, `no-store` | Anonymous visit/click beacon, same-origin only, 204 (ADR-040) |
 | `/api/showroom/pair` (POST) | Dynamic, `no-store`, no auth, wrong-code limit | A salesman's phone swaps a one-time 6-digit code for its token (ADR-116, docs/features/showroom-leads.md) |
+| `/api/showroom/review-invites` (POST) | Dynamic, `no-store`, Bearer phone token, 40/phone/day | Makes a one-time review link and its QR for a customer who bought (ADR-125) |
 | `/api/showroom/leads` (POST, GET) | Dynamic, `no-store`, Bearer phone token | The salesmen's app: log a customer; GET returns the phone's salesman and the option lists (ADR-116) |
 | `/lead` | Static page, client app, `noindex` | The salesmen's lead app (home-screen web app, ADR-116) |
 | `/admin/showroom/leads.csv` (GET) | Dynamic, `no-store`, admin only | CSV export of showroom leads (ADR-112) |

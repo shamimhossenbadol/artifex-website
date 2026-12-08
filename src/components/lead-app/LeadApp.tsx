@@ -6,7 +6,8 @@
 // Submit; the name is the phone's. Leads are queued on the phone and sent with a UUID, so a lost
 // connection only delays them, never loses or doubles them. If the owner removes the phone, the
 // next request answers 401 and the app asks for a new code. The QR button opens the Google review
-// screen for the customer (ADR-117). ADR-118: mobile-first premium look; Submit appears only once
+// screen for the customer (ADR-117); the gift button
+// the one-time website review link that earns a coupon (ADR-125). ADR-118: mobile-first premium look; Submit appears only once
 // every question is answered. ADR-121..123: a fixed status pill on the header card's bottom edge
 // rests on "Ready for the next customer", shows "Sending data to server" while a request runs,
 // and only a failure gets its own message.
@@ -23,6 +24,7 @@ import {
   type LeadStatus,
 } from "@/lib/showroom-leads";
 import { cn } from "@/lib/utils";
+import { InviteButton } from "./InviteScreen";
 import { ReviewButton } from "./ReviewScreen";
 
 const API = "/api/showroom/leads";
@@ -454,7 +456,16 @@ export function LeadApp() {
               </p>
             </div>
           </div>
-          <ReviewButton className="bg-gold/15 border-gold/30 size-12 border" />
+          <div className="flex shrink-0 gap-2">
+            {token && (
+              <InviteButton
+                token={token}
+                onDisconnected={disconnect}
+                className="bg-gold/15 border-gold/30 size-12 border"
+              />
+            )}
+            <ReviewButton className="bg-gold/15 border-gold/30 size-12 border" />
+          </div>
         </div>
       </header>
 

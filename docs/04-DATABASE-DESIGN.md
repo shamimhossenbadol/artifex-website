@@ -274,6 +274,8 @@ model Invoice {                       // saved invoices and quotations, reopened
 - Table `ShowroomPairFailure` (ADR-116): id, at (indexed). One row per wrong connect code, for the 10-per-15-minutes limit; rows older than a day are cleared.
 - Since ADR-116 a `ShowroomLead` is one customer (visitors = 1): salesman, status, interests (came for), lostReason, details `{ waitingFor }`. The ADR-112 customer, product, amount and date columns are unused and cleared when a lead is edited.
 - Enum `ReviewStatus` (PENDING, APPROVED, REJECTED) + table `Review` (id, name VARCHAR(60), productId → Product SetNull NULL, rating TINYINT 1–5, message VARCHAR(1000), status, isFeatured, source "customer" | "admin", ipHash CHAR(16) NULL (daily-rotating HMAC, never the IP), approvedAt NULL, createdAt = the date shown, updatedAt; indexes status+approvedAt, status+isFeatured, productId+status, ipHash+createdAt, createdAt). Customer reviews start PENDING; only APPROVED ones are public; only approved ones can be featured (max 12) (ADR-104).
+- Table `ReviewInvite` (ADR-125): id, tokenHash CHAR(64) unique (SHA-256 of the one-time link token), salesman VARCHAR(60), deviceId → ShowroomDevice (SET NULL), createdAt, expiresAt (7 days), usedAt?, reviewId → Review unique (SET NULL). Index deviceId+createdAt (40 links per phone per day).
+- Table `ReviewCoupon` (ADR-125): id, code VARCHAR(16) unique ("AFX-XXXX-XXXX"), percent TINYINT 1–10 (hidden until revealed), inviteId → ReviewInvite unique (CASCADE), createdAt (indexed), revealedAt? (set once: the coupon is used). `SiteSetting.reviewCouponsEnabled` BOOLEAN default true. `Review.source` may also be "invite".
 
 ## 4. Business rules enforced in services
 

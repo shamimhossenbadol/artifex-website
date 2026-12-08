@@ -161,6 +161,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10c Showroom visitors API + admin analytics (ADR-105)
 - [x] 10d Customer reviews: collect page, moderation, homepage carousel, /reviews, product reviews (ADR-104)
 - [x] 10e Showroom visitor leads: who, interest, status (sold / advance / hot / follow-up / browsing / lost + reason), follow-ups, analytics, CSV, app API; leads count for their salesman (ADR-112, docs/features/showroom-leads.md)
+- [x] 10o Review coupons: one-time review links from the lead app (gift QR), coupon on submit, admin reveal-once and on/off switch (ADR-125, docs/features/review-coupons.md)
 - [x] 10n Invoice and challan: "pleat" quantity unit (ADR-124)
 - [x] 10m Lead app status pill: ready → sending data to server → ready; only failures get a message (ADR-123)
 - [x] 10l Lead app: status as a fixed, always-shown pill on the header card's edge (ADR-122)

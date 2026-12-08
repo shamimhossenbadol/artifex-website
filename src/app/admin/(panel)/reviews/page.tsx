@@ -1,4 +1,4 @@
-import { ExternalLink, Eye, Plus } from "lucide-react";
+import { ExternalLink, Eye, Plus, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminPanel } from "@/components/admin/AdminPageHeader";
@@ -127,6 +127,13 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/adm
               <ExternalLink aria-hidden strokeWidth={1.5} className="size-4" />
               <span className="sr-only">Customer review page</span>
             </a>
+            <Link
+              href="/admin/reviews/coupons"
+              className="border-line bg-surface text-ink-soft hover:border-ink hover:text-ink focus-visible:focus-ring inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap transition-colors duration-200 max-sm:size-10 max-sm:justify-center max-sm:px-0"
+            >
+              <Ticket aria-hidden strokeWidth={1.5} className="size-4" />
+              <span className="max-sm:sr-only">Coupons</span>
+            </Link>
             <ButtonLink href="/admin/reviews/new" className="h-10 rounded-full px-5">
               <Plus aria-hidden strokeWidth={1.75} className="size-4" />
               Add review
@@ -179,7 +186,11 @@ export default async function ReviewsAdminPage({ searchParams }: PageProps<"/adm
                     <p className="text-small text-muted mt-0.5 truncate">
                       {review.product ? review.product.title : "General review"} ·{" "}
                       {formatReviewDate(review.createdAt)} ·{" "}
-                      {review.source === "admin" ? "Added by admin" : "From the website"}
+                      {review.source === "admin"
+                        ? "Added by admin"
+                        : review.source === "invite"
+                          ? "Verified buyer (salesman's link)"
+                          : "From the website"}
                     </p>
                   </div>
                 </div>

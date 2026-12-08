@@ -1,5 +1,5 @@
 // The admin Coupons page (ADR-125, redesigned in ADR-126): header with the on/off switch, three
-// counters, a dark "Check a coupon" card whose result is a ticket with the one-time Reveal, and
+// counters, a soft sand "Check a coupon" card whose result is a ticket with the one-time Reveal, and
 // the latest coupons. Mobile first: everything stacks at 360 px, nothing scrolls sideways.
 import { ArrowLeft, CircleCheck, Gift, Search, Ticket, TicketCheck } from "lucide-react";
 import Link from "next/link";
@@ -52,7 +52,7 @@ function Stat({ label, value, icon }: { label: string; value: number; icon: Reac
 /** The searched coupon as a ticket: code and status on top, a perforation, then the action. */
 function ResultTicket({ coupon }: { coupon: CouponVM }) {
   return (
-    <div className="bg-surface text-ink relative overflow-hidden rounded-xl">
+    <div className="bg-surface text-ink border-line shadow-card relative overflow-hidden rounded-xl border">
       <div className="p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-muted text-xs font-medium tracking-[0.14em] uppercase">Coupon</p>
@@ -79,8 +79,8 @@ function ResultTicket({ coupon }: { coupon: CouponVM }) {
 
       {/* Perforation with notches cut into both sides. */}
       <div aria-hidden className="relative h-0">
-        <span className="bg-espresso absolute -top-3 -left-3 size-6 rounded-full" />
-        <span className="bg-espresso absolute -top-3 -right-3 size-6 rounded-full" />
+        <span className="bg-sand border-line absolute -top-3 -left-3 size-6 rounded-full border" />
+        <span className="bg-sand border-line absolute -top-3 -right-3 size-6 rounded-full border" />
         <span className="border-line absolute inset-x-5 top-0 border-t-2 border-dashed" />
       </div>
 
@@ -154,20 +154,20 @@ export function CouponsView({ page, code }: { page: CouponsPage; code: string | 
 
       <section
         aria-labelledby="check-title"
-        className="bg-espresso relative overflow-hidden rounded-[0.875rem] p-5 text-white sm:p-8"
+        className="bg-sand border-gold/25 relative overflow-hidden rounded-[0.875rem] border p-5 sm:p-8"
       >
         <div
           aria-hidden
-          className="bg-gold/15 pointer-events-none absolute -top-24 -right-20 size-72 rounded-full blur-3xl"
+          className="pointer-events-none absolute -top-24 -right-20 size-72 rounded-full bg-white/70 blur-3xl"
         />
         <div className="relative">
-          <p className="text-gold text-xs font-medium tracking-[0.16em] uppercase">
+          <p className="text-gold-dark text-xs font-medium tracking-[0.16em] uppercase">
             At the counter
           </p>
-          <h2 id="check-title" className="mt-2 font-serif text-2xl text-white sm:text-3xl">
+          <h2 id="check-title" className="text-ink mt-2 font-serif text-2xl sm:text-3xl">
             Check a coupon
           </h2>
-          <p className="text-espresso-muted mt-1 text-sm">Type the code the customer shows you.</p>
+          <p className="text-ink-soft mt-1 text-sm">Type the code the customer shows you.</p>
 
           <SoftGetForm
             action="/admin/reviews/coupons"
@@ -186,11 +186,11 @@ export function CouponsView({ page, code }: { page: CouponsPage; code: string | 
               autoCapitalize="characters"
               spellCheck={false}
               maxLength={40}
-              className="text-ink placeholder:text-muted/70 focus:outline-gold h-13 w-full min-w-0 rounded-xl border-0 bg-white px-4 font-mono text-lg tracking-[0.08em] uppercase focus:outline-2 focus:outline-offset-2"
+              className="text-ink placeholder:text-muted/70 border-line focus:border-walnut focus:outline-walnut h-13 w-full min-w-0 rounded-xl border bg-white px-4 font-mono text-lg tracking-[0.08em] uppercase focus:outline-2 focus:outline-offset-2"
             />
             <button
               type="submit"
-              className="bg-gold text-espresso focus-visible:focus-ring inline-flex h-13 shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold transition-[filter] hover:brightness-105"
+              className="bg-walnut hover:bg-walnut-dark focus-visible:focus-ring inline-flex h-13 shrink-0 items-center justify-center gap-2 rounded-xl px-6 text-sm font-semibold text-white transition-colors"
             >
               <Search aria-hidden strokeWidth={2} className="size-4" />
               Find coupon
@@ -200,7 +200,7 @@ export function CouponsView({ page, code }: { page: CouponsPage; code: string | 
           {page.found !== undefined && (
             <div className="mt-5" role="status">
               {page.found === "invalid" || page.found === null ? (
-                <p className="bg-danger/15 rounded-xl px-4 py-3 text-sm text-white">
+                <p className="bg-danger/10 text-danger rounded-xl px-4 py-3 text-sm">
                   {page.found === null
                     ? "No coupon with that code. Check it with the customer."
                     : "That isn't a coupon code. Codes look like AFX-7KQ2-M9TP."}

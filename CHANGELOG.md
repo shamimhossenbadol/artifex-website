@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Changed
+- 2026-12-08 — Admin "Check a coupon" card in soft sand instead of dark; coupon steps left-aligned on one line each; the lead app's review screens drop their footer lines (review link, "for customers who bought") (ADR-127).
 - 2026-12-08 — Review and coupon pages redesigned for phones: the review form is a card with the stars on top, a reward strip on salesmen's links, and the coupon shows as a ticket in a centred dialog. The admin Coupons page has counters, a dark "Check a coupon" card and no "How it works" panel. Form fields no longer make iPhones zoom in (ADR-126).
 
 ### Added

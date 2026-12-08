@@ -9,7 +9,7 @@ import { QrCode, Star, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import logo from "@/assets/brand/artifex-logo.svg";
 import { cn } from "@/lib/utils";
-import { REVIEW_QR_PATH, REVIEW_QR_SIZE, REVIEW_URL } from "./review-qr";
+import { REVIEW_QR_PATH, REVIEW_QR_SIZE } from "./review-qr";
 
 /** Gold corner brackets around the code, like a camera viewfinder. */
 export function Corners() {
@@ -124,10 +124,6 @@ export function ReviewButton({ className }: { className?: string }) {
             </div>
             <p className="text-small text-ink-soft mt-2">Takes less than a minute. Thank you!</p>
           </div>
-
-          <p className="text-muted shrink-0 pt-2 text-xs break-all">
-            {REVIEW_URL.replace("https://", "")}
-          </p>
         </div>
       </dialog>
     </>

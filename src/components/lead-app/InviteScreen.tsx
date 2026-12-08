@@ -153,10 +153,6 @@ export function InviteButton({
               {state.kind === "error" ? "Try again" : "New customer"}
             </button>
           </div>
-
-          <p className="text-muted shrink-0 pt-2 text-xs">
-            For customers who bought today. Each code works for one review.
-          </p>
         </div>
       </dialog>
     </>

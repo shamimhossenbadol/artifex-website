@@ -8,10 +8,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { COUPON_MAX_PERCENT } from "@/lib/review-coupons";
 import { cn } from "@/lib/utils";
 
+/** Short enough for one line each on a 320 px phone. */
 const STEPS = [
-  "Screenshot or copy your code.",
-  "Show it to our team on your next purchase.",
-  "We reveal your discount at the counter. The code works once.",
+  "Screenshot or copy this code.",
+  "Show it on your next purchase.",
+  "We reveal your discount once.",
 ];
 
 export function CouponTicket({
@@ -96,9 +97,12 @@ export function CouponTicket({
           {copied ? "Coupon code copied." : ""}
         </p>
 
-        <ol className="mt-5 flex flex-col gap-2.5">
+        <ol className="mx-auto mt-5 flex w-fit flex-col gap-2 text-left">
           {STEPS.map((step, i) => (
-            <li key={step} className="text-ink-soft flex gap-3 text-sm leading-snug">
+            <li
+              key={step}
+              className="text-ink-soft flex items-center gap-2.5 text-[13px] leading-5 whitespace-nowrap"
+            >
               <span
                 aria-hidden
                 className="bg-sand text-walnut inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"

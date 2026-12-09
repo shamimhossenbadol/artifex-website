@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Challan and invoice print rules live apart, so other changes can't touch them (ADR-128). */
+@import "./print-sheets.css";
 
 /*
  * Design tokens (docs/03-DESIGN-SYSTEM.md). Use only these: no ad-hoc colours, sizes or shadows.
@@ -588,94 +590,7 @@ dialog.drawer.admin-sidebar::backdrop {
   backdrop-filter: blur(2px);
 }
 
-/*
- * Printable A4 sheets: delivery challan (ADR-046) and invoice (ADR-067). Each page portals a copy
- * of its sheet under <body>. It's hidden on screen; when printing, it's the only thing shown:
- * exactly one A4 page with no browser margins and with background colours kept (brand rule, table
- * header, red footer band). The page rule itself (A4, no margins) is rendered by PrintPageStyle
- * (print/Letterhead.tsx), so it only exists on the pages that print a sheet. Both sheets share the
- * .challan-sheet class (see print/Letterhead.tsx).
- */
-#challan-print-root,
-#invoice-print-root {
-  display: none;
-}
-/*
- * The sheets always use the md+ type scale, whatever the window width (ADR-077). The type
- * utilities step down below 48rem, and the print viewport can be narrower than the page, so
- * without this the measured preview and the printed page could break lines differently.
- */
-.challan-sheet .text-small {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-.challan-sheet .text-body {
-  font-size: 1rem;
-  line-height: 1.625rem;
-}
-.challan-sheet .text-h2 {
-  font-size: 2.5rem;
-  line-height: 2.875rem;
-}
-.challan-sheet .text-h3 {
-  font-size: 1.625rem;
-  line-height: 2rem;
-}
-@media print {
-  body:has(> #challan-print-root) > :not(#challan-print-root),
-  body:has(> #invoice-print-root) > :not(#invoice-print-root) {
-    display: none !important;
-  }
-  /*
-   * The printed page holds the sheet and nothing else (ADR-114, replacing ADR-111 and ADR-113).
-   * The sheet stays in the normal flow (a pinned, position: fixed copy printed blank in the real
-   * print preview: nothing was left in the flow) and is one plain block: html and body lose their
-   * flex layout and minimum heights. It fills the page width (no white space beside the red band)
-   * and is a hair under 297 mm tall, so rounding can never spill a blank second page. The page
-   * itself (A4, no margins) comes from PrintPageStyle.
-   */
-  html:has(> body > #challan-print-root),
-  html:has(> body > #invoice-print-root),
-  body:has(> #challan-print-root),
-  body:has(> #invoice-print-root) {
-    display: block;
-    width: auto;
-    height: auto;
-    min-height: 0 !important;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    background: var(--color-surface);
-  }
-  #challan-print-root,
-  #invoice-print-root {
-    display: block;
-    width: 100%;
-    margin: 0;
-  }
-  #challan-print-root .challan-sheet,
-  #invoice-print-root .challan-sheet {
-    width: 100%;
-    height: 296.5mm;
-    margin: 0;
-    break-inside: avoid;
-    break-after: avoid;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-    /* Lets the red band's shadow below show (ADR-115); clip, unlike hidden, allows a margin. */
-    overflow: clip;
-    overflow-clip-margin: 4mm;
-  }
-  /*
-   * The sheet is half a millimetre under A4, which left a hairline of white under the red band.
-   * The band paints 4 mm further down (a shadow: no layout, so never a second page) and the paper
-   * edge cuts it off, so it always reaches the bottom edge (ADR-115).
-   */
-  #challan-print-root .challan-sheet > footer,
-  #invoice-print-root .challan-sheet > footer {
-    box-shadow: 0 4mm 0 0 var(--color-brand);
-  }
-}
+/* Printable A4 sheets (challan, invoice): see print-sheets.css (ADR-128). */
 
 /*
  * Bangla text (ADR-089): journal titles and excerpts are always Bangla and carry lang="bn".

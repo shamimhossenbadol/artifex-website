@@ -4,8 +4,8 @@
 // shows only the A4 sheet (a copy portalled under <body>, see globals.css), and the form stays
 // filled after printing until "Clear" (ADR-073).
 import { ChevronDown, ChevronUp, Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -26,7 +26,10 @@ import {
   filledInvoiceItems,
   formatAmount,
   invoiceDateInput,
-  invoicePrintProblems,
+  INVOICE_OVERFLOW_PROBLEM,
+  invoiceFieldErrors,
+  itemField,
+  reAdvanceField,
   invoiceTotals,
   lineTotal,
   nextSignaturePlacement,
@@ -42,7 +45,8 @@ import {
 import { saveInvoiceAction } from "@/server/actions/invoice.actions";
 import type { ChallanProductOption } from "@/server/services/challan.service";
 import type { InvoiceStats } from "@/server/services/invoice.service";
-import { PrintPageStyle, sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
+import { sheetOverflows, type LetterheadBusiness } from "../print/Letterhead";
+import { PRINT_NOT_READY, PrintPortal, printRootReady } from "../print/PrintPortal";
 import { SegmentedSwitch } from "../SegmentedSwitch";
 import { useToast } from "../Toaster";
 import { INVOICE_PREVIEW_ID, InvoiceSheet } from "./InvoiceSheet";
@@ -130,8 +134,6 @@ function newDraft(at: Date): InvoiceDraft {
     terms: [],
   };
 }
-
-const subscribeNothing = () => () => {};
 
 /** Space the bottom signature needs besides its own block: 40 px to sign above the line, 12 px
  * above the red band (InvoiceSheet). */
@@ -264,7 +266,9 @@ export function InvoiceMaker({
   const productListId = useId();
   // Same starting date on the server and in the browser (from the request time).
   const [draft, setDraft] = useState<InvoiceDraft>(() => newDraft(new Date(issuedAt)));
+  // Errors show under the fields after the first Print press, then update as you type (ADR-128).
   const [showProblems, setShowProblems] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   // The invoice is exactly one A4 page: the preview is measured to make sure everything fits.
   const [overflows, setOverflows] = useState(false);
   // "Auto" placement from the measurements: the signature sits at the bottom of the page, or
@@ -285,11 +289,6 @@ export function InvoiceMaker({
   const layout = signatureLayout(draft.signaturePosition, draft.signatureSide, signature);
   const previewRef = useRef<HTMLDivElement>(null);
   const alertRef = useRef<HTMLUListElement>(null);
-  const isBrowser = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
 
   // Printing keeps the form (ADR-073): reprint or adjust freely; "Clear" starts a new invoice.
 
@@ -354,7 +353,21 @@ export function InvoiceMaker({
   const totals = invoiceTotals(draft);
   const title = documentKindLabel(draft.kind);
   const itemCount = filledInvoiceItems(draft.items).length;
-  const problems = invoicePrintProblems(draft, overflows);
+  const fieldErrors = invoiceFieldErrors(draft);
+  const errors = showProblems ? fieldErrors : {};
+  const errorCount = Object.keys(fieldErrors).length;
+  const problems = [
+    // "items" has no field to sit under (no item rows at all).
+    ...(fieldErrors.items ? [fieldErrors.items] : []),
+    ...(errorCount > 0
+      ? [
+          errorCount === 1
+            ? "Fix the field marked in red."
+            : `Fix the ${errorCount} fields marked in red.`,
+        ]
+      : []),
+    ...(overflows ? [INVOICE_OVERFLOW_PROBLEM] : []),
+  ];
   const set = <K extends keyof InvoiceDraft>(key: K, value: InvoiceDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
   const setItem = (key: number, patch: Partial<InvoiceItem>) =>
@@ -383,9 +396,16 @@ export function InvoiceMaker({
     }
     const overflowsNow = m?.overflows ?? false;
     setOverflows(overflowsNow);
-    if (invoicePrintProblems(draft, overflowsNow).length > 0) {
+    if (errorCount > 0 || overflowsNow) {
       setShowProblems(true);
-      requestAnimationFrame(() => alertRef.current?.scrollIntoView({ block: "nearest" }));
+      // Take the admin to the first field to fix (Field marks it aria-invalid), else the message.
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (first) {
+          first.focus();
+          first.scrollIntoView({ block: "center" });
+        } else alertRef.current?.scrollIntoView({ block: "nearest" });
+      });
       return;
     }
     // Print first, straight from the tap, then save (ADR-111; ADR-094 saved first). Waiting for
@@ -393,6 +413,11 @@ export function InvoiceMaker({
     // the browser built the print preview. The save (and its re-render) also waits until the
     // print dialog has closed (ADR-115): window.print() returns at once on some browsers (phones),
     // and nothing may change the page while the preview is built. A failed save shows a toast.
+    // Never send a blank page (ADR-128): the print copy must be in the page, alone, with a sheet.
+    if (!printRootReady(INVOICE_PRINT_ROOT_ID)) {
+      toast.error(PRINT_NOT_READY);
+      return;
+    }
     const printed = draft;
     const generation = formGeneration.current;
     window.print();
@@ -431,6 +456,8 @@ export function InvoiceMaker({
       </div>
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(24rem,28rem)_1fr]">
         <form
+          ref={formRef}
+          noValidate
           className="flex flex-col gap-6"
           onSubmit={(event) => {
             event.preventDefault();
@@ -447,7 +474,7 @@ export function InvoiceMaker({
 
           <section className="admin-card flex flex-col gap-5 p-5">
             <h2 className="text-h3">Customer</h2>
-            <Field label="Name">
+            <Field label="Name" error={errors.customerName}>
               <Input
                 value={draft.customerName}
                 onChange={(e) => set("customerName", e.target.value)}
@@ -478,7 +505,7 @@ export function InvoiceMaker({
           <section className="admin-card flex flex-col gap-5 p-5">
             <h2 className="text-h3">Details</h2>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Date">
+              <Field label="Date" error={errors.date}>
                 <Input
                   type="date"
                   value={draft.date}
@@ -529,7 +556,10 @@ export function InvoiceMaker({
                   <li key={item.key} className="border-line flex flex-col gap-3 border-b pb-4">
                     <div className="flex items-end gap-2">
                       <div className="min-w-0 flex-1">
-                        <Field label={`Item ${index + 1}`}>
+                        <Field
+                          label={`Item ${index + 1}`}
+                          error={errors[itemField(item.key, "description")]}
+                        >
                           <Input
                             list={productListId}
                             value={item.description}
@@ -554,8 +584,8 @@ export function InvoiceMaker({
                         <span className="sr-only">Remove item {index + 1}</span>
                       </button>
                     </div>
-                    <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
-                      <Field label="Qty">
+                    <div className="grid grid-cols-[1fr_1fr_1.4fr] items-start gap-2">
+                      <Field label="Qty" error={errors[itemField(item.key, "quantity")]}>
                         <Input
                           inputMode="decimal"
                           value={item.quantity}
@@ -578,7 +608,10 @@ export function InvoiceMaker({
                           ))}
                         </Select>
                       </Field>
-                      <Field label="Unit price (৳)">
+                      <Field
+                        label="Unit price (৳)"
+                        error={errors[itemField(item.key, "unitPrice")]}
+                      >
                         <Input
                           inputMode="decimal"
                           value={item.unitPrice}
@@ -612,7 +645,7 @@ export function InvoiceMaker({
           <section className="admin-card flex flex-col gap-5 p-5">
             <h2 className="text-h3">Payment</h2>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Discount (৳, optional)">
+              <Field label="Discount (৳, optional)" error={errors.discount}>
                 <Input
                   inputMode="decimal"
                   value={draft.discount}
@@ -620,7 +653,7 @@ export function InvoiceMaker({
                   maxLength={14}
                 />
               </Field>
-              <Field label="Advance paid (৳, optional)">
+              <Field label="Advance paid (৳, optional)" error={errors.advance}>
                 <Input
                   inputMode="decimal"
                   value={draft.advance}
@@ -651,7 +684,10 @@ export function InvoiceMaker({
                   <li key={row.key} className="border-line flex flex-col gap-3 border-t pt-4">
                     <div className="flex items-end gap-2">
                       <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
-                        <Field label={`Re-advance ${index + 1} (৳)`}>
+                        <Field
+                          label={`Re-advance ${index + 1} (৳)`}
+                          error={errors[reAdvanceField(row.key, "amount")]}
+                        >
                           <Input
                             inputMode="decimal"
                             value={row.amount}
@@ -661,7 +697,7 @@ export function InvoiceMaker({
                             maxLength={14}
                           />
                         </Field>
-                        <Field label="Paid on">
+                        <Field label="Paid on" error={errors[reAdvanceField(row.key, "date")]}>
                           <Input
                             type="date"
                             value={row.date}
@@ -898,15 +934,10 @@ export function InvoiceMaker({
           </div>
         </section>
 
-        {/* The print copy: a direct child of <body>, the only thing shown when printing. */}
-        {isBrowser &&
-          createPortal(
-            <div id={INVOICE_PRINT_ROOT_ID}>
-              <PrintPageStyle />
-              <InvoiceSheet draft={draft} business={business} signature={layout} />
-            </div>,
-            document.body,
-          )}
+        {/* The print copy: the only thing shown when printing (ADR-128, print-sheets.md). */}
+        <PrintPortal id={INVOICE_PRINT_ROOT_ID}>
+          <InvoiceSheet draft={draft} business={business} signature={layout} />
+        </PrintPortal>
       </div>
     </>
   );

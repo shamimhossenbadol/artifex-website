@@ -1,0 +1,101 @@
+/*
+ * Printable A4 sheets: delivery challan / gate pass (ADR-046, ADR-098) and invoice / quotation
+ * (ADR-067). Locked down by ADR-128: read docs/features/print-sheets.md before changing anything
+ * here, in components/admin/print/, or in the two sheet components.
+ *
+ * Each maker renders a copy of its sheet into ONE print root, a <div class="print-root"> directly
+ * under <body> that PrintPortal adds only while that page is on screen. On screen the copy is
+ * hidden; when printing it is the only thing shown: exactly one A4 page with no browser margins
+ * and with background colours kept (brand rule, table header, red footer band). The page rule
+ * itself (A4, no margins) is rendered by PrintPageStyle inside the print root.
+ *
+ * Rules that must hold (each one fixed a blank or broken print before):
+ * - Select the print root by the .print-root class, never by a page's id (ADR-128: two ids
+ *   hid each other and printed a blank page).
+ * - Keep the print copy in the normal flow; never position: fixed/absolute (ADR-114).
+ * - Never size it with a chain of height: 100% (ADR-113: second page, white side margins).
+ */
+.print-root {
+  display: none;
+}
+
+/*
+ * Printer palette (ADR-128): office printers wash out light greys, so inside a sheet the two
+ * lighter text colours step one shade darker and the rules get darker too. Screen and paper use
+ * the same values, so the preview shows what prints. Values: muted takes ink-soft, ink-soft
+ * takes ink, line is a mid sand that still prints as a visible rule.
+ */
+.challan-sheet {
+  --color-muted: #4a453f;
+  --color-ink-soft: #1c1a17;
+  --color-line: #b3a998;
+}
+
+/*
+ * The sheets always use the md+ type scale, whatever the window width (ADR-077). The type
+ * utilities step down below 48rem, and the print viewport can be narrower than the page, so
+ * without this the measured preview and the printed page could break lines differently.
+ */
+.challan-sheet .text-small {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.challan-sheet .text-body {
+  font-size: 1rem;
+  line-height: 1.625rem;
+}
+.challan-sheet .text-h2 {
+  font-size: 2.5rem;
+  line-height: 2.875rem;
+}
+.challan-sheet .text-h3 {
+  font-size: 1.625rem;
+  line-height: 2rem;
+}
+
+@media print {
+  body:has(> .print-root) > :not(.print-root) {
+    display: none !important;
+  }
+  /*
+   * The printed page holds the sheet and nothing else (ADR-114). html and body lose their flex
+   * layout and minimum heights. The sheet fills the page width (no white space beside the red
+   * band) and is a hair under 297 mm tall, so rounding can never spill a blank second page.
+   */
+  html:has(> body > .print-root),
+  body:has(> .print-root) {
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 0 !important;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: var(--color-surface);
+  }
+  .print-root {
+    display: block;
+    width: 100%;
+    margin: 0;
+  }
+  .print-root .challan-sheet {
+    width: 100%;
+    height: 296.5mm;
+    margin: 0;
+    break-inside: avoid;
+    break-after: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    /* Lets the red band's shadow below show (ADR-115); clip, unlike hidden, allows a margin. */
+    overflow: clip;
+    overflow-clip-margin: 4mm;
+  }
+  /*
+   * The sheet is half a millimetre under A4, which left a hairline of white under the red band.
+   * The band paints 4 mm further down (a shadow: no layout, so never a second page) and the paper
+   * edge cuts it off, so it always reaches the bottom edge (ADR-115).
+   */
+  .print-root .challan-sheet > footer {
+    box-shadow: 0 4mm 0 0 var(--color-brand);
+  }
+}

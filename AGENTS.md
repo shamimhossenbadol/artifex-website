@@ -50,6 +50,7 @@ Images: **Cloudflare R2**, served from `https://media.<domain>` (ADR-014). Image
 | Launch on artifexfurniturebd.com (new hosting + R2) | `docs/PRODUCTION-LAUNCH.md` |
 | Write code | `docs/11-CODING-STANDARDS.md` |
 | Know what to do next | `docs/12-DEVELOPMENT-ROADMAP.md` + `PROGRESS.md` |
+| Change the challan or invoice pages, their print or their sheets | `docs/features/print-sheets.md` (read first: printing broke several times) |
 | Build video, price options, reviews or showroom visitors (Phase 10) | `docs/features/phase-10-growth-features.md` |
 | Test | `docs/TESTING-GUIDELINES.md` |
 | Know why something is the way it is | `DECISIONS.md` |

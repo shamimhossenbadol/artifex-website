@@ -5,7 +5,8 @@ export {
   challanDateInput as invoiceDateInput,
   formatChallanDate as formatInvoiceDate,
 } from "./challan";
-import { formatChallanDate } from "./challan";
+import { formatChallanDate, itemField, type FieldErrors } from "./challan";
+export { itemField, type FieldErrors } from "./challan";
 
 // No item limit (ADR-085): the admin adds as many rows as needed; the measured one-page check
 // (ADR-077) warns when the sheet no longer fits.
@@ -276,6 +277,47 @@ export function invoiceProblems(draft: InvoiceDraft): string[] {
   if (totals.discount > totals.subtotal) problems.push("The discount is more than the subtotal.");
   if (!formatChallanDate(draft.date)) problems.push("Choose the date.");
   return problems;
+}
+
+/** Key of a re-advance row's field in FieldErrors ("readvance.2.amount"). */
+export function reAdvanceField(key: number, field: string): string {
+  return `readvance.${key}.${field}`;
+}
+
+/**
+ * Errors shown under the fields themselves (ADR-128), keyed by field ("customerName", "discount",
+ * itemField(...), reAdvanceField(...)). Empty when the invoice can print. Same rules as
+ * invoiceProblems, which lists them as sentences.
+ */
+export function invoiceFieldErrors(draft: InvoiceDraft): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!draft.customerName.trim()) errors.customerName = "Enter the customer's name.";
+  if (!formatChallanDate(draft.date)) errors.date = "Choose the date.";
+  const items = filledInvoiceItems(draft.items);
+  if (items.length === 0) {
+    // On the first row; "items" (no field) only if there are no rows at all.
+    const first = draft.items[0];
+    errors[first ? itemField(first.key, "description") : "items"] = "Enter at least one item.";
+  }
+  for (const item of items) {
+    const qty = parseAmount(item.quantity);
+    if (!isValid(qty) || !qty) errors[itemField(item.key, "quantity")] = "Above 0 (e.g. 2.5).";
+    if (!isValid(parseAmount(item.unitPrice))) {
+      errors[itemField(item.key, "unitPrice")] = item.unitPrice.trim()
+        ? "Not a valid price (2 decimals max)."
+        : "Enter the unit price.";
+    }
+  }
+  const totals = invoiceTotals(draft);
+  if (Number.isNaN(parseAmount(draft.discount))) errors.discount = "Not a valid amount.";
+  else if (totals.discount > totals.subtotal) errors.discount = "More than the subtotal.";
+  if (Number.isNaN(parseAmount(draft.advance))) errors.advance = "Not a valid amount.";
+  for (const row of filledReAdvances(draft.reAdvances)) {
+    if (!parseAmount(row.amount))
+      errors[reAdvanceField(row.key, "amount")] = "Enter an amount above 0.";
+    if (!formatChallanDate(row.date)) errors[reAdvanceField(row.key, "date")] = "Choose the date.";
+  }
+  return errors;
 }
 
 /**

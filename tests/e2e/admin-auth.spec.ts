@@ -614,7 +614,8 @@ test("challan: fill, preview, print only the sheet, keep the form, clear on dema
     };
   });
   await page.getByRole("button", { name: "Print challan" }).click();
-  await expect(page.getByText("Add the customer's name.")).toBeVisible();
+  // ADR-128: the error sits under the field itself.
+  await expect(page.getByText("Enter the customer's name.")).toBeVisible();
 
   await page.getByLabel("Name", { exact: true }).fill("E2E Customer");
   await page.getByLabel("Phone").fill("01711-223344");
@@ -662,6 +663,28 @@ test("challan: fill, preview, print only the sheet, keep the form, clear on dema
   await expect(preview.getByText("E2E Customer")).toHaveCount(0);
 });
 
+// --- ADR-128: Next keeps a page you leave alive but hidden. Visiting the invoice and then the
+// challan once left both print copies in <body>, and each hid the other: a blank print.
+test("print sheets: one print copy after moving between invoice and challan", async ({ page }) => {
+  await signIn(page, EMAIL!, NEW_PASSWORD);
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.goto("/admin/invoice");
+  await page.waitForLoadState("networkidle");
+  for (const [link, root] of [
+    ["Challan", "#challan-print-root"],
+    ["Invoice", "#invoice-print-root"],
+    ["Challan", "#challan-print-root"],
+  ] as const) {
+    await page.getByRole("link", { name: link, exact: true }).first().click();
+    await expect(page.locator("body > .print-root")).toHaveCount(1);
+    await expect(page.locator(root)).toHaveCount(1);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(root)).toBeVisible();
+    await expect(page.locator(root + " .challan-sheet")).toBeVisible();
+    await page.emulateMedia({ media: "screen" });
+  }
+});
+
 // --- ADR-067: invoice. Same flow as the challan: built in the browser, printed, then cleared. ---
 
 test("invoice: items × prices, discount and advance, print only the sheet, keep the form", async ({
@@ -680,7 +703,8 @@ test("invoice: items × prices, discount and advance, print only the sheet, keep
     };
   });
   await page.getByRole("button", { name: "Print invoice" }).click();
-  await expect(page.getByText("Add the customer's name.")).toBeVisible();
+  // ADR-128: the error sits under the field itself.
+  await expect(page.getByText("Enter the customer's name.")).toBeVisible();
 
   await page.getByLabel("Name", { exact: true }).fill("E2E Invoice Customer");
   await page.getByLabel("Item 1").fill("Mk-1 Fabrics");

@@ -11,7 +11,10 @@ import {
   formatInvoiceNumber,
   invoiceNumberInput,
   INVOICE_UNITS,
+  invoiceFieldErrors,
   invoiceProblems,
+  itemField,
+  reAdvanceField,
   invoiceTotals,
   lineTotal,
   parseAmount,
@@ -325,5 +328,57 @@ describe("saved invoice search (ADR-096)", () => {
     expect(savedInvoiceSearchSchema.safeParse("01878077889").success).toBe(true);
     expect(savedInvoiceSearchSchema.safeParse("   ").success).toBe(false);
     expect(savedInvoiceSearchSchema.safeParse("x".repeat(81)).success).toBe(false);
+  });
+});
+
+describe("invoiceFieldErrors (ADR-128)", () => {
+  const reAdvance = (over: Partial<InvoiceReAdvance> = {}): InvoiceReAdvance => ({
+    key: 7,
+    amount: "5000",
+    date: "2026-12-01",
+    method: "cash",
+    ...over,
+  });
+
+  it("is empty when the invoice can print", () => {
+    expect(invoiceFieldErrors(draft())).toEqual({});
+  });
+
+  it("puts each error on its own field", () => {
+    const errors = invoiceFieldErrors(
+      draft({
+        customerName: "",
+        items: [item({ quantity: "0", unitPrice: "" })],
+        discount: "abc",
+        reAdvances: [reAdvance({ amount: "x", date: "" })],
+      }),
+    );
+    expect(errors).toEqual({
+      customerName: "Enter the customer's name.",
+      [itemField(1, "quantity")]: "Above 0 (e.g. 2.5).",
+      [itemField(1, "unitPrice")]: "Enter the unit price.",
+      discount: "Not a valid amount.",
+      [reAdvanceField(7, "amount")]: "Enter an amount above 0.",
+      [reAdvanceField(7, "date")]: "Choose the date.",
+    });
+  });
+
+  it("flags a discount above the subtotal on the discount field", () => {
+    expect(invoiceFieldErrors(draft({ discount: "999999" })).discount).toBe(
+      "More than the subtotal.",
+    );
+  });
+
+  it("blocks printing exactly when invoiceProblems does", () => {
+    const drafts = [
+      draft(),
+      draft({ customerName: "" }),
+      draft({ items: [] }),
+      draft({ advance: "1.234" }),
+      draft({ reAdvances: [reAdvance({ date: "" })] }),
+    ];
+    for (const d of drafts) {
+      expect(Object.keys(invoiceFieldErrors(d)).length > 0).toBe(invoiceProblems(d).length > 0);
+    }
   });
 });

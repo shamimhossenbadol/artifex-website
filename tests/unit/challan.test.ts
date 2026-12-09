@@ -3,11 +3,13 @@
 import { describe, expect, it } from "vitest";
 import {
   challanDateInput,
+  challanFieldErrors,
   challanProblems,
   challanTitle,
   commonUnit,
   filledItems,
   formatChallanDate,
+  itemField,
   parseQuantity,
   totalQuantity,
   type ChallanDraft,
@@ -104,5 +106,39 @@ describe("ready to print", () => {
       "Choose the date.",
     ]);
     expect(challanProblems({ ...ready, items: [item("")] })).toContain("Add at least one item.");
+  });
+});
+
+describe("challanFieldErrors (ADR-128)", () => {
+  it("is empty when the challan can print", () => {
+    expect(challanFieldErrors(ready)).toEqual({});
+  });
+
+  it("puts each error on its own field", () => {
+    const sofa = item("Sofa", "0");
+    const errors = challanFieldErrors({ ...ready, customerName: " ", date: "", items: [sofa] });
+    expect(Object.keys(errors).sort()).toEqual(
+      ["customerName", "date", itemField(sofa.key, "quantity")].sort(),
+    );
+  });
+
+  it("asks for an item on the first row when none is filled", () => {
+    const blank = item("");
+    expect(challanFieldErrors({ ...ready, items: [blank] })).toEqual({
+      [itemField(blank.key, "description")]: "Enter at least one item.",
+    });
+  });
+
+  it("blocks printing exactly when challanProblems does", () => {
+    const drafts = [
+      ready,
+      { ...ready, customerPhone: "" },
+      { ...ready, items: [item("A", "1000")] },
+    ];
+    for (const draft of drafts) {
+      expect(Object.keys(challanFieldErrors(draft)).length > 0).toBe(
+        challanProblems(draft).length > 0,
+      );
+    }
   });
 });

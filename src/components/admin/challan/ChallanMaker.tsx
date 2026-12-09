@@ -4,8 +4,7 @@
 // portalled under <body>, see globals.css), and the form stays filled after printing
 // until "Clear" (ADR-073).
 import { Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Input } from "@/components/ui/Input";
@@ -15,7 +14,8 @@ import {
   CHALLAN_KINDS,
   MAX_CHALLAN_ITEMS,
   challanDateInput,
-  challanProblems,
+  challanFieldErrors,
+  itemField,
   commonUnit,
   filledItems,
   totalQuantity,
@@ -25,7 +25,7 @@ import {
 } from "@/lib/challan";
 import { INVOICE_UNITS } from "@/lib/invoice";
 import type { ChallanProductOption } from "@/server/services/challan.service";
-import { PrintPageStyle } from "../print/Letterhead";
+import { PRINT_NOT_READY, PrintPortal, printRootReady } from "../print/PrintPortal";
 import { SegmentedSwitch } from "../SegmentedSwitch";
 import { CHALLAN_PREVIEW_ID, ChallanSheet, sheetOverflows } from "./ChallanSheet";
 
@@ -57,8 +57,6 @@ function newDraft(at: Date): ChallanDraft {
   };
 }
 
-const subscribeNothing = () => () => {};
-
 export function ChallanMaker({
   business,
   products,
@@ -71,15 +69,13 @@ export function ChallanMaker({
   const listId = useId();
   // Same starting date on the server and in the browser (from the request time).
   const [draft, setDraft] = useState<ChallanDraft>(() => newDraft(new Date(issuedAt)));
+  // Errors show under the fields after the first Print press, then update as you type (ADR-128).
   const [showProblems, setShowProblems] = useState(false);
+  const [printFailed, setPrintFailed] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   // The challan is exactly one A4 page: the preview is measured to make sure everything fits.
   const [overflows, setOverflows] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
-  const isBrowser = useSyncExternalStore(
-    subscribeNothing,
-    () => true,
-    () => false,
-  );
 
   // Printing keeps the form (ADR-073): reprint or adjust freely; "Clear" starts a new challan.
 
@@ -96,13 +92,25 @@ export function ChallanMaker({
     };
   }, []);
 
+  const fieldErrors = challanFieldErrors(draft);
+  const errors = showProblems ? fieldErrors : {};
+  const errorCount = Object.keys(fieldErrors).length;
   const problems = [
-    ...challanProblems(draft),
+    // "items" has no field to sit under (no item rows at all).
+    ...(fieldErrors.items ? [fieldErrors.items] : []),
+    ...(errorCount > 0
+      ? [
+          errorCount === 1
+            ? "Fix the field marked in red."
+            : `Fix the ${errorCount} fields marked in red.`,
+        ]
+      : []),
     ...(overflows
       ? [
           "Too much for one A4 page: remove an item, shorten the address or item notes, or turn off driver details.",
         ]
       : []),
+    ...(printFailed ? [PRINT_NOT_READY] : []),
   ];
   const set = <K extends keyof ChallanDraft>(key: K, value: ChallanDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -117,16 +125,30 @@ export function ChallanMaker({
   const printLabel = draft.kind === "gatepass" ? "Print gate pass" : "Print challan";
 
   function print() {
-    if (problems.length > 0) {
+    if (errorCount > 0 || overflows) {
       setShowProblems(true);
+      // Take the admin to the first field to fix (Field marks it aria-invalid).
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+        first?.focus();
+        first?.scrollIntoView({ block: "center" });
+      });
       return;
     }
+    // Never send a blank page (ADR-128): the print copy must be in the page, alone, with a sheet.
+    if (!printRootReady(CHALLAN_PRINT_ROOT_ID)) {
+      setPrintFailed(true);
+      return;
+    }
+    setPrintFailed(false);
     window.print();
   }
 
   return (
     <div className="grid items-start gap-8 xl:grid-cols-[minmax(22rem,26rem)_1fr]">
       <form
+        ref={formRef}
+        noValidate
         className="flex flex-col gap-6"
         onSubmit={(event) => {
           event.preventDefault();
@@ -143,7 +165,7 @@ export function ChallanMaker({
 
         <section className="admin-card flex flex-col gap-5 p-5">
           <h2 className="text-h3">Customer</h2>
-          <Field label="Name">
+          <Field label="Name" error={errors.customerName}>
             <Input
               value={draft.customerName}
               onChange={(e) => set("customerName", e.target.value)}
@@ -151,7 +173,7 @@ export function ChallanMaker({
               autoComplete="off"
             />
           </Field>
-          <Field label="Phone">
+          <Field label="Phone" error={errors.customerPhone}>
             <Input
               type="tel"
               inputMode="tel"
@@ -161,7 +183,7 @@ export function ChallanMaker({
               autoComplete="off"
             />
           </Field>
-          <Field label="Delivery address">
+          <Field label="Delivery address" error={errors.customerAddress}>
             <Textarea
               value={draft.customerAddress}
               onChange={(e) => set("customerAddress", e.target.value)}
@@ -190,7 +212,10 @@ export function ChallanMaker({
           <ol className="flex flex-col gap-4">
             {draft.items.map((item, index) => (
               <li key={item.key} className="border-line flex flex-col gap-3 border-b pb-4">
-                <Field label={`Item ${index + 1}`}>
+                <Field
+                  label={`Item ${index + 1}`}
+                  error={errors[itemField(item.key, "description")]}
+                >
                   <Input
                     list={listId}
                     value={item.description}
@@ -201,7 +226,7 @@ export function ChallanMaker({
                 </Field>
                 {/* Quantity (up to two decimals) and unit, like the invoice (ADR-098). */}
                 <div className="grid grid-cols-2 gap-2">
-                  <Field label="Qty">
+                  <Field label="Qty" error={errors[itemField(item.key, "quantity")]}>
                     <Input
                       inputMode="decimal"
                       value={item.quantity}
@@ -265,7 +290,7 @@ export function ChallanMaker({
 
         <section className="admin-card flex flex-col gap-5 p-5">
           <h2 className="text-h3">Details</h2>
-          <Field label="Date">
+          <Field label="Date" error={errors.date}>
             <Input type="date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
           </Field>
           <Field
@@ -328,7 +353,7 @@ export function ChallanMaker({
           )}
         </section>
 
-        {(showProblems || overflows) && problems.length > 0 && (
+        {(showProblems || overflows || printFailed) && problems.length > 0 && (
           <ul
             role="alert"
             className="border-danger/40 bg-danger/5 text-small text-danger flex flex-col gap-1 rounded-md border px-4 py-3"
@@ -351,6 +376,7 @@ export function ChallanMaker({
               // A new one keeps the Challan / Gate Pass choice (ADR-098).
               setDraft((d) => ({ ...newDraft(new Date()), kind: d.kind }));
               setShowProblems(false);
+              setPrintFailed(false);
             }}
           >
             <RotateCcw aria-hidden strokeWidth={1.5} className="size-4" />
@@ -371,15 +397,10 @@ export function ChallanMaker({
         </div>
       </section>
 
-      {/* The print copy: a direct child of <body>, the only thing shown when printing. */}
-      {isBrowser &&
-        createPortal(
-          <div id={CHALLAN_PRINT_ROOT_ID}>
-            <PrintPageStyle />
-            <ChallanSheet draft={draft} business={business} />
-          </div>,
-          document.body,
-        )}
+      {/* The print copy: the only thing shown when printing (ADR-128, print-sheets.md). */}
+      <PrintPortal id={CHALLAN_PRINT_ROOT_ID}>
+        <ChallanSheet draft={draft} business={business} />
+      </PrintPortal>
     </div>
   );
 }

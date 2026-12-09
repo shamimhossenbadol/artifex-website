@@ -135,3 +135,36 @@ export function challanProblems(draft: ChallanDraft): string[] {
   if (!formatChallanDate(draft.date)) problems.push("Choose the date.");
   return problems;
 }
+
+/**
+ * Errors shown under the fields themselves (ADR-128), keyed by field: "customerName", "date",
+ * and `itemField(key, "description" | "quantity")` for an item row. Empty when the challan can
+ * print. Same rules as challanProblems, which lists them as sentences.
+ */
+export type FieldErrors = Record<string, string>;
+
+/** Key of an item row's field in FieldErrors ("item.3.quantity"). */
+export function itemField(key: number, field: string): string {
+  return `item.${key}.${field}`;
+}
+
+export function challanFieldErrors(draft: ChallanDraft): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!draft.customerName.trim()) errors.customerName = "Enter the customer's name.";
+  if (!draft.customerPhone.trim()) errors.customerPhone = "Enter the customer's phone number.";
+  if (!draft.customerAddress.trim()) errors.customerAddress = "Enter the delivery address.";
+  const items = filledItems(draft.items);
+  if (items.length === 0) {
+    // On the first row; "items" (no field) only if there are no rows at all.
+    const first = draft.items[0];
+    errors[first ? itemField(first.key, "description") : "items"] = "Enter at least one item.";
+  }
+  for (const item of items) {
+    if (parseQuantity(item.quantity) === null) {
+      errors[itemField(item.key, "quantity")] =
+        `Above 0, up to ${MAX_CHALLAN_QUANTITY} (2 decimals max).`;
+    }
+  }
+  if (!formatChallanDate(draft.date)) errors.date = "Choose the date.";
+  return errors;
+}

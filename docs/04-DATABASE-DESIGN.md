@@ -139,7 +139,7 @@ model BlogPost {
   @@index([status, publishedAt])
 }
 
-model HomeHero {                      // singleton, id = 1
+model HomeHero {                      // singleton, id = 1; image-only hero since ADR-130: only `heading` (screen-reader h1) is edited, the rest feed the no-photo fallback
   id            Int     @id @default(1)
   eyebrow       String? @db.VarChar(60)
   heading       String  @db.VarChar(120)
@@ -265,6 +265,7 @@ model Invoice {                       // saved invoices and quotations, reopened
 
 ### Phase 10 additions (ADR-102 to ADR-105)
 - `Product.youtubeVideoId CHAR(11) NULL`: the YouTube video ID only (ADR-102).
+- `Product.showSalesCount BOOLEAN DEFAULT false` and `Product.salesCount INT DEFAULT 0` (ADR-129, migration `20261211010000_product_sales_count`): the admin-entered "units sold in the last 30 days" card on the product page, shown only when `showSalesCount` is on and `salesCount > 0`. The count is typed by the admin (0–99,999), not computed from leads or orders.
 - `Product.hasPriceOptions BOOLEAN DEFAULT false` + table `ProductPriceOption` (id, productId → Product cascade, label VARCHAR(40), price INT, discountPrice INT NULL, sortOrder; index productId+sortOrder). With options, the product's regularPrice/discountPrice/effectivePrice are the cheapest option's (ADR-103).
 - Table `ShowroomVisit` (id, day DATE, salesman VARCHAR(60), salesmanKey VARCHAR(60) lower-cased, visitors INT, source "app" | "admin", createdAt, updatedAt; unique day+salesmanKey; index day). One row per salesman per Dhaka day; re-sending updates it (ADR-105). Leads add their head count to it and it never drops below that (ADR-112).
 - Table `ShowroomLead` (ADR-112): id, clientId VARCHAR(36) unique (app UUID, idempotent retries), day DATE, salesman/salesmanKey VARCHAR(60), visitors INT, name VARCHAR(80)?, phone VARCHAR(11)? (01XXXXXXXXX), interests JSON, productId → Product (SET NULL), productName VARCHAR(150)?, status VARCHAR(12) (sold, advance, hot, follow_up, browsing, lost), amount INT?, lostReason VARCHAR(20)?, followUpAt DATE?, source/budget VARCHAR(12)?, details JSON (status block, furniture and curtain fields), note VARCHAR(500)?, createdBy "app" | "admin", createdAt, updatedAt. Indexes: day; salesmanKey+day; status+followUpAt; productId. Option values: `src/lib/showroom-leads.ts`.

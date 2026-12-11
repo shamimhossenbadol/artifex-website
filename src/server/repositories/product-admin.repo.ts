@@ -102,6 +102,8 @@ const EDIT_SELECT = {
   seoTitle: true,
   youtubeVideoId: true,
   hasPriceOptions: true,
+  showSalesCount: true,
+  salesCount: true,
   updatedAt: true,
   category: { select: { slug: true, isActive: true } },
   images: {
@@ -146,6 +148,8 @@ export type ProductData = {
   seoTitle: string | null;
   youtubeVideoId: string | null;
   hasPriceOptions: boolean;
+  showSalesCount: boolean;
+  salesCount: number;
 };
 
 export type ProductChildren = {

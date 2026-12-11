@@ -60,8 +60,13 @@ export type ProductListing = {
   pageCount: number;
 };
 
-export type ProductDetailVM = Omit<ProductDetailRow, "images" | "category" | "categoryId"> & {
+export type ProductDetailVM = Omit<
+  ProductDetailRow,
+  "images" | "category" | "categoryId" | "showSalesCount" | "salesCount"
+> & {
   href: string;
+  /** ADR-129: units sold in the last 30 days, or null when the card is off (or the count is 0). */
+  recentSales: number | null;
   category: { id: number; name: string; slug: string; href: string };
   images: (ProductImageVM & { id: number })[];
 };
@@ -145,9 +150,10 @@ async function loadProduct(slug: string): Promise<ProductDetailVM | null> {
 }
 
 function toDetailVM(row: ProductDetailRow): ProductDetailVM {
-  const { images, category, categoryId, ...rest } = row;
+  const { images, category, categoryId, showSalesCount, salesCount, ...rest } = row;
   return {
     ...rest,
+    recentSales: showSalesCount && salesCount > 0 ? salesCount : null,
     href: productHref(row.slug),
     category: { id: categoryId, ...category, href: categoryHref(category.slug) },
     images: images.map((i) => ({ ...i })),

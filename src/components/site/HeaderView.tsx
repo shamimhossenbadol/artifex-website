@@ -50,7 +50,8 @@ export function HeaderView({
           <div className="justify-self-start">
             <MobileMenuButton />
           </div>
-          <Logo variant="lockup" priority />
+          {/* ARTIFEX only, like desktop (ADR-131); the link's name stays the full business name. */}
+          <Logo priority className="h-8" />
           <SearchButton className="-mr-2 justify-self-end" iconClassName="size-6" />
         </Container>
 

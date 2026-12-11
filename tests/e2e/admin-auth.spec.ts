@@ -176,13 +176,10 @@ test("homepage editor saves the hero and validates new banners", async ({ page }
   await page.goto("/admin/homepage");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Homepage");
 
-  // The live preview follows the heading field.
-  const heading = page.getByLabel("Heading", { exact: true });
-  const original = await heading.inputValue();
-  await heading.fill(`${original} preview`);
-  await expect(page.getByText(`${original} preview`)).toBeVisible();
-  await heading.fill(original);
-  await page.getByRole("button", { name: "Save hero" }).click();
+  // ADR-130: image-only hero; the heading is the one text field left (screen readers and search).
+  await expect(page.getByLabel("Heading", { exact: true })).not.toHaveValue("");
+  await expect(page.getByLabel("Main button text")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save heading" }).click();
   await expect(page.getByText("Hero saved. The homepage is updated.").first()).toBeVisible();
   // Hero photos are managed as a list of slides (ADR-039); uploads need R2, so not exercised here.
   await expect(page.getByRole("heading", { name: "Hero photos" })).toBeVisible();

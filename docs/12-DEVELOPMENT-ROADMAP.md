@@ -162,6 +162,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10d Customer reviews: collect page, moderation, homepage carousel, /reviews, product reviews (ADR-104)
 - [x] 10e Showroom visitor leads: who, interest, status (sold / advance / hot / follow-up / browsing / lost + reason), follow-ups, analytics, CSV, app API; leads count for their salesman (ADR-112, docs/features/showroom-leads.md)
 - [x] 10q Soft coupon check card, one-line coupon steps, no footer lines on the lead app's review screens (ADR-127)
+- [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)
 - [x] 10o Review coupons: one-time review links from the lead app (gift QR), coupon on submit, admin reveal-once and on/off switch (ADR-125, docs/features/review-coupons.md)

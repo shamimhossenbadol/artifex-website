@@ -5,10 +5,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 
 ## [Unreleased]
 
+### Added
+- 2026-12-11 — Product pages can show a small "30 units sold in the last 30 days" card under the order buttons. Admin → Products → Sales activity: switch it on per product and type the number (ADR-129).
+
 ### Fixed
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-11 — The homepage hero is now photos only on every screen (no text or buttons over the photos) and a fixed banner shape: 3:2 on phones, 2:1 from tablets up. The admin Hero section keeps only the hidden page heading; upload 2400 × 1200 px banners (ADR-130).
+- 2026-12-11 — The header shows "ARTIFEX" on phones too, without "FURNITURE" (ADR-131).
 - 2026-12-09 — Challan and invoice forms show each error under its field and jump to the first one. Printed sheets use darker labels and rules for low-quality printers (ADR-128).
 - 2026-12-08 — Admin "Check a coupon" card in soft sand instead of dark; coupon steps left-aligned on one line each; the lead app's review screens drop their footer lines (review link, "for customers who bought") (ADR-127).
 - 2026-12-08 — Review and coupon pages redesigned for phones: the review form is a card with the stars on top, a reward strip on salesmen's links, and the coupon shows as a ticket in a centred dialog. The admin Coupons page has counters, a dark "Check a coupon" card and no "How it works" panel. Form fields no longer make iPhones zoom in (ADR-126).

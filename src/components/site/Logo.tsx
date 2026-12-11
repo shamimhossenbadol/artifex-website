@@ -7,10 +7,10 @@ import wordmark from "@/assets/brand/artifex-wordmark.svg";
 
 type LogoProps = {
   /**
-   * "wordmark": A + RTIFEX only (desktop header). "lockup": the wordmark followed by FURNITURE on the
-   * same line, matching RTIFEX (mobile header, ADR-045). "full": with "Decor your dreams" (footer).
+   * "wordmark": ARTIFEX only (the header on every screen, ADR-131). "full": with "Decor your
+   * dreams" (footer).
    */
-  variant?: "wordmark" | "lockup" | "full";
+  variant?: "wordmark" | "full";
   /** Header logo: preloaded so it shows with the first paint (the footer one stays lazy). */
   priority?: boolean;
   className?: string;
@@ -22,31 +22,6 @@ type LogoProps = {
  */
 export function Logo({ variant = "wordmark", priority = false, className }: LogoProps) {
   const src = variant === "full" ? fullLogo : wordmark;
-  if (variant === "lockup") {
-    return (
-      <Link
-        href="/"
-        className={cn("inline-flex shrink-0 items-start py-1", className)}
-        aria-label={`${SITE_NAME}, home`}
-      >
-        <Image
-          src={wordmark}
-          alt=""
-          className="h-8 w-auto"
-          preload={priority}
-          loading={priority ? "eager" : "lazy"}
-          draggable={false}
-        />
-        {/*
-          Same line and cap height as "RTIFEX", in the logo red; the F is enlarged like the A of
-          ARTIFEX and shares the baseline (ADR-045).
-        */}
-        <span aria-hidden className="text-logo-word text-brand mt-[var(--logo-word-top)] ml-1.5">
-          <span className="text-logo-first">F</span>urniture
-        </span>
-      </Link>
-    );
-  }
   return (
     <Link
       href="/"

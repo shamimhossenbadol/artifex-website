@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Homepage" };
 
 const SECTION_TITLE = "text-ink text-[15px] font-semibold tracking-tight";
 
-/** Homepage editor (07 §3.5): hero text, hero photos (ADR-039) and promo banners. */
+/** Homepage editor (07 §3.5): hero heading, hero photos (ADR-039, ADR-130) and promo banners. */
 export default async function HomepageAdminPage() {
   await requireAdmin();
   const [hero, slides, banners] = await Promise.all([
@@ -31,12 +31,12 @@ export default async function HomepageAdminPage() {
           <h2 id="hero-title" className={SECTION_TITLE}>
             Hero
           </h2>
-          <HeroForm hero={hero} imagePath={slides[0]?.path ?? null} />
+          <HeroForm hero={hero} />
         </section>
 
         <AdminPanel
           title="Hero photos"
-          hint={`Up to ${MAX_HERO_SLIDES} wide room photos, at least 1600 px wide. Saved instantly.`}
+          hint={`Up to ${MAX_HERO_SLIDES} banner images, best at 2400 × 1200 px (2:1). Phones crop the sides to 3:2, so keep the subject in the middle. Saved instantly.`}
         >
           <HeroSlides slides={slides} max={MAX_HERO_SLIDES} />
         </AdminPanel>

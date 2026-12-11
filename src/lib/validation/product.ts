@@ -48,6 +48,16 @@ const optionalPrice = z
   .transform((v) => (v === "" ? null : Number(v)))
   .refine((v) => v === null || v <= MAX_PRICE, "That price is too high");
 
+/** ADR-129: the "units sold in the last 30 days" count. Blank → 0; whole numbers only. */
+export const MAX_SALES_COUNT = 99_999;
+const salesCount = z
+  .string()
+  .optional()
+  .transform((v) => (v ?? "").trim().replace(/[,\s]/g, ""))
+  .refine((v) => v === "" || /^\d+$/.test(v), "Use a whole number")
+  .transform((v) => (v === "" ? 0 : Number(v)))
+  .refine((v) => v <= MAX_SALES_COUNT, "That number is too high");
+
 /** Any common YouTube link (or a bare ID) → the 11-character video ID; blank → null (ADR-102). */
 const youtubeVideo = z
   .string()
@@ -126,6 +136,8 @@ export const productSchema = z
     isNewArrival: checkbox,
     seoTitle: optionalText(70),
     youtubeUrl: youtubeVideo,
+    showSalesCount: checkbox,
+    salesCount,
     // Only sent with the "options" price type.
     priceOptions: z
       .string()
@@ -134,6 +146,13 @@ export const productSchema = z
       .pipe(jsonArray(priceOptionSchema, MAX_PRICE_OPTIONS, "price options")),
   })
   .superRefine((v, ctx) => {
+    if (v.showSalesCount && v.salesCount < 1) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Add how many were sold, or turn the card off",
+        path: ["salesCount"],
+      });
+    }
     if (v.priceType === "options") {
       if (v.priceOptions.length < MIN_PRICE_OPTIONS) {
         ctx.addIssue({

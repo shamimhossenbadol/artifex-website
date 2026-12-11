@@ -99,7 +99,7 @@ The admin has its own, richer skin; the public site doesn't use any of it.
 ## 6. Imagery guidelines
 
 - Product photos: shown **square (1:1) everywhere** (cards, gallery, thumbnails, search results, admin preview; ADR-057), centre-cropped, so shoot or crop them square with the product centred; at least 1600 px on the long edge, on neutral/lifestyle backgrounds. Consistent lighting matters more than quantity.
-- Hero: 16:9 desktop / 4:5 mobile crop (art-directed via two image fields if needed later; v1 uses `object-cover` with a focal point centred).
+- Hero (ADR-130): 2:1 from md (capped at 85vh) / 3:2 on phones, `object-cover` centred; upload 2400 × 1200 px banners with the subject in the middle.
 - Blog covers: 3:2.
 - Category tiles: 4:5 with the category name overlaid bottom-left on a subtle dark scrim (`linear-gradient` allowed **only** here, for text legibility).
 
@@ -109,7 +109,7 @@ The admin has its own, richer skin; the public site doesn't use any of it.
 
 ## 8. Logo (ADR-022)
 
-The real logo is in use: `src/components/site/Logo.tsx` renders `src/assets/brand/artifex-wordmark.svg` (desktop header: 40 px wordmark in a 64 px bar; mobile header: the **lockup**, the 32 px wordmark followed on the same line by "FURNITURE" in the logo red, bold caps matched to the RTIFEX cap height and baseline, ADR-045) and `artifex-logo.svg` with the "DECOR YOUR DREAMS" tagline (footer, 56 px). Brand red `--color-brand: #D2161E` is for the logo only. Favicons are generated from the "A" mark. Keep clear space of at least half the logo height around it, and never recolour or stretch it.
+The real logo is in use: `src/components/site/Logo.tsx` renders `src/assets/brand/artifex-wordmark.svg` (header: the "ARTIFEX" wordmark alone, 40 px on desktop and 32 px on phones, in a 64 px bar; the mobile "FURNITURE" lockup of ADR-045 was removed by ADR-131. The link's accessible name stays "Artifex Furniture, home", and metadata keeps "Artifex Furniture") and `artifex-logo.svg` with the "DECOR YOUR DREAMS" tagline (footer, 56 px). Brand red `--color-brand: #D2161E` is for the logo only. Favicons are generated from the "A" mark. Keep clear space of at least half the logo height around it, and never recolour or stretch it.
 
 ### Previous text wordmark (retired)
 

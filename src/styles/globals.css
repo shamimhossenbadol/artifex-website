@@ -113,21 +113,6 @@
     line-height: 2rem;
   }
 }
-/* "FURNITURE" after the header wordmark, matching the RTIFEX letters (ADR-045). Logo only. */
-@utility text-logo-word {
-  --logo-word-top: 1.075rem;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 0.875rem;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-/* The enlarged first letter of "FURNITURE" (echoes the logo's big A); line height 0 keeps the baseline. */
-@utility text-logo-first {
-  font-size: 1.6em;
-  line-height: 0;
-}
 @utility text-eyebrow {
   font-family: var(--font-sans);
   font-weight: 500;

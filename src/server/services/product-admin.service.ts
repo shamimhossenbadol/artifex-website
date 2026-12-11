@@ -138,6 +138,8 @@ function toData(
     seoTitle: input.seoTitle,
     youtubeVideoId: input.youtubeVideoId,
     hasPriceOptions: input.hasPriceOptions,
+    showSalesCount: input.showSalesCount,
+    salesCount: input.salesCount,
   };
 }
 
@@ -232,6 +234,8 @@ export async function duplicateProduct(id: number): Promise<SaveResult<{ id: num
     seoTitle: source.seoTitle,
     youtubeVideoId: source.youtubeVideoId,
     hasPriceOptions: source.hasPriceOptions,
+    showSalesCount: source.showSalesCount,
+    salesCount: source.salesCount,
     priceOptions: source.priceOptions,
   };
   const newId = await insertProduct(toData(input, categoryName, null, new Date()), input);

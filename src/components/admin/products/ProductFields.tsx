@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { MAX_SPECS, initialPriceType } from "@/lib/validation/product";
+import { MAX_SALES_COUNT, MAX_SPECS, initialPriceType } from "@/lib/validation/product";
 import { youtubeWatchUrl } from "@/lib/youtube";
 import type { AdminProductRow, CategoryOption } from "@/server/services/product-admin.service";
 import { AdminField, FormSection } from "../AdminForm";
@@ -100,6 +100,36 @@ export function ProductFields({
             placeholder="https://www.youtube.com/watch?v=…"
             autoCapitalize="none"
             spellCheck={false}
+          />
+        </AdminField>
+      </FormSection>
+
+      <FormSection
+        title="Sales activity"
+        description="A small card under the order buttons, such as “30 units sold in the last 30 days”."
+      >
+        <label className={CHECK}>
+          <input
+            type="checkbox"
+            name="showSalesCount"
+            defaultChecked={product?.showSalesCount ?? false}
+            className={BOX}
+          />
+          Show the sales card on this product
+        </label>
+        <AdminField
+          name="salesCount"
+          label="Units sold in the last 30 days"
+          hint="Update it yourself when the number changes. Hidden while the box above is off."
+        >
+          <Input
+            name="salesCount"
+            inputMode="numeric"
+            pattern="[0-9,]*"
+            defaultValue={product?.salesCount ? String(product.salesCount) : ""}
+            maxLength={String(MAX_SALES_COUNT).length + 1}
+            placeholder="30"
+            className="max-w-40"
           />
         </AdminField>
       </FormSection>

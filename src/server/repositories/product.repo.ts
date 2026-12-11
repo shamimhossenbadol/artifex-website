@@ -72,6 +72,8 @@ export const PRODUCT_DETAIL_SELECT = {
   seoTitle: true,
   youtubeVideoId: true,
   hasPriceOptions: true,
+  showSalesCount: true,
+  salesCount: true,
   priceOptions: {
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     select: { id: true, label: true, price: true, discountPrice: true },

@@ -168,6 +168,22 @@ describe("productSchema", () => {
   it("only accepts the two statuses", () => {
     expect(errorPaths({ status: "ARCHIVED" })).toContain("status");
   });
+
+  it("reads the sales activity card (ADR-129)", () => {
+    const off = input();
+    expect(off.showSalesCount).toBe(false);
+    expect(off.salesCount).toBe(0);
+    const on = input({ showSalesCount: "on", salesCount: " 1,230 " });
+    expect(on.showSalesCount).toBe(true);
+    expect(on.salesCount).toBe(1230);
+    // A count may be kept while the card is off.
+    expect(input({ salesCount: "30" }).salesCount).toBe(30);
+    expect(errorPaths({ showSalesCount: "on", salesCount: "" })).toContain("salesCount");
+    expect(errorPaths({ showSalesCount: "on", salesCount: "0" })).toContain("salesCount");
+    expect(errorPaths({ salesCount: "2.5" })).toContain("salesCount");
+    expect(errorPaths({ salesCount: "-3" })).toContain("salesCount");
+    expect(errorPaths({ salesCount: "100000" })).toContain("salesCount");
+  });
 });
 
 describe("adminProductQuerySchema", () => {

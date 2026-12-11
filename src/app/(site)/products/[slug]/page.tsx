@@ -9,6 +9,7 @@ import { OptionPricing } from "@/components/product/OptionPricing";
 import { ProductGrid } from "@/components/product/ProductGrid";
 import { CustomQuoteCard } from "@/components/product/CustomQuoteCard";
 import { ProductInquiry } from "@/components/product/ProductInquiry";
+import { SalesActivity } from "@/components/product/SalesActivity";
 import { PreviewBanner } from "@/components/site/PreviewBanner";
 import { TrackProductView } from "@/components/site/SiteTracker";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -204,6 +205,10 @@ async function ProductDetail({ params, searchParams }: Props) {
                   quote={price.kind === "onRequest"}
                 />
               </>
+            )}
+            {/* ADR-129: admin-entered sales count, under the call link. */}
+            {product.recentSales !== null && (
+              <SalesActivity units={product.recentSales} className="mt-4" />
             )}
           </div>
         </div>

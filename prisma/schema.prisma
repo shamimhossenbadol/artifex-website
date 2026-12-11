@@ -61,6 +61,8 @@ model Product {
   seoTitle          String?        @db.VarChar(70)
   youtubeVideoId    String?        @db.Char(11)        // ADR-102: the video ID only, never a URL
   hasPriceOptions   Boolean        @default(false)     // ADR-103: priced per option; price columns = cheapest option
+  showSalesCount    Boolean        @default(false)     // ADR-129: show the "units sold in the last 30 days" card
+  salesCount        Int            @default(0)         // ADR-129: admin-entered; shown only when showSalesCount and > 0
   images            ProductImage[]
   priceOptions      ProductPriceOption[]
   reviews           Review[]

@@ -202,6 +202,7 @@ model SiteSetting {                   // singleton, id = 1
   ogImagePath           String? @db.VarChar(255)
   facebookPixelId       String? @db.VarChar(20)       // Meta Pixel ID, digits only (ADR-040)
   reviewCouponsEnabled  Boolean @default(true)        // ADR-125: invited reviews earn a coupon
+  salesBumpedOn         String? @db.Char(10)          // ADR-132: Dhaka day ("YYYY-MM-DD") of the last daily sales bump
   updatedAt             DateTime @updatedAt
 }
 

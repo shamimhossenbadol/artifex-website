@@ -6,12 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-11 — The sales numbers now grow on their own: once a day, the first time the admin panel opens, 5 random products with the sales card on get +1. Opening the panel again that day changes nothing; the admin can still type any number (ADR-132).
 - 2026-12-11 — Product pages can show a small "30 units sold in the last 30 days" card under the order buttons. Admin → Products → Sales activity: switch it on per product and type the number (ADR-129).
 
 ### Fixed
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-11 — The homepage banner is now 2:1 on every screen, so one 2400 × 1200 px image shows whole on phones and computers with nothing cut off (ADR-133).
 - 2026-12-11 — The homepage hero is now photos only on every screen (no text or buttons over the photos) and a fixed banner shape: 3:2 on phones, 2:1 from tablets up. The admin Hero section keeps only the hidden page heading; upload 2400 × 1200 px banners (ADR-130).
 - 2026-12-11 — The header shows "ARTIFEX" on phones too, without "FURNITURE" (ADR-131).
 - 2026-12-09 — Challan and invoice forms show each error under its field and jump to the first one. Printed sheets use darker labels and rules for low-quality printers (ADR-128).

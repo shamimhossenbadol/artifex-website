@@ -6,7 +6,8 @@
 //
 // Images only on every screen (ADR-130, superseding ADR-089): no text, buttons or scrim over the
 // photos, just the dots at the foot; the heading is screen-reader only. A fixed banner shape so
-// standard banner images fit: 3:2 on phones, 2:1 from md (at most 85% of the screen height).
+// one banner image fits every screen: 2:1 on phones, tablets and desktops alike (ADR-133), so the
+// whole 2400 × 1200 image always shows, with nothing cropped.
 // The first photo is the LCP image: preloaded and never faded in; other photos load when they're
 // shown or next in line.
 import Image from "next/image";
@@ -33,8 +34,8 @@ function subscribeReducedMotion(onChange: () => void) {
 }
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Banner shape (ADR-130): 3:2 on phones, 2:1 from md, capped at 85% of the screen height. */
-const HERO_FRAME = "relative isolate h-[66.667vw] overflow-hidden bg-sand md:h-[min(50vw,85vh)]";
+/** Banner shape (ADR-133, amending ADR-130): 2:1 on every screen, never cropped. */
+const HERO_FRAME = "relative isolate aspect-[2/1] w-full overflow-hidden bg-sand";
 
 export function HeroSlider({
   slides,

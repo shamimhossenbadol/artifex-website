@@ -99,7 +99,7 @@ The admin has its own, richer skin; the public site doesn't use any of it.
 ## 6. Imagery guidelines
 
 - Product photos: shown **square (1:1) everywhere** (cards, gallery, thumbnails, search results, admin preview; ADR-057), centre-cropped, so shoot or crop them square with the product centred; at least 1600 px on the long edge, on neutral/lifestyle backgrounds. Consistent lighting matters more than quantity.
-- Hero (ADR-130): 2:1 from md (capped at 85vh) / 3:2 on phones, `object-cover` centred; upload 2400 × 1200 px banners with the subject in the middle.
+- Hero (ADR-133): 2:1 on every screen, `object-cover`; upload 2400 × 1200 px banners (shown whole, nothing cropped).
 - Blog covers: 3:2.
 - Category tiles: 4:5 with the category name overlaid bottom-left on a subtle dark scrim (`linear-gradient` allowed **only** here, for text legibility).
 

@@ -11,6 +11,7 @@ import { logoutAction } from "@/server/actions/auth.actions";
 import wordmark from "@/assets/brand/artifex-wordmark.svg";
 import { cn } from "@/lib/utils";
 import { AdminNav, AdminNavLinks, SIDEBAR_IDLE, SIDEBAR_ITEM } from "./AdminNav";
+import { DailySalesBump } from "./DailySalesBump";
 import { ToastProvider } from "./Toaster";
 
 const DRAWER_ID = "admin-drawer";
@@ -59,6 +60,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <ToastProvider>
+      <DailySalesBump />
       {/* Desktop sidebar: fixed to the viewport, never scrolls. */}
       <aside className="admin-sidebar fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-hidden px-4 pt-6 pb-4 lg:flex">
         <div className="mb-6 px-2">

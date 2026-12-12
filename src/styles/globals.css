@@ -348,6 +348,49 @@
   }
 }
 
+/*
+  Desktop header over the homepage photo slider (ADR-135). While the page has the slider
+  ([data-hero-overlay], in the server HTML) and it isn't scrolled past yet (HeroSlider sets
+  [data-hero-passed]), the header is transparent with ivory links over a soft espresso fade, so
+  the photo shows behind it. Unlayered, so it wins over the header's utility classes. Phones and
+  tablets keep the solid header; the "More" panel keeps its own colours.
+*/
+@media (min-width: 64rem) {
+  .site-header::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2.5rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-espresso) 55%, transparent),
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 300ms var(--ease-out);
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header {
+    background-color: transparent;
+    border-color: transparent;
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header::before {
+    opacity: 1;
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header .hero-tint {
+    color: var(--color-bg);
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header .hero-tint:hover {
+    color: var(--color-gold);
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header :focus-visible {
+    outline-color: var(--color-bg);
+  }
+  html:has([data-hero-overlay]):not([data-hero-passed]) .site-header .hero-tint-line {
+    border-color: color-mix(in oklab, var(--color-bg) 35%, transparent);
+  }
+}
+
 /* Mobile menu drawer (05 §2): slides in from the left; the page behind can't scroll. */
 dialog.drawer[open] {
   animation: drawer-in 200ms var(--ease-out);

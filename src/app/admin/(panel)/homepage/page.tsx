@@ -36,7 +36,7 @@ export default async function HomepageAdminPage() {
 
         <AdminPanel
           title="Hero photos"
-          hint={`Up to ${MAX_HERO_SLIDES} banner images, 2400 × 1200 px (2:1). The same image shows whole on phones and computers, nothing is cut off. Saved instantly.`}
+          hint={`Up to ${MAX_HERO_SLIDES} banner images, 2400 × 1200 px (2:1). The same image shows whole on phones and computers; on computers the menu sits over the top strip, so keep it calm. Saved instantly.`}
         >
           <HeroSlides slides={slides} max={MAX_HERO_SLIDES} />
         </AdminPanel>

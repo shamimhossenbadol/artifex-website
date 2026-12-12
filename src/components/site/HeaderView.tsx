@@ -21,9 +21,9 @@ export type HeaderViewProps = {
 };
 
 const ICON_LINK =
-  "inline-flex size-11 items-center justify-center text-ink transition-colors hover:text-walnut";
+  "hero-tint inline-flex size-11 items-center justify-center text-ink transition-colors hover:text-walnut";
 const NAV_LINK =
-  "inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors hover:text-walnut";
+  "hero-tint inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors hover:text-walnut";
 
 /**
  * Presentational header (05 §2). Also rendered with empty data as the streaming fallback, so it
@@ -43,8 +43,12 @@ export function HeaderView({
   // stays as an icon next to the Inquire button.
   return (
     <>
-      {/* Always compact (64 px) and sticky; no scroll script. */}
-      <header className="bg-bg border-line sticky top-0 z-40 border-b">
+      {/*
+        Always compact (64 px) and sticky. On desktop over the homepage photo slider it starts
+        transparent with ivory links and turns solid once the slider is scrolled past (ADR-135;
+        styles in globals.css: .site-header, .hero-tint).
+      */}
+      <header className="site-header bg-bg border-line sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300">
         {/* Mobile: [Menu] [Logo] [Search] */}
         <Container className="grid h-16 grid-cols-[1fr_auto_1fr] items-center lg:hidden">
           <div className="justify-self-start">
@@ -98,7 +102,7 @@ export function HeaderView({
                   key={link.href}
                   className={
                     index === 0 && categories.length > 0
-                      ? "border-line border-l pl-5 xl:pl-7"
+                      ? "hero-tint-line border-line border-l pl-5 xl:pl-7"
                       : undefined
                   }
                 >
@@ -110,7 +114,7 @@ export function HeaderView({
             </ul>
           </nav>
           <div className="flex items-center gap-1">
-            <SearchButton />
+            <SearchButton className="hero-tint" />
             {telHref && (
               <a href={telHref} className={ICON_LINK}>
                 <Phone aria-hidden strokeWidth={1.5} className="size-5" />

@@ -12,6 +12,8 @@
 
 **Desktop header** (h-16, sticky, always compact with a bottom border; it no longer changes size on scroll, owner request 2026-11-13):
 `[Logo]   Sofas · Dining · Chairs · Beds · Curtains · Chandeliers   [Search icon] [Phone icon] [WhatsApp button "Inquire"]`
+
+**Over the homepage slider (ADR-135, lg+):** while the photo slider is under it, the header is transparent with no border, its links and icons ivory (gold on hover) over a soft espresso fade, and the slider starts at the very top of the page (pulled up 64 px). Once the slider is scrolled out from under it, it turns back to the solid ivory header above (300 ms fade). Phones and tablets, the text-only hero and every other page keep the solid header.
 - Category links come from active categories (max 6; extras go under "More"), except those in `HEADER_HIDDEN_CATEGORIES` (`src/config/site.ts`; currently Chairs, ADR-035). After the categories, a thin divider and **Journal · About · Contact**.
 - **No top utility bar** (ADR-026): the logo row is the only header row, for a cleaner premium look. Journal, About and Contact sit in the main header row after the categories (ADR-035) and in the mobile menu; the phone number is the phone icon in the header.
 

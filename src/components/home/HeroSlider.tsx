@@ -34,8 +34,14 @@ function subscribeReducedMotion(onChange: () => void) {
 }
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Banner shape (ADR-133, amending ADR-130): 2:1 on every screen, never cropped. */
-const HERO_FRAME = "relative isolate aspect-[2/1] w-full overflow-hidden bg-sand";
+/**
+ * Banner shape (ADR-133, amending ADR-130): 2:1 on every screen, never cropped. From lg it slides
+ * up 64 px under the sticky header, which is transparent over it (ADR-135).
+ */
+const HERO_FRAME = "relative isolate aspect-[2/1] w-full overflow-hidden bg-sand lg:-mt-16";
+
+/** The header's height: once the slider's bottom passes under it, the header turns solid. */
+const HEADER_PX = 64;
 
 export function HeroSlider({
   slides,
@@ -53,6 +59,25 @@ export function HeroSlider({
   const [held, setHeld] = useState(false); // hovered or focused
   const [cycle, setCycle] = useState(0); // restarts the timer after a manual change
   const touchX = useRef<number | null>(null);
+  const frame = useRef<HTMLElement>(null);
+
+  // ADR-135: `data-hero-passed` on <html> while the slider is scrolled out from under the header,
+  // so the desktop header turns solid (CSS in globals.css). The transparent state needs no JS:
+  // it comes from `data-hero-overlay` in the server HTML, so the first paint is already right.
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const observer = new IntersectionObserver(
+      ([entry]) => root.toggleAttribute("data-hero-passed", !entry?.isIntersecting),
+      { rootMargin: `-${HEADER_PX}px 0px 0px 0px` },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.removeAttribute("data-hero-passed");
+    };
+  }, []);
   // Server render: assume motion is allowed; the browser value takes over after hydration.
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
@@ -90,6 +115,8 @@ export function HeroSlider({
 
   return (
     <section
+      ref={frame}
+      data-hero-overlay=""
       aria-labelledby={labelledBy}
       aria-roledescription="carousel"
       className={HERO_FRAME}

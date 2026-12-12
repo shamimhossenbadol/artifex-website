@@ -13,6 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-12 — Admin product form: Sales activity is one compact row; after "Save product" on a new product, its edit page opens with the photo upload highlighted and ready; Beds start with five filled-in specifications (Master Size Bed, Mahogany Wood & Garjan Board, Artificial Leather, 6 × 7 Feet, Integrated Neon Light) (ADR-136).
 - 2026-12-12 — On computers the homepage menu bar now sits over the hero photos: transparent with ivory links, turning back to the solid bar once you scroll past the photos (ADR-135).
 - 2026-12-12 — The sales card on product pages now reads "Chosen by 30 homes and counting" with a house icon, with no "last 30 days"; counts from 100 show as "120+ homes". The admin field is "Homes that chose this piece" (ADR-134).
 - 2026-12-11 — The homepage banner is now 2:1 on every screen, so one 2400 × 1200 px image shows whole on phones and computers with nothing cut off (ADR-133).

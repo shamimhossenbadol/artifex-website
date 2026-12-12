@@ -63,7 +63,7 @@ export async function createProductAction(
   return {
     ok: true,
     data: { id: result.data.id },
-    message: "Product created. Open it to add photos.",
+    message: "Product created. Add its photos now.",
   };
 }
 

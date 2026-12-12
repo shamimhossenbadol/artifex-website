@@ -252,8 +252,20 @@ describe("defaultSpecsFor", () => {
     expect(isUntouchedSpecValue("Product Type", "Sofa")).toBe(false);
   });
 
+  it("starts beds with five filled-in rows (ADR-136)", () => {
+    expect(defaultSpecRowsFor("beds")).toEqual([
+      { label: "Product Type", value: "Master Size Bed" },
+      { label: "Frame Material", value: "Mahogany Wood & Garjan Board" },
+      { label: "Upholstery", value: "Artificial Leather" },
+      { label: "Bed Size", value: "6 × 7 Feet" },
+      { label: "Lighting", value: "Integrated Neon Light" },
+    ]);
+    expect(isUntouchedSpecValue("Bed Size", "6 × 7 Feet")).toBe(true);
+    expect(isUntouchedSpecValue("Bed Size", "5 × 7 Feet")).toBe(false);
+  });
+
   it("gives other categories no default rows", () => {
-    expect(defaultSpecsFor("beds")).toEqual([]);
+    expect(defaultSpecsFor("chairs")).toEqual([]);
     expect(defaultSpecsFor(null)).toEqual([]);
   });
 });

@@ -42,11 +42,22 @@ const SOFA_VALUES: Record<string, string> = {
   "Pillow Filling": "Fiber Cotton Pillow",
 };
 
-const VALUES: Record<string, Record<string, string>> = { sofas: SOFA_VALUES };
+/** Bed rows (ADR-136), every one with the usual value filled in; the admin changes what differs. */
+const BED_VALUES: Record<string, string> = {
+  "Product Type": "Master Size Bed",
+  "Frame Material": "Mahogany Wood & Garjan Board",
+  Upholstery: "Artificial Leather",
+  "Bed Size": "6 × 7 Feet",
+  Lighting: "Integrated Neon Light",
+};
+const BED_SPECS = Object.keys(BED_VALUES);
+
+const VALUES: Record<string, Record<string, string>> = { sofas: SOFA_VALUES, beds: BED_VALUES };
 
 const DEFAULTS: Record<string, string[]> = {
   sofas: SOFA_SPECS, // ADR-075
   "dining-tables": DINING_TABLE_SPECS, // ADR-059
+  beds: BED_SPECS, // ADR-136
 };
 
 /** Row labels a new product in this category starts with. */

@@ -165,6 +165,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10t Daily sales bump (+1 on 5 random products once a day, ADR-132) and a 2:1 hero on every screen (ADR-133)
 - [x] 10u Sales card wording: "Chosen by N homes and counting", all-time (ADR-134)
 - [x] 10v Desktop header transparent over the homepage slider, solid after it (ADR-135)
+- [x] 10w Compact Sales activity, photo upload right after creating a product, bed spec presets (ADR-136)
 - [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)

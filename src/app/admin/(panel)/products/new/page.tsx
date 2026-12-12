@@ -26,7 +26,7 @@ export default async function NewProductPage({ searchParams }: PageProps<"/admin
       </AdminSaveBar>
       <AdminPageHeader
         title="Add product"
-        description="Save the details first, then open the product from the list to add its photos."
+        description="Save the details first; the photo upload opens right after."
       />
       <div className="max-w-3xl">
         {categories.length === 0 ? (
@@ -37,7 +37,8 @@ export default async function NewProductPage({ searchParams }: PageProps<"/admin
           <AdminForm
             action={createProductAction}
             submitLabel="Save product"
-            redirectTo="/admin/products"
+            // ADR-136: straight on to the new product's photos, with the upload ready.
+            redirectTo="/admin/products/{id}?added=1"
             submitSlot="product-save"
             guardUnsaved
           >

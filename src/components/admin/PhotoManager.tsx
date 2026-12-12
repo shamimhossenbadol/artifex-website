@@ -7,7 +7,7 @@
 import { ArrowDown, ArrowUp, Check, ImageUp, Loader2, Star, TriangleAlert, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type DragEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type DragEvent } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -64,6 +64,7 @@ export function PhotoManager({
   emptyMessage,
   deleteDescription,
   aspect = "aspect-[4/3]",
+  ready = false,
 }: {
   images: ManagedPhoto[];
   max: number;
@@ -74,6 +75,12 @@ export function PhotoManager({
   deleteDescription: string;
   /** Thumbnail shape, close to how the photo is shown on the site. */
   aspect?: string;
+  /**
+   * The item was just created (ADR-136): bring the upload into view, highlight it and focus
+   * "Choose photos", so one click or Enter opens the file picker. (Browsers only open a file picker
+   * from a click or key press, so it can't open by itself.)
+   */
+  ready?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -81,6 +88,14 @@ export function PhotoManager({
   const [dragging, setDragging] = useState(false);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const chooseRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    const zone = chooseRef.current;
+    zone?.scrollIntoView({ block: "center" });
+    zone?.querySelector("button")?.focus({ preventScroll: true });
+  }, [ready]);
 
   const uploading = queue.some((q) => q.status === "waiting" || q.status === "uploading");
   const room =
@@ -160,6 +175,7 @@ export function PhotoManager({
   return (
     <div className="flex flex-col gap-5" data-guard-ignore>
       <div
+        ref={chooseRef}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -168,10 +184,15 @@ export function PhotoManager({
         onDrop={onDrop}
         className={cn(
           "flex flex-col items-center gap-3 rounded-md border border-dashed px-4 py-8 text-center transition-colors",
-          dragging ? "border-ink bg-sand" : "border-line bg-bg",
+          dragging
+            ? "border-ink bg-sand"
+            : ready
+              ? "border-walnut bg-sand border-solid"
+              : "border-line bg-bg",
         )}
       >
         <ImageUp aria-hidden strokeWidth={1.5} className="text-walnut size-8" />
+        {ready && <p className="text-ink font-semibold">Saved. Now add the photos.</p>}
         <p className="text-ink-soft">
           Drag photos here, or <span className="sr-only">use the button to </span>choose them from
           your device.

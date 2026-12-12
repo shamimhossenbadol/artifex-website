@@ -104,34 +104,31 @@ export function ProductFields({
         </AdminField>
       </FormSection>
 
-      <FormSection
-        title="Sales activity"
-        description="A small card under the order buttons, such as “Chosen by 30 homes and counting”."
-      >
-        <label className={CHECK}>
-          <input
-            type="checkbox"
-            name="showSalesCount"
-            defaultChecked={product?.showSalesCount ?? false}
-            className={BOX}
-          />
-          Show the sales card on this product
-        </label>
-        <AdminField
-          name="salesCount"
-          label="Homes that chose this piece"
-          hint="Update it yourself when the number changes. Hidden while the box above is off."
-        >
-          <Input
-            name="salesCount"
-            inputMode="numeric"
-            pattern="[0-9,]*"
-            defaultValue={product?.salesCount ? String(product.salesCount) : ""}
-            maxLength={String(MAX_SALES_COUNT).length + 1}
-            placeholder="30"
-            className="max-w-40"
-          />
-        </AdminField>
+      {/* Compact like Video (ADR-136): the count and the on/off switch on one row, no helper text. */}
+      <FormSection title="Sales activity">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+          <div className="w-40">
+            <AdminField name="salesCount" label="Homes (sold)">
+              <Input
+                name="salesCount"
+                inputMode="numeric"
+                pattern="[0-9,]*"
+                defaultValue={product?.salesCount ? String(product.salesCount) : ""}
+                maxLength={String(MAX_SALES_COUNT).length + 1}
+                placeholder="30"
+              />
+            </AdminField>
+          </div>
+          <label className={CHECK}>
+            <input
+              type="checkbox"
+              name="showSalesCount"
+              defaultChecked={product?.showSalesCount ?? false}
+              className={BOX}
+            />
+            Show on the product page
+          </label>
+        </div>
       </FormSection>
 
       <FormSection title="Specifications">

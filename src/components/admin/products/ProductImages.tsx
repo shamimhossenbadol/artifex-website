@@ -14,10 +14,13 @@ export function ProductImages({
   productId,
   images,
   max,
+  ready = false,
 }: {
   productId: number;
   images: AdminProductImage[];
   max: number;
+  /** Just created: the upload is highlighted and focused (ADR-136). */
+  ready?: boolean;
 }) {
   const actions: PhotoActions = {
     upload: (file) => {
@@ -39,6 +42,7 @@ export function ProductImages({
       limitMessage={`Up to ${max} photos per product: 1 main photo and ${max - 1} gallery photos.`}
       emptyMessage="No photos yet. The first photo becomes the main photo."
       aspect="aspect-square"
+      ready={ready}
       deleteDescription="The photo is removed from the product and the website. This can't be undone."
     />
   );

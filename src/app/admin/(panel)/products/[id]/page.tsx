@@ -16,7 +16,10 @@ import { getCategoryOptions, getProductForEdit } from "@/server/services/product
 
 export const metadata: Metadata = { title: "Edit product" };
 
-export default async function EditProductPage({ params }: PageProps<"/admin/products/[id]">) {
+export default async function EditProductPage({
+  params,
+  searchParams,
+}: PageProps<"/admin/products/[id]">) {
   await requireAdmin();
   const id = idSchema.safeParse((await params).id);
   const [product, categories] = await Promise.all([
@@ -24,6 +27,8 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
     getCategoryOptions(),
   ]);
   if (!product) notFound();
+  // ADR-136: just created (from Add product), so the photo upload is ready and highlighted.
+  const justAdded = (await searchParams).added === "1";
   const live = product.status === "PUBLISHED" && product.category.isActive;
 
   return (
@@ -52,7 +57,12 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
           <h2 id="photos-title" className="text-ink mb-4 text-base font-semibold">
             Photos
           </h2>
-          <ProductImages productId={product.id} images={product.images} max={MAX_PRODUCT_IMAGES} />
+          <ProductImages
+            productId={product.id}
+            images={product.images}
+            max={MAX_PRODUCT_IMAGES}
+            ready={justAdded && product.images.length === 0}
+          />
         </section>
 
         {/* Keyed on updatedAt: a page restored from the router's cache (or after a change from the

@@ -5,7 +5,9 @@ import { Container } from "@/components/ui/Container";
 import type { HomeCategoryVM } from "@/server/services/home.service";
 
 /**
- * "Collections" (05 §3): a 3-column grid of tiles on phones and tablets, 6 across on desktop.
+ * "Collections" (05 §3): tiles stretch to fill the row (ADR-138): 3 square tiles a row on phones,
+ * one row of square tiles on tablets and wide 4:3 tiles on desktop (auto-fit, so 5 categories
+ * fill 5 columns).
  * Photos get a bottom scrim (the one place gradients are allowed, 03 §6); categories without a
  * photo show their line icon (ADR-029).
  */
@@ -18,13 +20,13 @@ export function CategoryTiles({ categories }: { categories: HomeCategoryVM[] }) 
         <h2 id="categories-heading" className="sr-only">
           Collections
         </h2>
-        <ul className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-6 lg:grid-cols-6">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(6rem,1fr))] gap-2 sm:gap-3 md:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] md:gap-4 lg:gap-6">
           {categories.map((category) => {
             return (
               <li key={category.slug}>
                 <Link
                   href={category.href}
-                  className="group bg-sand relative block aspect-square overflow-hidden md:aspect-[4/5]"
+                  className="group bg-sand relative block aspect-square overflow-hidden lg:aspect-[4/3]"
                 >
                   {category.imagePath ? (
                     <>
@@ -32,7 +34,7 @@ export function CategoryTiles({ categories }: { categories: HomeCategoryVM[] }) 
                         src={category.imagePath}
                         alt=""
                         fill
-                        sizes="(min-width:1024px) 16vw, 33vw"
+                        sizes="(min-width:768px) 20vw, 33vw"
                         className="object-cover transition-transform duration-500 ease-out motion-safe:md:group-hover:scale-[1.03]"
                       />
                       <div
@@ -51,8 +53,8 @@ export function CategoryTiles({ categories }: { categories: HomeCategoryVM[] }) 
                   <span
                     className={
                       category.imagePath
-                        ? "text-bg text-small md:text-h3 absolute inset-x-2 bottom-2 text-center leading-tight font-medium md:inset-x-4 md:bottom-4 md:text-left"
-                        : "text-ink text-small md:text-h3 absolute inset-x-1 bottom-2.5 text-center leading-tight font-medium md:bottom-5"
+                        ? "text-bg text-small md:text-body-lg xl:text-h3 absolute inset-x-2 bottom-2 text-center leading-tight font-medium md:inset-x-4 md:bottom-4 md:text-left"
+                        : "text-ink text-small md:text-body-lg xl:text-h3 absolute inset-x-1 bottom-2.5 text-center leading-tight font-medium md:bottom-5"
                     }
                   >
                     {category.name}

@@ -255,17 +255,15 @@ test("products: create a draft, publish it, duplicate and delete", async ({ page
   await page.getByLabel("Label of specification 1").fill("Fabric");
   await page.getByLabel("Value of “Fabric”").fill("Solid walnut");
   await page.getByRole("button", { name: "Save product" }).click();
-  // Saving goes back to the catalogue list (ADR-054); photos are added on the edit page.
-  await expect(page).toHaveURL(/\/admin\/products$/);
+  // ADR-136: saving a new product opens its edit page with the photo upload ready and focused.
+  await expect(page).toHaveURL(/\/admin\/products\/\d+\?added=1$/);
   await expect(shown(page.getByText("Product created.")).first()).toBeVisible();
-  await shown(page.getByRole("link", { name: "E2E Walnut Bench" }))
-    .first()
-    .click();
-  await expect(page).toHaveURL(/\/admin\/products\/\d+$/);
   await expect(page.getByRole("heading", { name: "Photos" })).toBeVisible();
+  await expect(page.getByText("Saved. Now add the photos.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose photos" })).toBeFocused();
 
   // A draft isn't public.
-  const editUrl = page.url();
+  const editUrl = page.url().replace(/\?.*$/, "");
   await page.goto("/products/e2e-walnut-bench");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("We couldn't find that page");
   // …but the signed-in admin can preview it (F1.2), marked noindex.

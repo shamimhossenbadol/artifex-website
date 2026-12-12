@@ -68,7 +68,7 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - **Home categories:** shortcut to the category ordering and visibility.
 
 ### 3.6 Settings (tabs)
-- *Business*: name, tagline, about short, about page content.
+- *Business*: name, tagline, about short, about page content. Below the form, a **Daily sales bump** panel with an on/off switch that saves as soon as it is clicked (ADR-137); off stops the daily +1 (ADR-132) until it is switched on again.
 - *Contact*: phone, WhatsApp number (validated, with a "Test link" button that opens wa.me), email, default WhatsApp message, product message template (with placeholder help and a preview).
 - *Location*: address, city, map embed URL (with paste help: Google Maps → Share → Embed a map → copy the `src`), directions link, lat/lng, opening hours editor (rows: days, open, close, closed).
 - *Social*: Facebook (prefilled with the brand page), Instagram, YouTube.

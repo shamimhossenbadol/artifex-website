@@ -1,17 +1,26 @@
-// Daily sales bump queries (ADR-132). Touches SiteSetting.salesBumpedOn (the once-a-day claim)
-// and Product.salesCount, in one transaction so a failed bump doesn't use up the day.
+// Daily sales bump queries (ADR-132, ADR-137). Touches SiteSetting.salesBumpedOn (the once-a-day
+// claim), SiteSetting.salesBumpEnabled (the admin's on/off switch) and Product.salesCount; the
+// claim and the bump share one transaction so a failed bump doesn't use up the day.
 import { db } from "@/lib/db";
 import { MAX_SALES_COUNT } from "@/lib/validation/product";
 
-/** Cheap pre-check so most admin visits don't open a transaction. */
-export async function lastSalesBumpDay(): Promise<string | null> {
+/** Cheap pre-check so most admin visits don't open a transaction. On when settings don't exist. */
+export async function salesBumpState(): Promise<{ enabled: boolean; lastBumpedOn: string | null }> {
   const row = await db.siteSetting.findUnique({
     where: { id: 1 },
-    select: { salesBumpedOn: true },
+    select: { salesBumpEnabled: true, salesBumpedOn: true },
   });
-  return row?.salesBumpedOn ?? null;
+  return { enabled: row?.salesBumpEnabled ?? true, lastBumpedOn: row?.salesBumpedOn ?? null };
 }
 
+/** Saves the switch; false when the settings row doesn't exist yet. */
+export async function saveSalesBumpEnabled(enabled: boolean): Promise<boolean> {
+  const res = await db.siteSetting.updateMany({
+    where: { id: 1 },
+    data: { salesBumpEnabled: enabled },
+  });
+  return res.count === 1;
+}
 /**
  * Claims `today` and bumps the products `pick` chooses, atomically. The conditional update is the
  * lock: only one request per day changes the row, so parallel admin visits can't bump twice.
@@ -23,7 +32,12 @@ export async function claimAndBumpSales(
 ): Promise<string[] | null> {
   return db.$transaction(async (tx) => {
     const claimed = await tx.siteSetting.updateMany({
-      where: { id: 1, OR: [{ salesBumpedOn: null }, { salesBumpedOn: { not: today } }] },
+      // salesBumpEnabled here too: switching it off mid-request still wins.
+      where: {
+        id: 1,
+        salesBumpEnabled: true,
+        OR: [{ salesBumpedOn: null }, { salesBumpedOn: { not: today } }],
+      },
       data: { salesBumpedOn: today },
     });
     if (claimed.count === 0) return null;

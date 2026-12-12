@@ -34,7 +34,13 @@ export function homesLabel(units: number): string {
   return `${(Math.floor(n / 10) * 10).toLocaleString("en-US")}+ homes`;
 }
 
-/** True when the bump hasn't run yet on `today` (both "YYYY-MM-DD" Dhaka days). */
-export function bumpDue(lastBumpedOn: string | null, today: string): boolean {
-  return lastBumpedOn !== today;
+/**
+ * True when the bump should run on `today` (both "YYYY-MM-DD" Dhaka days): the admin hasn't
+ * switched it off (ADR-137) and it hasn't run yet today.
+ */
+export function bumpDue(
+  state: { enabled: boolean; lastBumpedOn: string | null },
+  today: string,
+): boolean {
+  return state.enabled && state.lastBumpedOn !== today;
 }

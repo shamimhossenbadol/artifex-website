@@ -23,9 +23,14 @@ describe("daily sales bump (ADR-132)", () => {
   });
 
   it("is due once per Dhaka day", () => {
-    expect(bumpDue(null, "2026-12-11")).toBe(true);
-    expect(bumpDue("2026-12-10", "2026-12-11")).toBe(true);
-    expect(bumpDue("2026-12-11", "2026-12-11")).toBe(false);
+    expect(bumpDue({ enabled: true, lastBumpedOn: null }, "2026-12-11")).toBe(true);
+    expect(bumpDue({ enabled: true, lastBumpedOn: "2026-12-10" }, "2026-12-11")).toBe(true);
+    expect(bumpDue({ enabled: true, lastBumpedOn: "2026-12-11" }, "2026-12-11")).toBe(false);
+  });
+
+  it("never runs while the admin has it switched off (ADR-137)", () => {
+    expect(bumpDue({ enabled: false, lastBumpedOn: null }, "2026-12-11")).toBe(false);
+    expect(bumpDue({ enabled: false, lastBumpedOn: "2026-12-10" }, "2026-12-11")).toBe(false);
   });
 
   it("picks n distinct items from the list", () => {

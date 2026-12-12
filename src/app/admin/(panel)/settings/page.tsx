@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import { AdminField, AdminForm, FormSection } from "@/components/admin/AdminForm";
+import { AdminPanel } from "@/components/admin/AdminPageHeader";
+import { InstantSwitch } from "@/components/admin/InstantSwitch";
 import { SettingsFrame } from "@/components/admin/settings/SettingsFrame";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
+import { setSalesBumpEnabledAction } from "@/server/actions/sales-activity.actions";
 import { saveSettingsAction } from "@/server/actions/settings.actions";
 import { requireAdmin } from "@/server/services/auth.service";
+import { isSalesBumpEnabled } from "@/server/services/sales-activity.service";
 import { getSettingsForEdit } from "@/server/services/settings-admin.service";
 
 export const metadata: Metadata = { title: "Settings · Business" };
 
-/** Settings → Business (07 §3.6): name, tagline, short intro, About page content. */
+/**
+ * Settings → Business (07 §3.6): name, tagline, short intro, About page content, and the daily
+ * sales bump switch (ADR-137), which saves on its own as soon as it is clicked.
+ */
 export default async function BusinessSettingsPage() {
   await requireAdmin();
-  const s = await getSettingsForEdit();
+  const [s, salesBump] = await Promise.all([getSettingsForEdit(), isSalesBumpEnabled()]);
   return (
     <SettingsFrame>
       <AdminForm action={saveSettingsAction}>
@@ -57,6 +64,18 @@ export default async function BusinessSettingsPage() {
           </AdminField>
         </FormSection>
       </AdminForm>
+      <AdminPanel
+        title="Daily sales bump"
+        className="mt-6"
+        action={
+          <InstantSwitch enabled={salesBump} label="Bump" action={setSalesBumpEnabledAction} />
+        }
+      >
+        <p className="text-small text-ink-soft">
+          When on, 5 products that show their sales card gain 1 sale each day. Turn it off and the
+          counts stay where they are; they only change when you edit a product.
+        </p>
+      </AdminPanel>
     </SettingsFrame>
   );
 }

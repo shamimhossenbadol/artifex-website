@@ -106,7 +106,7 @@ export function ProductFields({
 
       <FormSection
         title="Sales activity"
-        description="A small card under the order buttons, such as “30 units sold in the last 30 days”."
+        description="A small card under the order buttons, such as “Chosen by 30 homes and counting”."
       >
         <label className={CHECK}>
           <input
@@ -119,7 +119,7 @@ export function ProductFields({
         </label>
         <AdminField
           name="salesCount"
-          label="Units sold in the last 30 days"
+          label="Homes that chose this piece"
           hint="Update it yourself when the number changes. Hidden while the box above is off."
         >
           <Input

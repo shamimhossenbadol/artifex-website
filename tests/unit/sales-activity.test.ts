@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { bumpDue, DAILY_SALES_BUMP, pickRandom } from "@/lib/sales-activity";
+import { bumpDue, DAILY_SALES_BUMP, homesLabel, pickRandom } from "@/lib/sales-activity";
+
+describe("sales card count (ADR-134)", () => {
+  it("is exact below 100, with one home in the singular", () => {
+    expect(homesLabel(1)).toBe("1 home");
+    expect(homesLabel(2)).toBe("2 homes");
+    expect(homesLabel(30)).toBe("30 homes");
+    expect(homesLabel(99)).toBe("99 homes");
+  });
+
+  it("rounds down to the ten with a plus from 100", () => {
+    expect(homesLabel(100)).toBe("100+ homes");
+    expect(homesLabel(127)).toBe("120+ homes");
+    expect(homesLabel(1234)).toBe("1,230+ homes");
+    expect(homesLabel(99_999)).toBe("99,990+ homes");
+  });
+});
 
 describe("daily sales bump (ADR-132)", () => {
   it("bumps 5 products a day", () => {

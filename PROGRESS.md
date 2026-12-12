@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-11 |
+| **Last updated** | 2026-12-12 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -87,6 +87,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-12 — Code check: typecheck failed only on stale .next/dev/types for the deleted zz-hero-check page (cleared); lint and tests pass. ADR-134 sales card wording "Chosen by N homes and counting" (homesLabel, House icon, admin label) — lib/sales-activity.ts, product/SalesActivity.tsx, ProductFields.tsx, validation/product.ts and catalog.service.ts comments, tests, docs.
 - 2026-12-11 — ADR-132 daily sales bump (SiteSetting.salesBumpedOn, migration 20261211020000_daily_sales_bump, lib/sales-activity, sales-activity repo/service/action, DailySalesBump in AdminShell) and ADR-133 2:1 hero on every screen (HeroSlider, homepage hint); unit tests added — the bump itself is untested against a DB (no local DB), check it after deploy.
 - 2026-12-11 — ADR-129 sales activity card (Product.showSalesCount + salesCount, migration 20261211010000_product_sales_count, admin "Sales activity" section, SalesActivity card under the order buttons), ADR-130 image-only hero (3:2 phones, 2:1 md+, capped 85vh; admin keeps only the hidden heading), ADR-131 "ARTIFEX" wordmark in the mobile header. Typecheck, lint, 443 unit tests pass; checked at 360/768/1024/1440 px with a temporary mock page (deleted). Admin form not checked in a browser (no local DB). The migration runs on the next deploy — prisma/schema.prisma, migration, validation/product.ts, product(-admin) repos and services, catalog.service.ts, ProductFields.tsx, product/SalesActivity.tsx, products/[slug]/page.tsx, home/Hero.tsx, home/HeroSlider.tsx, admin/home/HeroForm.tsx, admin homepage page, site/Logo.tsx, HeaderView.tsx, globals.css, tests, docs
 - 2026-12-09 — Blank challan print fixed (after a visit to the invoice, two print copies hid each other; PrintPortal adds one only while its page is on screen, and it is checked before printing), errors under the fields on both forms, darker printer palette, print CSS in its own file, print rule book docs/features/print-sheets.md (ADR-128) — print/PrintPortal.tsx, styles/print-sheets.css, globals.css, ChallanMaker, InvoiceMaker, lib/challan.ts, lib/invoice.ts, tests, docs.

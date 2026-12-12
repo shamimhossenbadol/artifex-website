@@ -23,6 +23,17 @@ export function pickRandom<T>(
   return pool.slice(0, take);
 }
 
+/**
+ * The count on the product page's sales card (ADR-134): exact below 100 ("1 home", "30 homes"),
+ * rounded down to the ten with a plus from 100 ("120+ homes", "1,230+ homes"), which reads as
+ * modest rather than precise-sounding at larger sizes.
+ */
+export function homesLabel(units: number): string {
+  const n = Math.max(0, Math.floor(units));
+  if (n < 100) return `${n} ${n === 1 ? "home" : "homes"}`;
+  return `${(Math.floor(n / 10) * 10).toLocaleString("en-US")}+ homes`;
+}
+
 /** True when the bump hasn't run yet on `today` (both "YYYY-MM-DD" Dhaka days). */
 export function bumpDue(lastBumpedOn: string | null, today: string): boolean {
   return lastBumpedOn !== today;

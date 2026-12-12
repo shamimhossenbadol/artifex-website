@@ -65,7 +65,7 @@ export type ProductDetailVM = Omit<
   "images" | "category" | "categoryId" | "showSalesCount" | "salesCount"
 > & {
   href: string;
-  /** ADR-129: units sold in the last 30 days, or null when the card is off (or the count is 0). */
+  /** ADR-129: the all-time sales card count (ADR-134), or null when the card is off (or the count is 0). */
   recentSales: number | null;
   category: { id: number; name: string; slug: string; href: string };
   images: (ProductImageVM & { id: number })[];

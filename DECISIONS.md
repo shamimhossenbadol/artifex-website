@@ -1085,3 +1085,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner wants one standard banner size so the same image shows perfectly on phones and computers.
 **Decision:** The hero frame is `aspect-[2/1] w-full` on every screen (was 3:2 on phones and `min(50vw, 85vh)` from md). A 2400 × 1200 px image shows whole everywhere, with nothing cropped: 188 px tall at 375 px wide, 512 px at 1024, 720 px at 1440, 960 px at 1920. The admin hint asks for 2400 × 1200 px (2:1).
 **Consequences:** The banner is shorter on phones (188 px at 375 vs 250 px) and there is no 85vh cap, so on short laptops (1366 × 768) it fills most of the screen. Only the 1.06 slow zoom trims the edges a little while it plays.
+
+### ADR-134 — Sales card reads "Chosen by N homes and counting" (all-time)
+**Date:** 2026-12-12 · **Status:** Accepted (amends the wording of ADR-129)
+**Context:** The owner wants the sales card cleaner and more premium, without "in the last 30 days". Since the daily bump (ADR-132) only adds, a 30-day window couldn't stay true.
+**Decision:** `SalesActivity` shows a house icon (lucide `House`) and "**Chosen by 30 homes** and counting": an all-time count. `homesLabel` (`src/lib/sales-activity.ts`) gives "1 home", exact counts below 100, and from 100 rounds down to the ten with a plus ("120+ homes", "1,230+ homes") so large numbers read modest. No urgency words. The admin field is now "Homes that chose this piece". Same columns, validation and daily bump; no migration.
+**Consequences:** Copy only. Above 100 the card changes only every 10 bumps. Low counts (1–4) still show if the admin switches the card on.

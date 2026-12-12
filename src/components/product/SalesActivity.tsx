@@ -1,7 +1,9 @@
-// Sales activity card (ADR-129): "30 units sold in the last 30 days", under the inquiry buttons.
+// Sales activity card (ADR-129, wording ADR-134): "Chosen by 30 homes and counting", under the
+// inquiry buttons. An all-time count with no time window, since the daily bump (ADR-132) only adds.
 // The count is entered per product by the admin and shown only when switched on. Flat, on sand,
 // like the custom-quote card (ADR-063). Server component: no client JS.
-import { TrendingUp } from "lucide-react";
+import { House } from "lucide-react";
+import { homesLabel } from "@/lib/sales-activity";
 import { cn } from "@/lib/utils";
 
 export function SalesActivity({ units, className }: { units: number; className?: string }) {
@@ -16,13 +18,11 @@ export function SalesActivity({ units, className }: { units: number; className?:
         aria-hidden
         className="bg-bg text-walnut inline-flex size-8 shrink-0 items-center justify-center rounded-full"
       >
-        <TrendingUp strokeWidth={1.5} className="size-4" />
+        <House strokeWidth={1.5} className="size-4" />
       </span>
       <span>
-        <span className="font-semibold tabular-nums">
-          {units.toLocaleString("en-US")} {units === 1 ? "unit" : "units"} sold
-        </span>{" "}
-        <span className="text-ink-soft">in the last 30 days</span>
+        <span className="font-semibold tabular-nums">Chosen by {homesLabel(units)}</span>{" "}
+        <span className="text-ink-soft">and counting</span>
       </span>
     </p>
   );

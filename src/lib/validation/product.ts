@@ -48,7 +48,7 @@ const optionalPrice = z
   .transform((v) => (v === "" ? null : Number(v)))
   .refine((v) => v === null || v <= MAX_PRICE, "That price is too high");
 
-/** ADR-129: the "units sold in the last 30 days" count. Blank → 0; whole numbers only. */
+/** ADR-129: the sales card count ("Chosen by N homes", ADR-134). Blank → 0; whole numbers only. */
 export const MAX_SALES_COUNT = 99_999;
 const salesCount = z
   .string()

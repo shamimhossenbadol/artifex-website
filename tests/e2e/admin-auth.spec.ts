@@ -12,6 +12,7 @@ import {
 const EMAIL = process.env.E2E_ADMIN_EMAIL;
 const INITIAL = process.env.E2E_ADMIN_PASSWORD;
 const NEW_PASSWORD = "Walnut-Sofa-Testing-2026";
+const SHOWROOM_PIN = "582039"; // ADR-143
 
 // Every sign-in runs bcrypt (pure JS, cost 12). On a busy 2-core CI runner a few in a row can pass
 // the default 5 s assertion timeout, so this file waits longer.
@@ -454,7 +455,7 @@ test("dashboard shows visitor KPIs; the Pixel ID is validated and loads the pixe
 
 // --- ADR-046: delivery challan. Built in the browser, printed, then cleared; nothing is stored. ---
 
-test("showroom: log a customer in the admin, then from a connected phone (ADR-116)", async ({
+test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR-116, ADR-143)", async ({
   page,
   context,
 }) => {
@@ -463,6 +464,28 @@ test("showroom: log a customer in the admin, then from a connected phone (ADR-11
   await page.goto("/admin/showroom");
   // No visible title (ADR-109): the h1 is for screen readers; the page opens on the cards.
   await expect(page.getByRole("heading", { level: 1, name: "Showroom" })).toBeAttached();
+  // ADR-143: the report is locked until a Showroom PIN is set (fresh CI database) and entered.
+  await expect(page.getByRole("heading", { name: "Set a Showroom PIN first" })).toBeVisible();
+  await page.getByRole("link", { name: "Set the PIN" }).click();
+  await expect(page).toHaveURL(/\/admin\/settings#showroom-pin$/);
+  await page.getByLabel("Your admin password").fill(NEW_PASSWORD);
+  await page.getByLabel("New PIN", { exact: true }).fill(SHOWROOM_PIN);
+  await page.getByLabel("Confirm new PIN").fill(SHOWROOM_PIN);
+  await page.getByRole("button", { name: "Set PIN" }).click();
+  await expect(shown(page.getByText(/^Showroom PIN saved\./)).first()).toBeVisible();
+
+  // Setting it unlocked this browser. Lock it: the report and its CSV are refused until the PIN.
+  await page.goto("/admin/showroom");
+  await page.getByRole("button", { name: "Lock now" }).click();
+  await expect(page.getByRole("heading", { name: "Showroom is locked" })).toBeVisible();
+  expect((await page.request.get("/admin/showroom/leads.csv")).status()).toBe(403);
+  await page.getByLabel("PIN", { exact: true }).fill("246802");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByText("That PIN is incorrect.").first()).toBeVisible();
+  await page.getByLabel("PIN", { exact: true }).fill(SHOWROOM_PIN);
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByRole("button", { name: "Lock now" })).toBeVisible();
+  expect((await page.request.get("/admin/showroom/leads.csv")).status()).toBe(200);
   await page.waitForLoadState("networkidle");
 
   // The admin form: salesman, status, the status's questions, Submit.

@@ -13,6 +13,7 @@ import {
   requireAdmin,
   updateProfile,
 } from "@/server/services/auth.service";
+import { lockShowroom } from "@/server/services/showroom-pin.service";
 
 export async function loginAction(
   _prev: ActionResult | null,
@@ -27,6 +28,7 @@ export async function loginAction(
 
 export async function logoutAction(): Promise<void> {
   await clearSessionCookie();
+  await lockShowroom(); // the Showroom unlock never outlives the session (ADR-143)
   redirect("/admin/login");
 }
 

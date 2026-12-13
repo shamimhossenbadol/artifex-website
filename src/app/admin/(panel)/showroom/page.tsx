@@ -5,6 +5,8 @@ import { ShowroomChart } from "@/components/admin/showroom/ShowroomChart";
 import { ShowroomDayPanel, type LeadItem } from "@/components/admin/showroom/ShowroomDayPanel";
 import { ShowroomExploreForm } from "@/components/admin/showroom/ShowroomExploreForm";
 import { ShowroomInsights } from "@/components/admin/showroom/ShowroomInsights";
+import { ShowroomPinGate } from "@/components/admin/showroom/ShowroomPinGate";
+import { LockShowroomButton } from "@/components/admin/showroom/LockShowroomButton";
 import {
   ShowroomPhonesPanel,
   type PhoneSalesman,
@@ -21,6 +23,7 @@ import {
 } from "@/lib/showroom-explore";
 import { cn } from "@/lib/utils";
 import { requireAdmin } from "@/server/services/auth.service";
+import { getShowroomAccess } from "@/server/services/showroom-pin.service";
 import { getSalesmenWithPhones } from "@/server/services/showroom-device.service";
 import {
   exploreShowroom,
@@ -95,7 +98,17 @@ function Change({ change, versus }: { change: number | null; versus?: string }) 
  * every control loads in place without a page reload (ADR-109).
  */
 export default async function ShowroomPage({ searchParams }: PageProps<"/admin/showroom">) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // Showroom PIN (ADR-143): nothing below is loaded until this browser has entered it.
+  const access = await getShowroomAccess(admin);
+  if (access !== "open") {
+    return (
+      <>
+        <AdminPageHeader title="Showroom" srOnly />
+        <ShowroomPinGate pinSet={access === "locked"} />
+      </>
+    );
+  }
   const query = showroomExploreSchema.parse(await searchParams);
   const summary = await getShowroomSummary();
   const today = summary.date;
@@ -159,6 +172,9 @@ export default async function ShowroomPage({ searchParams }: PageProps<"/admin/s
   return (
     <>
       <AdminPageHeader title="Showroom" srOnly />
+      <div className="-mt-2 mb-2 flex justify-end">
+        <LockShowroomButton />
+      </div>
       <SoftNav>
         <dl className="admin-stagger mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 xl:grid-cols-5">
           {kpis.map((card) => (

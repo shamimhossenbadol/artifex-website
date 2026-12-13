@@ -13,6 +13,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-13 — Chandeliers (web address `chandelier`) now shows the chandelier icon: icons match by keyword, so singular, plural and longer names work (ADR-142).
+- 2026-12-13 — The admin Showroom report is locked by a 6-digit PIN: set it in Settings → Business, enter it once per browser (8 hours or until the browser closes), "Lock now" on the report. The salesmen's lead app is unchanged (ADR-143).
 - 2026-12-13 — Admin Homepage: the slider shows 2:1 previews numbered "Slide 1…6" with the menu strip shaded, holds up to 6 slides, and the page-heading form is gone. A new "Show the banners" choice puts the promo banners under the slider, under the categories or near the bottom (ADR-141).
 - 2026-12-13 — New line icons for Chandeliers and Bedroom Set (homepage tiles without a photo and the phone menu). The admin category form is shorter and cleaner: name and web address side by side, the tile photo beside the visibility options, and no Description field (ADR-140).
 - 2026-12-13 — Every page carries the Facebook domain verification tag, so Meta can verify artifexfurniturebd.com (ADR-139).

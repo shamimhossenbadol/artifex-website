@@ -3,23 +3,30 @@ import { AdminField, AdminForm, FormSection } from "@/components/admin/AdminForm
 import { AdminPanel } from "@/components/admin/AdminPageHeader";
 import { InstantSwitch } from "@/components/admin/InstantSwitch";
 import { SettingsFrame } from "@/components/admin/settings/SettingsFrame";
+import { ShowroomPinForm } from "@/components/admin/settings/ShowroomPinForm";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { setSalesBumpEnabledAction } from "@/server/actions/sales-activity.actions";
 import { saveSettingsAction } from "@/server/actions/settings.actions";
 import { requireAdmin } from "@/server/services/auth.service";
 import { isSalesBumpEnabled } from "@/server/services/sales-activity.service";
+import { isShowroomPinSet } from "@/server/services/showroom-pin.service";
 import { getSettingsForEdit } from "@/server/services/settings-admin.service";
 
 export const metadata: Metadata = { title: "Settings · Business" };
 
 /**
  * Settings → Business (07 §3.6): name, tagline, short intro, About page content, and the daily
- * sales bump switch (ADR-137), which saves on its own as soon as it is clicked.
+ * sales bump switch (ADR-137), which saves on its own as soon as it is clicked, and the Showroom
+ * PIN (ADR-143).
  */
 export default async function BusinessSettingsPage() {
   await requireAdmin();
-  const [s, salesBump] = await Promise.all([getSettingsForEdit(), isSalesBumpEnabled()]);
+  const [s, salesBump, pinSet] = await Promise.all([
+    getSettingsForEdit(),
+    isSalesBumpEnabled(),
+    isShowroomPinSet(),
+  ]);
   return (
     <SettingsFrame>
       <AdminForm action={saveSettingsAction}>
@@ -76,6 +83,18 @@ export default async function BusinessSettingsPage() {
           counts stay where they are; they only change when you edit a product.
         </p>
       </AdminPanel>
+      <div id="showroom-pin" className="mt-6 scroll-mt-24">
+        <AdminPanel
+          title="Showroom PIN"
+          hint={
+            pinSet
+              ? "A 6-digit PIN that locks the Showroom report. Changing it locks every other browser."
+              : "A 6-digit PIN that locks the Showroom report. Until it is set, the report stays locked."
+          }
+        >
+          <ShowroomPinForm pinSet={pinSet} />
+        </AdminPanel>
+      </div>
     </SettingsFrame>
   );
 }

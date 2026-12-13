@@ -1,11 +1,13 @@
 "use server";
-// Showroom leads from the admin (ADR-112, ADR-116): requireAdmin → Zod → service → revalidate.
+// Showroom leads from the admin (ADR-112, ADR-116): requireAdmin → Showroom PIN (ADR-143) → Zod →
+// service → revalidate.
 // The admin may log a customer on any past day (corrections) and change or delete any lead.
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { showroomDaySchema } from "@/lib/showroom";
 import { parseLead } from "@/lib/showroom-leads";
 import { requireAdmin } from "@/server/services/auth.service";
+import { SHOWROOM_LOCKED_ERROR, hasShowroomAccess } from "@/server/services/showroom-pin.service";
 import { changeLead, createLead, removeLead } from "@/server/services/showroom-lead.service";
 
 function refresh() {
@@ -26,7 +28,8 @@ export async function saveLeadAction(input: {
   date: string;
   lead: Record<string, unknown>;
 }): Promise<ActionResult<{ id: number }>> {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (!(await hasShowroomAccess(admin))) return { ok: false, error: SHOWROOM_LOCKED_ERROR };
   const parsed = parseLead(input.lead);
   if (!parsed.ok) {
     return {
@@ -57,7 +60,8 @@ export async function saveLeadAction(input: {
 }
 
 export async function deleteLeadAction(id: number): Promise<ActionResult> {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (!(await hasShowroomAccess(admin))) return { ok: false, error: SHOWROOM_LOCKED_ERROR };
   if (!validId(id)) return { ok: false, error: "That lead doesn't exist." };
   try {
     if (!(await removeLead(id, "admin"))) return { ok: false, error: "That lead doesn't exist." };

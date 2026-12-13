@@ -21,6 +21,12 @@ The public site is read-only. The attack surface is: **admin login** (brute forc
   - IP comes from `x-forwarded-for` (first hop), set by Apache/Passenger.
 - **Logout:** clears the cookie. "Logout everywhere" bumps `sessionVersion`.
 - **Password reset:** CLI only (07 §1).
+- **Showroom PIN (ADR-143):** a second lock over the admin Showroom report (`/admin/showroom`, its CSV and every showroom Server Action), on top of `requireAdmin()`. The salesmen's `/lead` app and `/api/showroom/*` are not affected (device keys, ADR-116).
+  - 6 digits, bcrypt cost 12 in `SiteSetting.showroomPinHash`; repeated digits and straight runs (123456, 987654) are refused.
+  - Unlock cookie `af_showroom`: an HS256 JWT with audience `showroom` (`{ sub, sv, pv }`), `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/admin`, no Max-Age (ends with the browser) and an 8-hour expiry. Checked against the admin id, `sessionVersion` and `SiteSetting.showroomPinVersion`, so a PIN change, "Log out everywhere" or a password change locks every browser; logout deletes it.
+  - Wrong PINs: 5 per admin or 20 per IP in 15 minutes lock unlocking for 15 minutes (`LoginAttempt` keys `showroom:admin:<id>`, `showroom:ip:<ip>`).
+  - The first PIN needs the admin's own password; changing it needs the current PIN, so another admin login can't take it over. Settings → Business → Showroom PIN.
+  - **Forgotten PIN:** reset on the server (SSH + MySQL), then set a new one in Settings with the admin password: `UPDATE SiteSetting SET showroomPinHash = NULL, showroomPinVersion = showroomPinVersion + 1 WHERE id = 1;`
 
 ## 3. Input validation
 

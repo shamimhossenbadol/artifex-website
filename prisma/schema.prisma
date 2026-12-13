@@ -205,6 +205,8 @@ model SiteSetting {                   // singleton, id = 1
   reviewCouponsEnabled  Boolean @default(true)        // ADR-125: invited reviews earn a coupon
   salesBumpedOn         String? @db.Char(10)          // ADR-132: Dhaka day ("YYYY-MM-DD") of the last daily sales bump
   salesBumpEnabled      Boolean @default(true)        // ADR-137: admin can stop the daily sales bump
+  showroomPinHash       String? @db.VarChar(100)      // ADR-143: bcrypt of the 6-digit Showroom PIN; null = not set yet
+  showroomPinVersion    Int     @default(1)           // ADR-143: bumped on every PIN change, so old unlocks stop working
   updatedAt             DateTime @updatedAt
 }
 

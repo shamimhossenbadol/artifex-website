@@ -2,6 +2,8 @@
 
 **Status:** Built. ADR-112 introduced leads; **ADR-116 made them short records, added the customer insights and the salesmen's web app with phone codes**, and retired the counts API. ADR-117 polished the admin lists, dropped the written findings and added the Google review QR screen to the app. This file is the reference for the admin page, the app and its API.
 
+> **ADR-143 (2026-12-13):** the admin report (`/admin/showroom`, CSV, admin save actions) needs the 6-digit Showroom PIN on top of the admin login; see 09 §2. The salesmen's app and `/api/showroom/*` are unchanged.
+
 ## 1. The record
 
 One lead is **one customer who walked in**, counted for the salesman who served them on that day (Dhaka). There are no customer details, amounts or dates. A lead is:

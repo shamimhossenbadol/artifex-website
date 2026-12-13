@@ -1142,3 +1142,20 @@ The measured free space now runs from the end of everything after the items (tot
 - **Heading form removed:** `HeroForm` and `saveHeroAction` are deleted. The stored `HomeHero.heading` stays the slider's screen-reader `<h1>`; the service/schema for saving it remain (unused by the UI, still tested).
 - **Banner position:** `HomeHero.promoPosition VARCHAR(20) DEFAULT 'bottom'` (migration `20261213010000_promo_position`): `after-hero` (right under the slider), `after-categories` (right under the category tiles) or `bottom` (after the reviews, as before). `PromoPositionPicker` is a segmented radio group in the Promo banners panel that saves on click (`setPromoPositionAction`: `requireAdmin`, Zod enum, `updateTag("home")`); the first save creates the hero row with the defaults if needed. The homepage reads it with `getPromoPosition()` (cached under `home`, "bottom" on error) and adjusts spacing per place (tighter tile bottom when banners follow them).
 **Consequences:** One column. Existing sites keep the banners at the bottom until changed.
+
+### ADR-142 — Category icons match by keyword
+**Date:** 2026-12-13 · **Status:** Accepted (amends ADR-140)
+**Context:** The live Chandeliers category's web address is `chandelier` (singular), so the exact-slug switch fell back to the sofa icon.
+**Decision:** `CategoryIcon` matches keywords in the slug, in order: chandelier/light/lamp → chandelier; bedroom → bedroom set; sofa → sofa (so "sofa-cum-bed" stays a sofa); dining/table → dining table; bed → bed; curtain/blind → curtains; chair → armchair; anything else → sofa. Unit-tested.
+**Consequences:** Renamed or new categories pick a sensible icon without code changes.
+
+### ADR-143 — Showroom report locked by a 6-digit PIN
+**Date:** 2026-12-13 · **Status:** Accepted (amends ADR-105/ADR-116 access)
+**Context:** The owner wants the admin Showroom report (customers, insights, salesmen performance) hidden from anyone who can open the admin, unless they know a special PIN. The salesmen's lead app must keep working without it.
+**Decision:**
+- **Scope:** `/admin/showroom`, `/admin/showroom/leads.csv` and every showroom Server Action (leads, salesmen, phones) call `requireAdmin()` and then the PIN check (data layer). While locked the page renders only a lock card and loads no report data; the CSV answers 403. `/lead` and `/api/showroom/*` are untouched.
+- **PIN:** 6 digits, bcrypt (cost 12) in `SiteSetting.showroomPinHash`; repeated digits and straight runs are refused. `showroomPinVersion` bumps on every change (migration `20261213020000_showroom_pin`).
+- **Unlock:** `af_showroom`, an HS256 JWT signed with `AUTH_SECRET`, audience `showroom`, claims admin id + `sessionVersion` + PIN version; `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/admin`, no Max-Age (closing the browser locks) and an 8-hour expiry. Another admin, a PIN change, "Log out everywhere" or a password change invalidates it; logout and "Lock now" delete it.
+- **Brute force:** the login table and window: 5 wrong per admin or 20 per IP in 15 minutes lock unlocking for 15 minutes; bcrypt runs even with no PIN set.
+- **Managing it:** Settings → Business → Showroom PIN. The first PIN needs the admin's own password; changing needs the current PIN (another admin login can't take it over). A conditional update stops two simultaneous changes. Forgotten PIN: an SQL reset on the server (09 §2), then set a new one.
+**Consequences:** After deploy the report stays locked until the owner sets the PIN. No new dependency; one cookie, two columns.

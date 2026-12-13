@@ -106,23 +106,21 @@ export function BedroomSetIcon({ className, strokeWidth = 2, ...props }: IconPro
   );
 }
 
-/** The line icon for a category slug, with the sofa as the fallback. */
+/**
+ * The line icon for a category slug, with the sofa as the fallback. Matches keywords, not exact
+ * slugs, so singular/plural and longer names work ("chandelier", "crystal-chandeliers",
+ * "bedroom-set"); "bedroom" and "sofa" are checked before "bed" ("sofa-cum-bed" is a sofa), ADR-142.
+ */
 export function CategoryIcon({ slug, ...props }: IconProps & { slug: string }) {
-  switch (slug) {
-    case "dining-tables":
-      return <DiningTableIcon {...props} />;
-    case "chairs":
-      return <Armchair {...props} />;
-    case "beds":
-      return <BedDouble {...props} />;
-    case "bedroom-set":
-    case "bedroom-sets":
-      return <BedroomSetIcon {...props} />;
-    case "curtains":
-      return <Blinds {...props} />;
-    case "chandeliers":
-      return <ChandelierIcon {...props} />;
-    default:
-      return <Sofa {...props} />;
+  const s = slug.toLowerCase();
+  if (s.includes("chandelier") || s.includes("light") || s.includes("lamp")) {
+    return <ChandelierIcon {...props} />;
   }
+  if (s.includes("bedroom")) return <BedroomSetIcon {...props} />;
+  if (s.includes("sofa")) return <Sofa {...props} />;
+  if (s.includes("dining") || s.includes("table")) return <DiningTableIcon {...props} />;
+  if (s.includes("bed")) return <BedDouble {...props} />;
+  if (s.includes("curtain") || s.includes("blind")) return <Blinds {...props} />;
+  if (s.includes("chair")) return <Armchair {...props} />;
+  return <Sofa {...props} />;
 }

@@ -1,4 +1,4 @@
-// CSV export of the customers logged in a period (ADR-112, ADR-116). Admin only: the proxy guards
+// CSV export of the customers logged in a period (ADR-112, ADR-116). Admin + Showroom PIN: the proxy guards
 // /admin and requireAdmin() checks again here. Never cached.
 import type { NextRequest } from "next/server";
 import { dhakaToday, isRealDay } from "@/lib/showroom";
@@ -11,12 +11,19 @@ import {
 } from "@/lib/showroom-leads";
 import { toCsv } from "@/lib/showroom-lead-stats";
 import { requireAdmin } from "@/server/services/auth.service";
+import { hasShowroomAccess } from "@/server/services/showroom-pin.service";
 import { getLeadsForExport } from "@/server/services/showroom-lead.service";
 
 const MAX_DAYS = 800;
 
 export async function GET(request: NextRequest): Promise<Response> {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  // The Showroom PIN (ADR-143) guards the export too.
+  if (!(await hasShowroomAccess(admin))) {
+    return new Response("The Showroom is locked. Enter the PIN on the Showroom page first.", {
+      status: 403,
+    });
+  }
   const today = dhakaToday();
   const params = request.nextUrl.searchParams;
   const pick = (v: string | null, fallback: string) => (v && isRealDay(v) ? v : fallback);

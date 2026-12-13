@@ -11,8 +11,8 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-12 |
-| **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console + Meta domain verification; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
+| **Last updated** | 2026-12-13 |
+| **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console verification; Meta domain verification: the tag is live (ADR-139), click Verify in Business Manager; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
 
@@ -87,6 +87,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-13 — ADR-139 facebook-domain-verification meta tag via root layout `metadata.verification.other` — layout.tsx, docs.
 - 2026-12-12 — ADR-138 wider homepage category tiles (auto-fit grid, 4:3 from lg, smaller names below xl) — CategoryTiles.tsx, 05 doc. Checked with the live categories and photo at 360/768/1024/1280/1440 px on a temporary page (deleted).
 - 2026-12-12 — ADR-137 daily sales bump on/off switch: SiteSetting.salesBumpEnabled (migration 20261212010000_sales_bump_switch), bumpDue takes the switch, claim also requires it; InstantSwitch shared with the coupons switch; panel on Settings → Business — schema, sales-activity lib/repo/service/actions, InstantSwitch.tsx, CouponControls.tsx, settings page, tests, docs. Panel and toast checked on a temporary page at desktop and 375 px (deleted).
 - 2026-12-12 — ADR-136: compact Sales activity row; Add product → edit page ?added=1 with the photo upload highlighted and focused (PhotoManager `ready`); bed spec presets — ProductFields.tsx, PhotoManager.tsx, ProductImages.tsx, products new/[id] pages, product.actions.ts, spec-presets.ts, admin-products tests, docs. Checked on a temporary page at 1280 and 360 px (deleted); the real create → edit redirect needs a DB, check it after deploy.

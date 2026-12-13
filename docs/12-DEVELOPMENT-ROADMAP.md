@@ -168,6 +168,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10w Compact Sales activity, photo upload right after creating a product, bed spec presets (ADR-136)
 - [x] 10x On/off switch for the daily sales bump in Settings → Business (ADR-137)
 - [x] 10y Wider homepage category tiles that fill the row (ADR-138)
+- [x] 10z Facebook domain verification meta tag in the site head (ADR-139)
 - [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)

@@ -1118,3 +1118,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner wants the category tiles under the homepage slider wider. With 5 categories in a fixed 6-column grid, desktop tiles were narrow 4:5 portraits with an empty sixth slot; on tablets the 3-column grid left a gap and two-line names ran into the icons.
 **Decision:** The grid is `repeat(auto-fit, minmax(6rem, 1fr))` (7rem from md), so tiles stretch to fill the row for however many categories are shown: 3 square tiles a row on 360 px phones, one row on tablets and desktop. Tiles are square up to lg and 4:3 (wider than tall) from lg. Names are `text-small` on phones, `text-body-lg` on tablets and small desktops, and the serif `text-h3` from xl, so they stay on one line clear of the icon. Image `sizes` becomes `(min-width:768px) 20vw, 33vw`.
 **Consequences:** No data or admin change. With many more categories (8+) desktop tiles get narrower again, since all of them share one row.
+
+### ADR-139 — Facebook domain verification meta tag
+**Date:** 2026-12-13 · **Status:** Accepted
+**Context:** The owner is verifying artifexfurniturebd.com in Meta Business Manager (needed for the Pixel and ads) and chose the meta-tag method.
+**Decision:** The root layout's `metadata` sets `verification: { other: { "facebook-domain-verification": "8zua9j4m0q72su0obbz6utu241g0xo" } }`, which Next renders as `<meta name="facebook-domain-verification" content="…">` in every page's head. The token is public (anyone can read it in the page source), so it is in code, not an env var.
+**Consequences:** No runtime cost. Changing or removing the verification means a code change and deploy; removing it can un-verify the domain in Meta.

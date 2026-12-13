@@ -35,6 +35,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: SITE_TAGLINE,
+  // Meta Business domain verification (ADR-139): a public token, so it lives in code, not env.
+  verification: { other: { "facebook-domain-verification": "8zua9j4m0q72su0obbz6utu241g0xo" } },
 };
 
 export const viewport: Viewport = {

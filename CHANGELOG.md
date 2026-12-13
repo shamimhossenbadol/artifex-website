@@ -13,6 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-13 — Every page carries the Facebook domain verification tag, so Meta can verify artifexfurniturebd.com (ADR-139).
 - 2026-12-12 — Homepage category tiles under the slider are wider: they fill the whole row (5 across on tablets and desktop, wide 4:3 tiles on desktop) and names no longer run into the icons on tablets (ADR-138).
 - 2026-12-12 — Settings → Business has a "Daily sales bump" switch: turn it off to stop the daily +1 on sales counts, on to restart it (ADR-137).
 - 2026-12-12 — Admin product form: Sales activity is one compact row; after "Save product" on a new product, its edit page opens with the photo upload highlighted and ready; Beds start with five filled-in specifications (Master Size Bed, Mahogany Wood & Garjan Board, Artificial Leather, 6 × 7 Feet, Integrated Neon Light) (ADR-136).

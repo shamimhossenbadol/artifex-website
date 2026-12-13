@@ -64,6 +64,8 @@ export function PhotoManager({
   emptyMessage,
   deleteDescription,
   aspect = "aspect-[4/3]",
+  itemLabel = "photo",
+  slidePreview = false,
   ready = false,
 }: {
   images: ManagedPhoto[];
@@ -75,6 +77,13 @@ export function PhotoManager({
   deleteDescription: string;
   /** Thumbnail shape, close to how the photo is shown on the site. */
   aspect?: string;
+  /** What one image is called in labels and the number badge ("photo", "slide"). */
+  itemLabel?: string;
+  /**
+   * Hero slides (ADR-141): a numbered badge on each image and a soft shade over the top strip,
+   * where the desktop menu sits over the slider (ADR-135).
+   */
+  slidePreview?: boolean;
   /**
    * The item was just created (ADR-136): bring the upload into view, highlight it and focus
    * "Choose photos", so one click or Enter opens the file picker. (Browsers only open a file picker
@@ -217,7 +226,8 @@ export function PhotoManager({
           }}
         />
         <p className="text-small text-muted">
-          JPEG, PNG or WebP, up to 40 MB each (resized before upload) · {images.length}/{max} photos
+          JPEG, PNG or WebP, up to 40 MB each (resized before upload) · {images.length}/{max}{" "}
+          {itemLabel}s
         </p>
       </div>
 
@@ -276,6 +286,8 @@ export function PhotoManager({
               run={run}
               actions={actions}
               aspect={aspect}
+              itemLabel={itemLabel}
+              slidePreview={slidePreview}
               deleteDescription={deleteDescription}
             />
           ))}
@@ -293,6 +305,8 @@ function ImageRow({
   run,
   actions,
   aspect,
+  itemLabel,
+  slidePreview,
   deleteDescription,
 }: {
   image: ManagedPhoto;
@@ -302,10 +316,12 @@ function ImageRow({
   run: (task: () => Promise<ActionResult>) => void;
   actions: PhotoActions;
   aspect: string;
+  itemLabel: string;
+  slidePreview: boolean;
   deleteDescription: string;
 }) {
   const [alt, setAlt] = useState(image.alt);
-  const label = `photo ${index + 1}`;
+  const label = `${itemLabel} ${index + 1}`;
   const changed = alt.trim() !== image.alt;
 
   return (
@@ -318,6 +334,18 @@ function ImageRow({
           sizes="(min-width: 640px) 20rem, 100vw"
           className="object-cover"
         />
+        {slidePreview && (
+          <>
+            {/* The desktop menu sits over this strip (ADR-135): keep it calm. */}
+            <div
+              aria-hidden
+              className="from-ink/45 absolute inset-x-0 top-0 h-[12%] bg-gradient-to-b to-transparent"
+            />
+            <span className="bg-ink/75 text-bg absolute bottom-2 left-2 rounded-full px-2.5 py-1 text-xs font-medium tracking-wide">
+              Slide {index + 1}
+            </span>
+          </>
+        )}
         {image.isPrimary && (
           <Badge variant="new" className="absolute top-2 left-2">
             Main photo

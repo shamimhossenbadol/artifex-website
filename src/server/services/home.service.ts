@@ -7,15 +7,17 @@ import {
   findActiveBanners,
   findHeroSlides,
   findHomeHero,
+  findPromoPosition,
   type PromoBannerRow,
 } from "@/server/repositories/home.repo";
+import { toPromoPosition, type PromoPosition } from "@/lib/validation/home";
 import { findCategoryRails, findNewArrivals } from "@/server/repositories/product.repo";
 import { categoryHref, toCardVM, type ProductCardVM } from "./catalog.service";
 
 export const RAIL_SIZE = 8;
 export const MAX_BANNERS = 2;
-/** Most hero slides the admin can add (ADR-039): each is a full-width photo. */
-export const MAX_HERO_SLIDES = 5;
+/** Most hero slides the admin can add (ADR-039; 6 since ADR-141): each is a full-width photo. */
+export const MAX_HERO_SLIDES = 6;
 
 export type HomeHeroVM = {
   eyebrow: string | null;
@@ -158,4 +160,16 @@ export async function getPromoBanners(at?: Date): Promise<PromoBannerVM[]> {
       linkHref: safeHref(b.linkHref),
       linkLabel: b.linkLabel,
     }));
+}
+
+async function loadPromoPosition(): Promise<PromoPosition> {
+  "use cache";
+  cacheTag("home");
+  cacheLife("hours");
+  return toPromoPosition(await findPromoPosition());
+}
+
+/** Where the promo banners go (ADR-141); "bottom" when unset or on a database error. */
+export async function getPromoPosition(): Promise<PromoPosition> {
+  return safely("promoPosition", "bottom", loadPromoPosition);
 }

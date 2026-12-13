@@ -85,3 +85,17 @@ export const bannerSchema = z
 export type BannerInput = z.infer<typeof bannerSchema>;
 
 export const idSchema = z.coerce.number().int().positive();
+
+/**
+ * Where the promo banners sit on the homepage (ADR-141): right under the slider, under the
+ * category tiles, or near the bottom (after the reviews, the original place).
+ */
+export const PROMO_POSITIONS = ["after-hero", "after-categories", "bottom"] as const;
+export type PromoPosition = (typeof PROMO_POSITIONS)[number];
+export const promoPositionSchema = z.enum(PROMO_POSITIONS);
+
+/** A stored value, or "bottom" for anything unknown. */
+export function toPromoPosition(value: string | null | undefined): PromoPosition {
+  const parsed = promoPositionSchema.safeParse(value);
+  return parsed.success ? parsed.data : "bottom";
+}

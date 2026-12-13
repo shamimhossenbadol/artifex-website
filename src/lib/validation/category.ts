@@ -31,7 +31,6 @@ export const categorySchema = z
       .string()
       .trim()
       .max(CATEGORY_SLUG_MAX, `Keep this under ${CATEGORY_SLUG_MAX} characters`),
-    description: optionalText(1000),
     isActive: checkbox,
     showOnHome: checkbox,
     removeImage: checkbox,

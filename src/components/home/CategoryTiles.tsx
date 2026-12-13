@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/site/category-icons";
 import { Container } from "@/components/ui/Container";
+import { cn } from "@/lib/utils";
 import type { HomeCategoryVM } from "@/server/services/home.service";
 
 /**
@@ -11,10 +12,20 @@ import type { HomeCategoryVM } from "@/server/services/home.service";
  * Photos get a bottom scrim (the one place gradients are allowed, 03 §6); categories without a
  * photo show their line icon (ADR-029).
  */
-export function CategoryTiles({ categories }: { categories: HomeCategoryVM[] }) {
+export function CategoryTiles({
+  categories,
+  className,
+}: {
+  categories: HomeCategoryVM[];
+  /** Tighter bottom spacing when the promo banners follow (ADR-141). */
+  className?: string;
+}) {
   if (categories.length === 0) return null;
   return (
-    <section aria-labelledby="categories-heading" className="reveal pt-8 md:pt-10 md:pb-24">
+    <section
+      aria-labelledby="categories-heading"
+      className={cn("reveal pt-8 md:pt-10 md:pb-24", className)}
+    >
       <Container>
         {/* No visible heading: the hero's buttons already lead to all furniture (ADR-050). */}
         <h2 id="categories-heading" className="sr-only">

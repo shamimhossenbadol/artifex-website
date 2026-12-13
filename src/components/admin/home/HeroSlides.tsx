@@ -1,5 +1,6 @@
 "use client";
-// Hero slides (ADR-039): background photos for the homepage hero, shown in this order.
+// Hero slides (ADR-039): the homepage slider's 2:1 banners, shown in this order. Previews are 2:1
+// like the site (ADR-133), numbered, with the desktop menu strip shaded (ADR-141).
 import {
   deleteHeroSlideAction,
   moveHeroSlideAction,
@@ -26,10 +27,12 @@ export function HeroSlides({ slides, max }: { slides: AdminHeroSlide[]; max: num
       images={slides}
       max={max}
       actions={actions}
-      aspect="aspect-[16/9]"
-      limitMessage={`Up to ${max} hero photos.`}
-      emptyMessage="No photos yet. Until you add one, the homepage shows the text on a plain background."
-      deleteDescription="The photo is removed from the homepage. This can't be undone."
+      aspect="aspect-[2/1]"
+      itemLabel="slide"
+      slidePreview
+      limitMessage={`Up to ${max} slides.`}
+      emptyMessage="No slides yet. Until you add one, the homepage shows a text heading on a plain background."
+      deleteDescription="The slide is removed from the homepage. This can't be undone."
     />
   );
 }

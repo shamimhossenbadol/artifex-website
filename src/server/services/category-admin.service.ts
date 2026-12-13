@@ -48,7 +48,6 @@ function toData(input: CategoryInput, imagePath: string | null): CategoryData {
   return {
     name: input.name,
     slug: input.slug,
-    description: input.description,
     imagePath,
     isActive: input.isActive,
     showOnHome: input.showOnHome,

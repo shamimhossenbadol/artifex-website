@@ -47,7 +47,7 @@ model Category {
   id              Int       @id @default(autoincrement())
   name            String    @db.VarChar(80)
   slug            String    @unique @db.VarChar(100)
-  description     String?   @db.Text
+  description     String?   @db.Text                // unused since ADR-140: not in the form, not shown or used for SEO (kept, not dropped)
   imagePath       String?   @db.VarChar(255)    // card/hero image (variant base path)
   showOnHome      Boolean   @default(true)
   isActive        Boolean   @default(true)
@@ -139,7 +139,7 @@ model BlogPost {
   @@index([status, publishedAt])
 }
 
-model HomeHero {                      // singleton, id = 1; image-only hero since ADR-130: only `heading` (screen-reader h1) is edited, the rest feed the no-photo fallback
+model HomeHero {                      // singleton, id = 1; image-only hero since ADR-130: `heading` (screen-reader h1) and the rest feed the no-photo fallback, not edited since ADR-141
   id            Int     @id @default(1)
   eyebrow       String? @db.VarChar(60)
   heading       String  @db.VarChar(120)
@@ -148,6 +148,7 @@ model HomeHero {                      // singleton, id = 1; image-only hero sinc
   ctaHref       String  @db.VarChar(255)
   secondaryLabel String? @db.VarChar(40)
   secondaryHref  String? @db.VarChar(255)
+  promoPosition  String  @default("bottom") @db.VarChar(20) // ADR-141: "after-hero" | "after-categories" | "bottom" (migration 20261213010000_promo_position)
   updatedAt     DateTime @updatedAt
 }
 

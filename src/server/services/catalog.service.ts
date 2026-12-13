@@ -47,7 +47,6 @@ export type CategoryVM = {
   name: string;
   slug: string;
   href: string;
-  description: string | null;
   imagePath: string | null;
   seoTitle: string | null;
   seoDescription: string | null;

@@ -170,20 +170,28 @@ test("settings tabs reject bad input and save valid values", async ({ page }) =>
   await expect(page.getByText(/Paste the embed link from Google Maps/).first()).toBeVisible();
 });
 
-test("homepage editor saves the hero and validates new banners", async ({ page }) => {
+test("homepage editor shows the slider, sets the banner place and validates new banners", async ({
+  page,
+}) => {
   await signIn(page, EMAIL!, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/admin$/); // the session cookie is set before navigating on
   await page.goto("/admin/homepage");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Homepage");
 
-  // ADR-130: image-only hero; the heading is the one text field left (screen readers and search).
-  await expect(page.getByLabel("Heading", { exact: true })).not.toHaveValue("");
-  await expect(page.getByLabel("Main button text")).toHaveCount(0);
-  await page.getByRole("button", { name: "Save heading" }).click();
-  await expect(page.getByText("Hero saved. The homepage is updated.").first()).toBeVisible();
-  // Hero photos are managed as a list of slides (ADR-039); uploads need R2, so not exercised here.
-  await expect(page.getByRole("heading", { name: "Hero photos" })).toBeVisible();
+  // ADR-141: no page-heading form; the slider is a list of 2:1 slides (uploads need R2, so not
+  // exercised here).
+  await expect(page.getByLabel("Heading", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Slider" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Choose photos" })).toBeVisible();
+
+  // Banner place saves on click; put it back at the bottom afterwards.
+  // Click the visible labels: the radios themselves are visually hidden.
+  await page.getByText("Under the categories", { exact: true }).click();
+  await expect(page.getByText("Banners now show under the categories.").first()).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Under the categories" })).toBeChecked();
+  await page.getByText("Near the bottom", { exact: true }).click();
+  await expect(page.getByText(/Banners now show near the bottom/).first()).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Near the bottom" })).toBeChecked();
 
   await page.getByRole("link", { name: "New banner" }).click();
   await expect(page).toHaveURL(/\/admin\/homepage\/banners\/new$/);

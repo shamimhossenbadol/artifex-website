@@ -2,7 +2,12 @@
 // under "home/". Order for image changes: upload the new one → save the row → delete the old one,
 // so a failure never leaves a row pointing at a missing image.
 import { connection } from "next/server";
-import type { BannerInput, HeroInput } from "@/lib/validation/home";
+import {
+  toPromoPosition,
+  type BannerInput,
+  type HeroInput,
+  type PromoPosition,
+} from "@/lib/validation/home";
 import {
   countHeroSlides,
   createBanner as insertBanner,
@@ -12,11 +17,12 @@ import {
   findBannerById,
   findHeroSlide,
   findHeroSlides,
-  findHomeHero,
+  findPromoPosition,
   insertHeroSlide,
   reorderBanners,
   reorderHeroSlides,
   saveHomeHero,
+  savePromoPosition,
   updateBanner as writeBanner,
   updateHeroSlideAlt,
   type AdminBannerRow,
@@ -27,8 +33,6 @@ import { MAX_HERO_SLIDES } from "./home.service";
 import { discardImage, storeImage } from "./media.service";
 
 export type { AdminBannerRow };
-
-export type HeroForEdit = HeroData;
 
 /** Same shape as product photos, so the admin can reuse the photo manager. */
 export type AdminHeroSlide = { id: number; path: string; alt: string };
@@ -46,17 +50,23 @@ const DEFAULT_HERO_DATA: HeroData = {
 /** Used when a slide is uploaded; the admin can refine it, and alt text is never empty. */
 export const DEFAULT_SLIDE_ALT = "Furniture by Artifex Furniture";
 
-export async function getHeroForEdit(): Promise<HeroForEdit> {
-  await connection();
-  return (await findHomeHero()) ?? DEFAULT_HERO_DATA;
-}
-
 export type SaveResult<T = void> =
   { ok: true; data: T } | { ok: false; error: string; field?: string };
 
 export async function saveHero(input: HeroInput): Promise<SaveResult> {
   await saveHomeHero(input);
   return { ok: true, data: undefined };
+}
+
+// --- Promo banner position (ADR-141) ------------------------------------------------------------
+
+export async function getPromoPositionForEdit(): Promise<PromoPosition> {
+  await connection();
+  return toPromoPosition(await findPromoPosition());
+}
+
+export async function setPromoPosition(position: PromoPosition): Promise<void> {
+  await savePromoPosition(position, DEFAULT_HERO_DATA);
 }
 
 // --- Hero slides (ADR-039) ---------------------------------------------------------------------

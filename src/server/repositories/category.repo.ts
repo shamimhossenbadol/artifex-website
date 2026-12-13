@@ -37,7 +37,6 @@ export async function findActiveCategoryBySlug(slug: string) {
       id: true,
       name: true,
       slug: true,
-      description: true,
       imagePath: true,
       seoTitle: true,
       seoDescription: true,
@@ -51,7 +50,6 @@ const CATEGORY_ADMIN_SELECT = {
   id: true,
   name: true,
   slug: true,
-  description: true,
   imagePath: true,
   isActive: true,
   showOnHome: true,
@@ -85,7 +83,6 @@ export async function findCategoryIdBySlug(slug: string): Promise<number | null>
 export type CategoryData = {
   name: string;
   slug: string;
-  description: string | null;
   imagePath: string | null;
   isActive: boolean;
   showOnHome: boolean;

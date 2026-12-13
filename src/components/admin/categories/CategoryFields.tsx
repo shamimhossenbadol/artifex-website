@@ -4,99 +4,102 @@ import type { AdminCategoryVM } from "@/server/services/category-admin.service";
 import { AdminField, FormSection } from "../AdminForm";
 import { ImageField } from "../ImageField";
 
-/** Category fields (07 §3.3), shared by the create and edit pages. */
+const CHECK = "text-small flex min-h-11 items-center gap-2";
+const BOX = "accent-ink size-4";
+
+/**
+ * Category fields (07 §3.3), shared by the create and edit pages. Compact since ADR-140: three
+ * sections with no descriptions, name and web address side by side, the tile photo beside the
+ * visibility switches, and no category description field.
+ */
 export function CategoryFields({ category }: { category: AdminCategoryVM | null }) {
   return (
     <>
       {category && <input type="hidden" name="id" value={category.id} />}
       <FormSection title="Details">
-        <AdminField name="name" label="Name">
-          <Input name="name" defaultValue={category?.name ?? ""} required maxLength={80} />
-        </AdminField>
-        <AdminField
-          name="slug"
-          label="Web address"
-          hint={
-            category
-              ? "Changing this breaks links people have saved or shared. Only change it if you must."
-              : "Leave blank to create it from the name, e.g. “Dining Tables” → dining-tables."
-          }
-        >
-          <Input
+        <div className="grid gap-5 sm:grid-cols-2">
+          <AdminField name="name" label="Name">
+            <Input name="name" defaultValue={category?.name ?? ""} required maxLength={80} />
+          </AdminField>
+          <AdminField
             name="slug"
-            defaultValue={category?.slug ?? ""}
-            maxLength={100}
-            placeholder="dining-tables"
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-        </AdminField>
+            label="Web address"
+            hint={
+              category
+                ? "Changing it breaks links people have saved."
+                : "Leave blank to make it from the name."
+            }
+          >
+            <Input
+              name="slug"
+              defaultValue={category?.slug ?? ""}
+              maxLength={100}
+              placeholder="dining-tables"
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+          </AdminField>
+        </div>
+      </FormSection>
+
+      <FormSection title="Photo and visibility">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+          <div className="sm:w-56 sm:shrink-0">
+            <ImageField
+              key={category?.imagePath ?? "new"}
+              name="image"
+              label="Tile photo (optional)"
+              hint="Square works best. Without one, the tile shows its icon."
+              currentPath={category?.imagePath ?? null}
+              currentAlt={category?.name}
+              aspect="aspect-square max-w-40"
+            />
+          </div>
+          <div className="flex flex-col">
+            <label className={CHECK}>
+              <input
+                type="checkbox"
+                name="isActive"
+                defaultChecked={category?.isActive ?? true}
+                className={BOX}
+              />
+              Active (in the menu, with its own page)
+            </label>
+            <label className={CHECK}>
+              <input
+                type="checkbox"
+                name="showOnHome"
+                defaultChecked={category?.showOnHome ?? true}
+                className={BOX}
+              />
+              Show on the homepage
+            </label>
+            {category?.imagePath && (
+              <label className={CHECK}>
+                <input type="checkbox" name="removeImage" className={BOX} />
+                Remove the current photo
+              </label>
+            )}
+          </div>
+        </div>
+      </FormSection>
+
+      <FormSection title="Search engines">
         <AdminField
-          name="description"
-          label="Description (optional)"
-          hint="Shown at the top of the category page."
+          name="seoTitle"
+          label="SEO title (optional)"
+          hint="Up to 70 characters. Blank uses the category name."
         >
-          <Textarea
-            name="description"
-            rows={4}
-            defaultValue={category?.description ?? ""}
-            maxLength={1000}
-          />
-        </AdminField>
-      </FormSection>
-
-      <FormSection
-        title="Image"
-        description="Used on the homepage category tile. Portrait photos work best (4:5)."
-      >
-        <ImageField
-          key={category?.imagePath ?? "new"}
-          name="image"
-          label="Category image (optional)"
-          currentPath={category?.imagePath ?? null}
-          currentAlt={category?.name}
-          aspect="aspect-[4/5] max-w-xs"
-        />
-        {category?.imagePath && (
-          <label className="text-small flex min-h-11 items-center gap-2">
-            <input type="checkbox" name="removeImage" className="accent-ink size-4" />
-            Remove the current image
-          </label>
-        )}
-      </FormSection>
-
-      <FormSection title="Visibility">
-        <label className="text-small flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            name="isActive"
-            defaultChecked={category?.isActive ?? true}
-            className="accent-ink size-4"
-          />
-          Active (shown in the menu and has its own page)
-        </label>
-        <label className="text-small flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            name="showOnHome"
-            defaultChecked={category?.showOnHome ?? true}
-            className="accent-ink size-4"
-          />
-          Show on the homepage
-        </label>
-      </FormSection>
-
-      <FormSection
-        title="Search engines (optional)"
-        description="Leave blank to use the category name and description."
-      >
-        <AdminField name="seoTitle" label="SEO title" hint="Up to 70 characters.">
           <Input name="seoTitle" defaultValue={category?.seoTitle ?? ""} maxLength={70} />
         </AdminField>
-        <AdminField name="seoDescription" label="SEO description" hint="Up to 170 characters.">
+        <AdminField
+          name="seoDescription"
+          label="SEO description (optional)"
+          hint="Up to 170 characters. Blank uses a standard line with the category name."
+        >
           <Textarea
             name="seoDescription"
-            rows={3}
+            rows={2}
             defaultValue={category?.seoDescription ?? ""}
             maxLength={170}
           />

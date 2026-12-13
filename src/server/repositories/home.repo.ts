@@ -172,3 +172,19 @@ export async function reorderBanners(ids: number[]): Promise<void> {
     ),
   );
 }
+
+// --- Promo banner position (ADR-141) ------------------------------------------------------------
+
+export async function findPromoPosition(): Promise<string | null> {
+  const row = await db.homeHero.findUnique({ where: { id: 1 }, select: { promoPosition: true } });
+  return row?.promoPosition ?? null;
+}
+
+/** Saves the position; creates the hero row with `defaults` the first time. */
+export async function savePromoPosition(promoPosition: string, defaults: HeroData): Promise<void> {
+  await db.homeHero.upsert({
+    where: { id: 1 },
+    update: { promoPosition },
+    create: { ...defaults, id: 1, promoPosition },
+  });
+}

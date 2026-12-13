@@ -2,7 +2,7 @@
 // Homepage editor (07 §3.5): requireAdmin → Zod → service → revalidate "home" (07 §5).
 import { updateTag } from "next/cache";
 import { invalid, type ActionResult } from "@/lib/action-result";
-import { bannerSchema, heroSchema, idSchema, slideAltSchema } from "@/lib/validation/home";
+import { bannerSchema, idSchema, promoPositionSchema, slideAltSchema } from "@/lib/validation/home";
 import { requireAdmin } from "@/server/services/auth.service";
 import {
   addHeroSlide,
@@ -11,8 +11,8 @@ import {
   moveBanner,
   moveHeroSlide,
   removeHeroSlide,
-  saveHero,
   setHeroSlideAlt,
+  setPromoPosition,
   updateBanner,
   type AdminHeroSlide,
   type SaveResult,
@@ -32,19 +32,6 @@ function fieldsOf(formData: FormData): Record<string, FormDataEntryValue> {
   const fields = Object.fromEntries(formData);
   delete fields.image;
   return fields;
-}
-
-export async function saveHeroAction(
-  _prev: ActionResult | null,
-  formData: FormData,
-): Promise<ActionResult> {
-  await requireAdmin();
-  const parsed = heroSchema.safeParse(fieldsOf(formData));
-  if (!parsed.success) return invalid(parsed.error);
-  const result = await saveHero(parsed.data);
-  if (!result.ok) return fail(result);
-  updateTag("home");
-  return { ok: true, message: "Hero saved. The homepage is updated." };
 }
 
 // --- Hero slides (ADR-039): one file per request, like product photos (07 §4) -----------------
@@ -150,4 +137,21 @@ export async function moveBannerAction(
   await moveBanner(parsed.data, direction);
   updateTag("home");
   return { ok: true };
+}
+
+// --- Promo banner position (ADR-141) ------------------------------------------------------------
+
+const POSITION_MESSAGES = {
+  "after-hero": "Banners now show right under the slider.",
+  "after-categories": "Banners now show under the categories.",
+  bottom: "Banners now show near the bottom, after the reviews.",
+} as const;
+
+export async function setPromoPositionAction(position: string): Promise<ActionResult> {
+  await requireAdmin();
+  const parsed = promoPositionSchema.safeParse(position);
+  if (!parsed.success) return { ok: false, error: "Unknown position." };
+  await setPromoPosition(parsed.data);
+  updateTag("home");
+  return { ok: true, message: POSITION_MESSAGES[parsed.data] };
 }

@@ -94,7 +94,7 @@ Format: `Intl.NumberFormat('en-IN')` grouping with the `৳` prefix (BD uses lak
 
 ## F6. Homepage content
 
-- Hero (up to 5 slide photos in an autoplaying slider, ADR-039/ADR-048; **image-only since ADR-130**: no text, buttons or scrim over the photos, the heading is a screen-reader-only h1; banner shape 2:1 on every screen (ADR-133); with no photos, a text hero from the singleton's fields), promo banners (active and within `startsAt`–`endsAt`, max 2 shown), categories with `showOnHome`, the New arrivals rail, then one rail per active category with published products (admin order, up to 8, Popular first; ADR-072) (flagged, or newest if none are flagged; max 8), plus the latest 3 posts. The Featured and Most loved rails were removed (ADR-035, ADR-042).
+- Hero (up to 6 slide photos in an autoplaying slider, ADR-039/ADR-048/ADR-141; **image-only since ADR-130**: no text, buttons or scrim over the photos, the heading is a screen-reader-only h1; banner shape 2:1 on every screen (ADR-133); with no photos, a text hero from the singleton's fields), promo banners (active and within `startsAt`–`endsAt`, max 2 shown; under the slider, under the categories or near the bottom, `HomeHero.promoPosition`, ADR-141), categories with `showOnHome`, the New arrivals rail, then one rail per active category with published products (admin order, up to 8, Popular first; ADR-072) (flagged, or newest if none are flagged; max 8), plus the latest 3 posts. The Featured and Most loved rails were removed (ADR-035, ADR-042).
 - All of it is managed in admin (07). The whole home page is cached under tags `home`, `products`, `categories`, `blog`, and `settings`.
 
 ---

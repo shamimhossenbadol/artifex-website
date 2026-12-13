@@ -8,10 +8,17 @@ import type { PromoBannerVM } from "@/server/services/home.service";
  * 1–2 wide promo banners (05 §3, F6); hidden when none are active and in date. The image alone
  * (ADR-093): 16:9 on phones (ADR-089), 2:1 from md.
  */
-export function PromoBanners({ banners }: { banners: PromoBannerVM[] }) {
+export function PromoBanners({
+  banners,
+  className,
+}: {
+  banners: PromoBannerVM[];
+  /** Spacing for where the admin placed the banners (ADR-141). */
+  className?: string;
+}) {
   if (banners.length === 0) return null;
   return (
-    <section aria-label="Offers" className="reveal pt-8 md:py-12">
+    <section aria-label="Offers" className={cn("reveal pt-8 md:py-12", className)}>
       <Container className={cn("grid gap-4 md:gap-6", banners.length > 1 && "md:grid-cols-2")}>
         {banners.map((banner) => {
           const content = (

@@ -27,6 +27,7 @@ import {
   getHomeHero,
   getNewArrivals,
   getPromoBanners,
+  getPromoPosition,
 } from "@/server/services/home.service";
 import { getSiteSettings } from "@/server/services/settings.service";
 
@@ -55,13 +56,14 @@ async function HeroSection() {
 
 /** Everything below the hero, fetched in parallel; empty sections render nothing (F6). */
 async function HomeSections() {
-  const [settings, categories, newArrivals, categoryRails, banners, posts, reviews] =
+  const [settings, categories, newArrivals, categoryRails, banners, promoPosition, posts, reviews] =
     await Promise.all([
       getSiteSettings(),
       getHomeCategories(),
       getNewArrivals(),
       getCategoryRails(),
       getPromoBanners(),
+      getPromoPosition(),
       getLatestPosts(3),
       getHomeReviews(),
     ]);
@@ -90,7 +92,19 @@ async function HomeSections() {
           }),
         ]}
       />
-      <CategoryTiles categories={categories} />
+      {/* Banner position is the admin's choice (ADR-141). */}
+      {promoPosition === "after-hero" && (
+        <PromoBanners banners={banners} className="pt-4 md:pt-10 md:pb-0" />
+      )}
+      <CategoryTiles
+        categories={categories}
+        className={
+          promoPosition === "after-categories" && banners.length > 0 ? "md:pb-10" : undefined
+        }
+      />
+      {promoPosition === "after-categories" && (
+        <PromoBanners banners={banners} className="md:pt-0 md:pb-24" />
+      )}
       <ProductRail
         id="new-arrivals"
         title="New arrivals"
@@ -111,7 +125,7 @@ async function HomeSections() {
         />
       ))}
       <HomeReviews data={reviews} />
-      <PromoBanners banners={banners} />
+      {promoPosition === "bottom" && <PromoBanners banners={banners} />}
       <WhatsAppBand
         whatsappHref={whatsappHref}
         messengerHref={toMessengerUrl(settings.facebookUrl)}

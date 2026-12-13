@@ -1124,3 +1124,21 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner is verifying artifexfurniturebd.com in Meta Business Manager (needed for the Pixel and ads) and chose the meta-tag method.
 **Decision:** The root layout's `metadata` sets `verification: { other: { "facebook-domain-verification": "8zua9j4m0q72su0obbz6utu241g0xo" } }`, which Next renders as `<meta name="facebook-domain-verification" content="…">` in every page's head. The token is public (anyone can read it in the page source), so it is in code, not an env var.
 **Consequences:** No runtime cost. Changing or removing the verification means a code change and deploy; removing it can un-verify the domain in Meta.
+
+### ADR-140 — Chandelier and bedroom-set icons; compact category form without a description
+**Date:** 2026-12-13 · **Status:** Accepted (amends ADR-029's icon set and 07 §3.3)
+**Context:** The owner wants proper icons for Chandeliers and Bedroom Set, and the admin category form more premium and compact, without the category description.
+**Decision:**
+- **Icons** (`category-icons.tsx`, same 24 px round-cap line style as the dining table): `ChandelierIcon` (ceiling plate and chain, curved arms, candle cups and candles, flames on the outer two, a crystal drop) replaces Lucide's single-pendant `LampCeiling` for `chandeliers`; `BedroomSetIcon` (two-door wardrobe beside a bed with a pillow) for `bedroom-set` and `bedroom-sets`, which used to fall back to the sofa.
+- **Form:** three sections with no descriptions: Details (name and web address side by side from sm), Photo and visibility (a square tile-photo preview beside Active, Show on the homepage and Remove the current photo; stacked on phones), Search engines (SEO title, SEO description, two rows). The photo hint says square works best, since tiles are square or 4:3 (ADR-138).
+- **Description removed:** it was no longer shown on the category page (ADR-099) and only backed up the meta description. It is gone from the form, the Zod schema, the service, the repository selects and `CategoryVM`; the meta description is now the SEO description or the standard "Browse … by Artifex Furniture, crafted in Dhaka." line. The `Category.description` column is kept (no migration, nothing deleted) but unused.
+**Consequences:** Categories that had a description and no SEO description now use the standard meta line. Old descriptions stay in the database, invisible.
+
+### ADR-141 — Homepage editor: 2:1 slider previews, 6 slides, no heading form, promo banner position
+**Date:** 2026-12-13 · **Status:** Accepted (amends ADR-039, ADR-130's heading form, 05 §3 order)
+**Context:** The owner wants the admin slider section more premium with 2:1 previews (the site shows 2:1 banners, ADR-133), up to 6 slides, no page-heading section, and a choice of where the promo banners sit.
+**Decision:**
+- **Slider:** `MAX_HERO_SLIDES` 5 → 6. `PhotoManager` gains `itemLabel` and `slidePreview`: slide previews are 2:1, carry a "Slide N" pill and a soft espresso shade over the top 12% (where the desktop menu sits, ADR-135); labels and the counter say "slide". The panel is titled "Slider".
+- **Heading form removed:** `HeroForm` and `saveHeroAction` are deleted. The stored `HomeHero.heading` stays the slider's screen-reader `<h1>`; the service/schema for saving it remain (unused by the UI, still tested).
+- **Banner position:** `HomeHero.promoPosition VARCHAR(20) DEFAULT 'bottom'` (migration `20261213010000_promo_position`): `after-hero` (right under the slider), `after-categories` (right under the category tiles) or `bottom` (after the reviews, as before). `PromoPositionPicker` is a segmented radio group in the Promo banners panel that saves on click (`setPromoPositionAction`: `requireAdmin`, Zod enum, `updateTag("home")`); the first save creates the hero row with the defaults if needed. The homepage reads it with `getPromoPosition()` (cached under `home`, "bottom" on error) and adjusts spacing per place (tighter tile bottom when banners follow them).
+**Consequences:** One column. Existing sites keep the banners at the bottom until changed.

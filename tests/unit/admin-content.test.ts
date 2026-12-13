@@ -5,6 +5,7 @@ import {
   dhakaStartOfDay,
   heroSchema,
   isSafeLink,
+  toPromoPosition,
   toDhakaDateInput,
 } from "@/lib/validation/home";
 import {
@@ -31,6 +32,8 @@ const repo = vi.hoisted(() => ({
   deleteBanner: vi.fn(),
   reorderBanners: vi.fn(),
   findActiveBanners: vi.fn(),
+  findPromoPosition: vi.fn(),
+  savePromoPosition: vi.fn(),
 }));
 const media = vi.hoisted(() => ({ storeImage: vi.fn(), discardImage: vi.fn(), pickFile: vi.fn() }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
@@ -41,11 +44,13 @@ vi.mock("@/server/services/media.service", () => media);
 const {
   addHeroSlide,
   bannerState,
+  getPromoPositionForEdit,
   deleteBanner,
   moveBanner,
   moveHeroSlide,
   removeHeroSlide,
   saveHero,
+  setPromoPosition,
   updateBanner,
 } = await import("@/server/services/home-admin.service");
 const { MAX_HERO_SLIDES } = await import("@/server/services/home.service");
@@ -346,5 +351,36 @@ describe("homepage image changes", () => {
     repo.reorderBanners.mockClear();
     await moveBanner(1, "up");
     expect(repo.reorderBanners).not.toHaveBeenCalled();
+  });
+});
+
+describe("promo banner position (ADR-141)", () => {
+  it("accepts the three places and falls back to the bottom", () => {
+    expect(toPromoPosition("after-hero")).toBe("after-hero");
+    expect(toPromoPosition("after-categories")).toBe("after-categories");
+    expect(toPromoPosition("bottom")).toBe("bottom");
+    expect(toPromoPosition(null)).toBe("bottom");
+    expect(toPromoPosition("sideways")).toBe("bottom");
+  });
+
+  it("reads the stored place for the admin", async () => {
+    repo.findPromoPosition.mockResolvedValue("after-categories");
+    expect(await getPromoPositionForEdit()).toBe("after-categories");
+    repo.findPromoPosition.mockResolvedValue(null);
+    expect(await getPromoPositionForEdit()).toBe("bottom");
+  });
+
+  it("saves the place, creating the hero row with defaults if needed", async () => {
+    await setPromoPosition("after-hero");
+    expect(repo.savePromoPosition).toHaveBeenCalledWith(
+      "after-hero",
+      expect.objectContaining({ heading: expect.any(String), ctaHref: "/products" }),
+    );
+  });
+});
+
+describe("hero slides limit (ADR-141)", () => {
+  it("allows 6 slides", () => {
+    expect(MAX_HERO_SLIDES).toBe(6);
   });
 });

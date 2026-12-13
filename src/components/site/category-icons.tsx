@@ -1,7 +1,8 @@
 // Line icons for categories without a photo (ADR-029), shared by the homepage tiles and the mobile
-// menu. Lucide has no dining-table icon (its "table" icons are spreadsheets), so a matching one is
-// drawn here in the same 24 px, round-cap line style.
-import { Armchair, BedDouble, Blinds, LampCeiling, Sofa } from "lucide-react";
+// menu. Lucide has no dining-table, chandelier or bedroom-set icon (its "table" icons are
+// spreadsheets, its ceiling lamp is a single pendant), so matching ones are drawn here in the same
+// 24 px, round-cap line style (ADR-029, ADR-140).
+import { Armchair, BedDouble, Blinds, Sofa } from "lucide-react";
 import type { SVGProps } from "react";
 
 type IconProps = Pick<SVGProps<SVGSVGElement>, "className" | "aria-hidden"> & {
@@ -38,6 +39,73 @@ export function DiningTableIcon({ className, strokeWidth = 2, ...props }: IconPr
   );
 }
 
+/** A chandelier: ceiling plate and chain, curved arms with candles (flames on the outer two), and a crystal drop. */
+export function ChandelierIcon({ className, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      {/* Ceiling plate, chain and centre stem */}
+      <path d="M10 2h4" />
+      <path d="M12 2v13" />
+      {/* Curved arms rising from the centre */}
+      <path d="M12 13c-3.5 0-7-1.2-8-4.5" />
+      <path d="M12 13c3.5 0 7-1.2 8-4.5" />
+      <path d="M12 11c-1.8 0-3.6-.6-4.5-2.5" />
+      <path d="M12 11c1.8 0 3.6-.6 4.5-2.5" />
+      {/* Candle cups, candles and flames */}
+      <path d="M2.5 8.5h3" />
+      <path d="M18.5 8.5h3" />
+      <path d="M4 8.5V6" />
+      <path d="M20 8.5V6" />
+      <path d="M7.5 8.5V6.5" />
+      <path d="M16.5 8.5V6.5" />
+      <path d="M4 3.8h.01" />
+      <path d="M20 3.8h.01" />
+      {/* Crystal drop */}
+      <path d="m12 15-1.4 2.2L12 20l1.4-2.8Z" />
+    </svg>
+  );
+}
+
+/** A bedroom set: a two-door wardrobe beside a bed with a pillow. */
+export function BedroomSetIcon({ className, strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      {/* Wardrobe: body, door split, handles */}
+      <rect x="2" y="4" width="6.5" height="17" rx="1" />
+      <path d="M5.25 4v17" />
+      <path d="M4 12.5h.01" />
+      <path d="M6.5 12.5h.01" />
+      {/* Bed: headboard, mattress, base, foot */}
+      <path d="M10.5 8.5V21" />
+      <path d="M10.5 14.5H22" />
+      <path d="M10.5 18H22" />
+      <path d="M22 14.5V21" />
+      {/* Pillow */}
+      <rect x="12" y="11" width="4.5" height="3.5" rx="1" />
+    </svg>
+  );
+}
+
 /** The line icon for a category slug, with the sofa as the fallback. */
 export function CategoryIcon({ slug, ...props }: IconProps & { slug: string }) {
   switch (slug) {
@@ -47,10 +115,13 @@ export function CategoryIcon({ slug, ...props }: IconProps & { slug: string }) {
       return <Armchair {...props} />;
     case "beds":
       return <BedDouble {...props} />;
+    case "bedroom-set":
+    case "bedroom-sets":
+      return <BedroomSetIcon {...props} />;
     case "curtains":
       return <Blinds {...props} />;
     case "chandeliers":
-      return <LampCeiling {...props} />;
+      return <ChandelierIcon {...props} />;
     default:
       return <Sofa {...props} />;
   }

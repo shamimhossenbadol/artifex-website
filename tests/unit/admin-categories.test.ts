@@ -26,7 +26,6 @@ const form = (data: Record<string, string>) =>
   categorySchema.safeParse({
     name: "Sofas",
     slug: "",
-    description: "",
     seoTitle: "",
     seoDescription: "",
     ...data,
@@ -42,7 +41,6 @@ const row = (over: Record<string, unknown> = {}) => ({
   id: 1,
   name: "Sofas",
   slug: "sofas",
-  description: null,
   imagePath: "categories/2026/11/abcdefghijkl",
   isActive: true,
   showOnHome: true,

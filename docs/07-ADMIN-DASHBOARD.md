@@ -51,7 +51,7 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 
 ### 3.3 Categories
 - List with move up/down buttons (saves `sortOrder`; ADR-033 replaces drag-to-reorder), switches for Active and Show on home, and a product count.
-- Form: name, slug (blank = derived from the name), description, image (with "Remove the current image"), Active, Show on home, SEO fields.
+- Form (compact since ADR-140, no section descriptions): **Details** with name and web address side by side (blank = derived from the name); **Photo and visibility** with the square tile photo beside Active, Show on the homepage and "Remove the current photo"; **Search engines** with SEO title and description. No description field (ADR-140).
 - Delete is blocked while products exist: the row shows "View products" (link to the filtered product list) instead of Delete, and the server refuses with a message.
 - Renaming a category recomputes `searchText` for its products (04 §4).
 
@@ -61,9 +61,9 @@ Session and security mechanics are in `09-SECURITY-GUIDELINES.md` §2.
 - **As built (ADR-036):** the publish date can be today or earlier, never in the future (no scheduling). "Insert image" uploads one photo to R2 (`blog/` folder) and inserts `![Describe the image](blog/…)`; images removed from the Markdown are deleted from R2 when the post is saved, and all of a post's images when it is deleted. Blank cover description uses the title.
 
 ### 3.5 Homepage
-- **Hero (ADR-130):** only the page heading (not shown on the page; screen readers and search engines read it). The hero is image-only, so the eyebrow, subheading and button fields and the preview card are gone; their saved values pass through as hidden inputs and only the no-photo fallback hero uses them.
-- **Hero photos (ADR-039):** 2400 × 1200 px (2:1); the hero is 2:1 on every screen, so the whole image shows on phones and computers (ADR-133). Up to 5 slides managed like product photos (multi-upload queue, alt text, move up/down, delete; changes save immediately).
-- **Promo banners:** list + form (image, image description, optional link, active, date range, order). Image only (ADR-093): no title, subtitle or link text in the form or on the site; the image description is the alt text and is stored as the title.
+- ~~Hero heading form~~: removed (ADR-141). The stored heading stays the slider's screen-reader h1; the other hero fields only feed the no-photo fallback hero.
+- **Slider (ADR-039, ADR-141):** 2400 × 1200 px (2:1); the hero is 2:1 on every screen, so the whole image shows on phones and computers (ADR-133). Up to **6** slides managed like product photos (multi-upload queue, alt text, move up/down, delete; changes save immediately). Previews are 2:1 with a "Slide N" badge and a soft shade over the top strip where the desktop menu sits (ADR-135).
+- **Promo banners:** a "Show the banners" segmented choice that saves on click (ADR-141): Under the slider, Under the categories or Near the bottom (default, after the reviews); then the list + form (image, image description, optional link, active, date range, order). Image only (ADR-093): no title, subtitle or link text in the form or on the site; the image description is the alt text and is stored as the title.
 - ~~Featured content~~: not built (7f skipped); the Featured/Most loved rails were removed (ADR-035) and the Featured flag dropped (ADR-042).
 - **Home categories:** shortcut to the category ordering and visibility.
 

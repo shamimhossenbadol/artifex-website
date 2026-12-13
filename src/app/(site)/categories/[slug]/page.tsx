@@ -30,7 +30,6 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: page > 1 ? `${title} (page ${page})` : title,
     description:
       category.seoDescription ??
-      category.description ??
       `Browse ${category.name.toLowerCase()} by Artifex Furniture, crafted in Dhaka.`,
     alternates: { canonical: listingHref(category.href, { page }) },
     ...(category.imagePath

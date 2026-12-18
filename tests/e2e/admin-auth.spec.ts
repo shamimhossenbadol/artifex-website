@@ -526,6 +526,9 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
   await expect(phone.getByText("Lead status")).toBeVisible();
   await expect(phone.getByText("E2E Phone Man")).toBeVisible();
   await phone.getByRole("button", { name: "Sold", exact: true }).click();
+  // Sold asks for the customer (ADR-144): Submit waits for a valid mobile number.
+  await phone.getByLabel("Name", { exact: true }).fill("E2E Buyer");
+  await phone.getByLabel("Mobile number").fill("+880 1712-345678");
   await phone.getByRole("button", { name: "Submit" }).click();
   // Sent: the status pill goes back to ready (ADR-123).
   await expect(phone.getByRole("status")).toHaveText("Ready for the next customer");
@@ -548,6 +551,9 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
       .getByRole("listitem")
       .filter({ hasText: "E2E Phone Man" }),
   ).toContainText("1 sold");
+  await expect(page.getByRole("list", { name: /^Customers on / })).toContainText(
+    "E2E Buyer · 01712345678",
+  );
   await page.getByRole("button", { name: "Remove E2E Phone Man", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Remove E2E Phone Man?" })

@@ -139,7 +139,7 @@ export function ShowroomInsights({
           </dd>
         </div>
         <div className={STAT}>
-          <dt className="text-small text-muted">Bought (sold + advance)</dt>
+          <dt className="text-small text-muted">Sold</dt>
           <dd>
             <span className="text-h2 block lining-nums tabular-nums">
               {stats.conversion === null ? "–" : `${stats.conversion}%`}
@@ -394,7 +394,7 @@ export function ShowroomInsights({
                       Customers
                     </th>
                     <th scope="col" className="py-2 text-right font-medium">
-                      Bought
+                      Sold
                     </th>
                     <th scope="col" className="py-2 text-right font-medium">
                       Conversion
@@ -442,8 +442,8 @@ export function ShowroomInsights({
               </table>
             </div>
             <p className="text-small text-muted mt-3">
-              Bought = sold + advance paid · conversion = bought ÷ customers · to win = hot +
-              follow-up.
+              Sold counts Sold only (advance paid isn&apos;t a sale) · conversion = sold ÷ customers
+              · to win = hot + follow-up.
             </p>
           </section>
         </>

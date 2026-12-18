@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-18 — Showroom: a Sold customer now asks for the customer's name and mobile number (in the salesmen's app and the admin form). They show in the day's list and the CSV. Advance paid is no longer counted as a sale: only Sold counts (ADR-144).
 - 2026-12-11 — The sales numbers now grow on their own: once a day, the first time the admin panel opens, 5 random products with the sales card on get +1. Opening the panel again that day changes nothing; the admin can still type any number (ADR-132).
 - 2026-12-11 — Product pages can show a small "30 units sold in the last 30 days" card under the order buttons. Admin → Products → Sales activity: switch it on per product and type the number (ADR-129).
 

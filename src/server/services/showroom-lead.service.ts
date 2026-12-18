@@ -114,6 +114,8 @@ export function leadJson(lead: ShowroomLeadRecord) {
     interests: lead.interests,
     waitingFor: lead.waitingFor,
     lostReason: lead.lostReason,
+    customerName: lead.customerName,
+    customerPhone: lead.customerPhone,
     createdAt: lead.createdAt.toISOString(),
   };
 }

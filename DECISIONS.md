@@ -1159,3 +1159,13 @@ The measured free space now runs from the end of everything after the items (tot
 - **Brute force:** the login table and window: 5 wrong per admin or 20 per IP in 15 minutes lock unlocking for 15 minutes; bcrypt runs even with no PIN set.
 - **Managing it:** Settings → Business → Showroom PIN. The first PIN needs the admin's own password; changing needs the current PIN (another admin login can't take it over). A conditional update stops two simultaneous changes. Forgotten PIN: an SQL reset on the server (09 §2), then set a new one.
 **Consequences:** After deploy the report stays locked until the owner sets the PIN. No new dependency; one cookie, two columns.
+
+### ADR-144 — Sold leads record the customer; only Sold counts as a sale
+**Date:** 2026-12-18 · **Status:** Accepted (amends ADR-116)
+**Context:** The owner wants the name and mobile number of every customer who bought, and does not want "Advance paid" counted as a sale: an advance-paid customer is recorded on its own and only Sold counts towards the sold numbers.
+**Decision:**
+- **Sold asks one more question, "Customer":** name (required, ≤ 80 characters, spaces collapsed) and mobile (required, a Bangladeshi mobile `01[3-9]XXXXXXXX`; `+880`/`880` prefixes, spaces, dashes and dots are removed before the check). Stored in the existing `ShowroomLead.name` / `phone` columns (ADR-112), so no migration. Every other status stores null there; Advance paid still asks nothing.
+- **Same schema everywhere:** `src/lib/showroom-leads.ts` (`LEAD_STATUS_QUESTIONS.sold = ["customer"]`, `customerName`, `customerPhone`) validates the admin form and `POST /api/showroom/leads`. `LEAD_OPTIONS_VERSION` → 3. The salesmen's app shows the two fields under Sold and only shows Submit once the number is valid, so a bad number is never queued and then refused.
+- **Counting:** `WON_STATUSES = ["sold"]`. The insights card is now "Sold" (conversion = sold ÷ customers), the salesmen table column is "Sold", and the day panel says "N sold" (Advance paid is still listed and in the outcome bar, just not a sale).
+- **Where it shows:** the day's customer list (name · mobile under a Sold row), the edit form, and the CSV (new Customer and Mobile columns). The API answer includes the two fields.
+**Consequences:** Customer phone numbers are now stored. They're personal data: they stay behind the admin login + Showroom PIN (ADR-143) and are never shown publicly. Editing an older Sold lead (logged before this) needs the name and mobile filled in to save. A Sold lead queued on a phone with the old app version (no customer fields) is refused (400) after deploy; the app tells the salesman to log it again.

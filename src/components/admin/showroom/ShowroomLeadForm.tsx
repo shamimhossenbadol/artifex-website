@@ -1,8 +1,9 @@
 "use client";
 // Log or edit one customer (ADR-116): pick the salesman (or type a new name), pick the lead
-// status, answer the one question that status asks, save. Taps only, except a new name.
-//   Sold, Advance paid → nothing more · Hot, Just browsing → came for · Follow-up → waiting for
-//   Lost → why, and came for.
+// status, answer the one question that status asks, save. Taps only, except a new name and a
+// Sold customer's details.
+//   Sold → customer's name and mobile (ADR-144) · Advance paid → nothing more
+//   Hot, Just browsing → came for · Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
 import { X } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
@@ -105,6 +106,10 @@ export function ShowroomLeadForm({
   const [interests, setInterests] = useState<LeadInterest[]>(lead?.interests ?? []);
   const [waitingFor, setWaitingFor] = useState(lead?.waitingFor ?? "");
   const [lostReason, setLostReason] = useState(lead?.lostReason ?? "");
+  const [customerName, setCustomerName] = useState(lead?.customerName ?? "");
+  const [customerPhone, setCustomerPhone] = useState(lead?.customerPhone ?? "");
+  const customerNameId = useId();
+  const customerPhoneId = useId();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const err = (key: string) => errors[key]?.[0];
@@ -123,7 +128,15 @@ export function ShowroomLeadForm({
       const result = await saveLeadAction({
         id: lead?.id,
         date,
-        lead: { salesman, status, interests, waitingFor, lostReason },
+        lead: {
+          salesman,
+          status,
+          interests,
+          waitingFor,
+          lostReason,
+          customerName,
+          customerPhone,
+        },
       });
       if (!result.ok) {
         setErrors(result.fieldErrors ?? {});
@@ -196,6 +209,50 @@ export function ShowroomLeadForm({
             </Chip>
           ))}
         </Question>
+
+        {status && asks(status, "customer") && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor={customerNameId} className="text-ink text-sm font-semibold">
+                Customer name
+              </label>
+              <Input
+                id={customerNameId}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                maxLength={80}
+                autoComplete="off"
+                aria-invalid={err("customerName") ? true : undefined}
+              />
+              {err("customerName") && (
+                <p role="alert" className="text-small text-danger">
+                  {err("customerName")}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-col gap-2">
+              <label htmlFor={customerPhoneId} className="text-ink text-sm font-semibold">
+                Mobile number
+              </label>
+              <Input
+                id={customerPhoneId}
+                type="tel"
+                inputMode="tel"
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                maxLength={20}
+                autoComplete="off"
+                placeholder="01XXXXXXXXX"
+                aria-invalid={err("customerPhone") ? true : undefined}
+              />
+              {err("customerPhone") && (
+                <p role="alert" className="text-small text-danger">
+                  {err("customerPhone")}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {status && asks(status, "lostReason") && (
           <Question label="Why was the sale lost?" error={err("lostReason")}>

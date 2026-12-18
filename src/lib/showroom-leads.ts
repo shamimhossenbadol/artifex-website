@@ -1,14 +1,15 @@
 // Showroom visitor leads (ADR-112, simplified by ADR-116; docs/features/showroom-leads.md). One
 // lead is one customer who walked in, counted for the salesman who served them on that day. A
 // lead is short: the salesman, a status, and the one question its status asks (what they came
-// for, what they're waiting for, why the sale was lost). No customer details, amounts or dates.
+// for, what they're waiting for, why the sale was lost). No amounts or dates. ADR-144: a Sold lead
+// also records the customer's name and mobile number, and only Sold counts as a sale.
 // The option lists live here and are served to the salesmen's app (GET /api/showroom/leads);
 // one Zod schema validates both the app API and the admin form.
 import { z } from "zod";
 import { normalizeSalesman } from "@/lib/showroom";
 
 /** Bumped whenever a list below changes, so the app knows to refresh its cached copy. */
-export const LEAD_OPTIONS_VERSION = 2;
+export const LEAD_OPTIONS_VERSION = 3;
 
 export const MAX_LEAD_BODY_BYTES = 8_192;
 
@@ -27,13 +28,19 @@ export const LEAD_STATUSES = opts([
 ]);
 export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
 
-/** Statuses that count as a sale (conversion). */
-export const WON_STATUSES: readonly LeadStatus[] = ["sold", "advance"];
+/**
+ * Statuses that count as a sale (conversion). Only Sold (ADR-144): Advance paid is logged on its
+ * own and isn't counted as a sale.
+ */
+export const WON_STATUSES: readonly LeadStatus[] = ["sold"];
 
-/** The questions a status asks (ADR-116). Sold and Advance paid ask nothing more. */
-export type LeadQuestion = "interests" | "waitingFor" | "lostReason";
+/**
+ * The questions a status asks (ADR-116). Sold asks for the customer's name and mobile (ADR-144);
+ * Advance paid asks nothing more.
+ */
+export type LeadQuestion = "customer" | "interests" | "waitingFor" | "lostReason";
 export const LEAD_STATUS_QUESTIONS: Record<LeadStatus, readonly LeadQuestion[]> = {
-  sold: [],
+  sold: ["customer"],
   advance: [],
   hot: ["interests"],
   follow_up: ["waitingFor"],
@@ -99,6 +106,14 @@ export function optionLabel(list: readonly { value: string; label: string }[], v
 const blank = (v: unknown) =>
   v === null || (typeof v === "string" && v.trim() === "") ? undefined : v;
 
+/** A Bangladeshi mobile number: 01XXXXXXXXX (11 digits; operator digit 3–9). */
+export const BD_MOBILE = /^01[3-9]\d{8}$/;
+
+/** "+880 1712-345678", "8801712345678", "01712 345678" → "01712345678". */
+export function normalizeMobile(value: string): string {
+  return value.replace(/[\s\-.()]/g, "").replace(/^\+?88(?=01)/, "");
+}
+
 /** The fields a lead is made of (create, or the merged result of an update). */
 const leadFields = z.object({
   salesman: z
@@ -127,6 +142,22 @@ const leadFields = z.object({
     blank,
     z.enum(values(LOST_REASONS), { error: "Pick why the sale was lost" }).optional(),
   ),
+  customerName: z.preprocess(
+    blank,
+    z
+      .string({ error: "Type the customer's name" })
+      .transform((v) => v.trim().replace(/\s+/g, " "))
+      .pipe(z.string().max(80, "Keep the name under 80 characters"))
+      .optional(),
+  ),
+  customerPhone: z.preprocess(
+    blank,
+    z
+      .string({ error: "Type the customer's mobile number" })
+      .transform(normalizeMobile)
+      .pipe(z.string().regex(BD_MOBILE, "Type an 11-digit mobile number, like 01712345678"))
+      .optional(),
+  ),
 });
 
 /** A validated lead, ready to store: only the answers its status asks for are kept. */
@@ -136,16 +167,35 @@ export type LeadData = {
   interests: LeadInterest[];
   waitingFor: string | null;
   lostReason: string | null;
+  /** Sold only (ADR-144). */
+  customerName: string | null;
+  /** Sold only (ADR-144): 01XXXXXXXXX. */
+  customerPhone: string | null;
 };
 
 /**
- * The lead schema. The status's questions are required (Hot and Just browsing: what they came
+ * The lead schema. The status's questions are required (Sold: the customer's name and mobile;
+ * Hot and Just browsing: what they came
  * for; Follow-up: what they're waiting for; Lost: the reason and what they came for); answers to
  * questions the status doesn't ask are dropped.
  */
 export function leadSchema() {
   return leadFields
     .superRefine((lead, ctx) => {
+      if (asks(lead.status, "customer") && !lead.customerName) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Type the customer's name",
+          path: ["customerName"],
+        });
+      }
+      if (asks(lead.status, "customer") && !lead.customerPhone) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Type the customer's mobile number",
+          path: ["customerPhone"],
+        });
+      }
       if (asks(lead.status, "interests") && !lead.interests?.length) {
         ctx.addIssue({
           code: "custom",
@@ -174,6 +224,8 @@ export function leadSchema() {
       interests: asks(lead.status, "interests") ? (lead.interests ?? []) : [],
       waitingFor: asks(lead.status, "waitingFor") ? (lead.waitingFor ?? null) : null,
       lostReason: asks(lead.status, "lostReason") ? (lead.lostReason ?? null) : null,
+      customerName: asks(lead.status, "customer") ? (lead.customerName ?? null) : null,
+      customerPhone: asks(lead.status, "customer") ? (lead.customerPhone ?? null) : null,
     }));
 }
 

@@ -37,7 +37,18 @@ export async function GET(request: NextRequest): Promise<Response> {
 
   const leads = await getLeadsForExport({ from, to });
   const csv = toCsv([
-    ["Date", "Time", "Salesman", "Status", "Came for", "Waiting for", "Lost reason", "Logged by"],
+    [
+      "Date",
+      "Time",
+      "Salesman",
+      "Status",
+      "Customer",
+      "Mobile",
+      "Came for",
+      "Waiting for",
+      "Lost reason",
+      "Logged by",
+    ],
     ...leads.map((l) => [
       l.day,
       l.createdAt.toLocaleTimeString("en-GB", {
@@ -47,6 +58,8 @@ export async function GET(request: NextRequest): Promise<Response> {
       }),
       l.salesman,
       optionLabel(LEAD_STATUSES, l.status),
+      l.customerName ?? "",
+      l.customerPhone ?? "",
       l.interests.map((i) => optionLabel(LEAD_INTERESTS, i)).join("; "),
       l.waitingFor ? optionLabel(WAITING_FOR, l.waitingFor) : "",
       l.lostReason ? optionLabel(LOST_REASONS, l.lostReason) : "",

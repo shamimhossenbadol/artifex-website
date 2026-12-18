@@ -172,6 +172,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10aa Chandelier and bedroom-set icons; compact category form without a description (ADR-140)
 - [x] 10ab Homepage editor: 2:1 slider previews, 6 slides, no heading form, promo banner position (ADR-141)
 - [x] 10ac Category icons match by keyword (ADR-142); Showroom report locked by a 6-digit PIN (ADR-143)
+- [x] 10ad Sold leads record the customer's name and mobile; only Sold counts as a sale (ADR-144)
 - [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)

@@ -66,6 +66,8 @@ const leadItem = (l: ShowroomLeadRecord): LeadItem => ({
   interests: l.interests,
   waitingFor: l.waitingFor,
   lostReason: l.lostReason,
+  customerName: l.customerName,
+  customerPhone: l.customerPhone,
 });
 
 function Change({ change, versus }: { change: number | null; versus?: string }) {

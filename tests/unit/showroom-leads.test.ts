@@ -27,18 +27,53 @@ const issues = (input: unknown) => {
 };
 
 describe("lead schema", () => {
-  it("Sold and Advance paid need only the salesman and status", () => {
-    expect(ok({ salesman: "  Karim  Uddin ", status: "sold" })).toEqual({
+  it("Advance paid needs only the salesman and status", () => {
+    expect(ok({ salesman: "  Karim  Uddin ", status: "advance" })).toEqual({
       salesman: "Karim Uddin",
-      status: "sold",
+      status: "advance",
       interests: [],
       waitingFor: null,
       lostReason: null,
+      customerName: null,
+      customerPhone: null,
     });
     // Answers the status doesn't ask for are dropped.
     expect(
-      ok({ salesman: "Karim", status: "advance", interests: ["sofa"], lostReason: "size" }),
-    ).toMatchObject({ interests: [], lostReason: null });
+      ok({
+        salesman: "Karim",
+        status: "advance",
+        interests: ["sofa"],
+        lostReason: "size",
+        customerName: "Rina",
+        customerPhone: "01712345678",
+      }),
+    ).toMatchObject({ interests: [], lostReason: null, customerName: null, customerPhone: null });
+  });
+
+  it("Sold needs the customer's name and a Bangladeshi mobile number (ADR-144)", () => {
+    expect(issues({ salesman: "K", status: "sold" })).toEqual(["customerName", "customerPhone"]);
+    expect(
+      ok({
+        salesman: "K",
+        status: "sold",
+        customerName: "  Rina   Akter ",
+        customerPhone: "+880 1712-345678",
+        interests: ["sofa"],
+      }),
+    ).toMatchObject({
+      customerName: "Rina Akter",
+      customerPhone: "01712345678",
+      interests: [],
+    });
+    expect(
+      ok({ salesman: "K", status: "sold", customerName: "R", customerPhone: "8801912345678" })
+        .customerPhone,
+    ).toBe("01912345678");
+    for (const bad of ["0171234567", "02712345678", "017123456789", "phone"]) {
+      expect(
+        issues({ salesman: "K", status: "sold", customerName: "R", customerPhone: bad }),
+      ).toEqual(["customerPhone"]);
+    }
   });
 
   it("asks each status its own question", () => {
@@ -56,7 +91,7 @@ describe("lead schema", () => {
   });
 
   it("refuses unknown values and a missing salesman or status", () => {
-    expect(issues({ salesman: " ", status: "sold" })).toEqual(["salesman"]);
+    expect(issues({ salesman: " ", status: "advance" })).toEqual(["salesman"]);
     expect(issues({ salesman: "K" })).toEqual(["status"]);
     expect(issues({ salesman: "K", status: "hot", interests: ["boat"] })).toEqual(["interests.0"]);
     expect(issues({ salesman: "K", status: "lost", lostReason: "x", interests: ["bed"] })).toEqual([
@@ -69,6 +104,8 @@ describe("lead schema", () => {
       clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e",
       salesman: "K",
       status: "sold",
+      customerName: "Rina",
+      customerPhone: "01712345678",
     };
     expect(parseLeadCreate(body).ok).toBe(true);
     expect(parseLeadCreate({ ...body, clientId: "x" }).ok).toBe(false);
@@ -93,6 +130,8 @@ describe("lead schema", () => {
       "lost",
     ]);
     expect(o.statuses.find((s) => s.value === "lost")?.asks).toEqual(["lostReason", "interests"]);
+    expect(o.statuses.find((s) => s.value === "sold")?.asks).toEqual(["customer"]);
+    expect(o.statuses.find((s) => s.value === "advance")?.asks).toEqual([]);
     expect(o.interests.length).toBeGreaterThan(0);
   });
 });
@@ -130,7 +169,9 @@ describe("leadStats", () => {
       fact({ status: "hot", interests: ["dining"] }),
       fact({ status: "browsing", interests: ["sofa"] }),
     ]);
-    expect(s).toMatchObject({ leads: 8, won: 2, lost: 3, hot: 1, followUp: 1, conversion: 25 });
+    // Only Sold is a sale; Advance paid isn't counted (ADR-144).
+    expect(s).toMatchObject({ leads: 8, won: 1, lost: 3, hot: 1, followUp: 1, conversion: 13 });
+    expect(s.salesmen.find((r) => r.salesman === "Rahim")).toMatchObject({ won: 0 });
     expect(s.lossRate).toBe(38);
     expect(s.fixableLost).toBe(2);
     expect(s.fixableShare).toBe(67);
@@ -299,7 +340,7 @@ describe("salesmen's app API", () => {
     const res = await leadsRoute.GET(req("/api/showroom/leads"));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 2 });
+    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 3 });
   });
 
   it("logs a lead under the phone's salesman, whatever the body says", async () => {

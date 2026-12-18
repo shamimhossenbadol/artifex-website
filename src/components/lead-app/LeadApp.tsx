@@ -15,11 +15,13 @@ import { ArrowRight, Check, CloudOff, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_BAR, LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
 import {
+  BD_MOBILE,
   LEAD_INTERESTS,
   LEAD_STATUSES,
   LOST_REASONS,
   WAITING_FOR,
   asks,
+  normalizeMobile,
   type LeadInterest,
   type LeadStatus,
 } from "@/lib/showroom-leads";
@@ -50,6 +52,9 @@ type Lead = {
   interests: LeadInterest[];
   waitingFor: string | null;
   lostReason: string | null;
+  /** Sold only (ADR-144). */
+  customerName: string | null;
+  customerPhone: string | null;
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -265,6 +270,8 @@ export function LeadApp() {
   const [interests, setInterests] = useState<LeadInterest[]>([]);
   const [waitingFor, setWaitingFor] = useState<string | null>(null);
   const [lostReason, setLostReason] = useState<string | null>(null);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Customers still on the phone, for the status pill. */
   const [waiting, setWaiting] = useState(0);
@@ -376,8 +383,11 @@ export function LeadApp() {
     return () => window.clearTimeout(drop);
   }, [noticeId, noticeDone]);
 
+  const phoneDigits = normalizeMobile(customerPhone);
+  const phoneOk = BD_MOBILE.test(phoneDigits);
   const complete =
     status !== null &&
+    (!asks(status, "customer") || (customerName.trim() !== "" && phoneOk)) &&
     (!asks(status, "interests") || interests.length > 0) &&
     (!asks(status, "waitingFor") || waitingFor !== null) &&
     (!asks(status, "lostReason") || lostReason !== null);
@@ -390,6 +400,8 @@ export function LeadApp() {
       interests: asks(status, "interests") ? interests : [],
       waitingFor: asks(status, "waitingFor") ? waitingFor : null,
       lostReason: asks(status, "lostReason") ? lostReason : null,
+      customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
+      customerPhone: asks(status, "customer") ? phoneDigits : null,
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
@@ -403,6 +415,8 @@ export function LeadApp() {
     setInterests([]);
     setWaitingFor(null);
     setLostReason(null);
+    setCustomerName("");
+    setCustomerPhone("");
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
@@ -557,6 +571,54 @@ export function LeadApp() {
               })}
             </div>
           </fieldset>
+
+          {status && asks(status, "customer") && (
+            <fieldset className="animate-rise">
+              <legend className="mb-3 flex w-full items-baseline gap-2">
+                <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
+                <span className="text-ink text-base font-semibold">Customer</span>
+              </legend>
+              <div className="flex flex-col gap-3">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-ink-soft text-sm font-medium">Name</span>
+                  <input
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    className="border-line bg-surface text-ink focus-visible:focus-ring h-12 rounded-2xl border px-4 text-base"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-ink-soft text-sm font-medium">Mobile number</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    maxLength={20}
+                    autoComplete="off"
+                    placeholder="01XXXXXXXXX"
+                    aria-invalid={customerPhone !== "" && !phoneOk ? true : undefined}
+                    aria-describedby="customer-phone-hint"
+                    className="border-line bg-surface text-ink focus-visible:focus-ring h-12 rounded-2xl border px-4 text-base tabular-nums"
+                  />
+                  <span
+                    id="customer-phone-hint"
+                    className={cn(
+                      "text-xs",
+                      customerPhone !== "" && !phoneOk && phoneDigits.length >= 11
+                        ? "text-danger"
+                        : "text-muted",
+                    )}
+                  >
+                    11 digits, starting with 01
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+          )}
 
           {status && asks(status, "lostReason") && (
             <Question step={step++} label="Why was the sale lost?">

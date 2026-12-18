@@ -1169,3 +1169,13 @@ The measured free space now runs from the end of everything after the items (tot
 - **Counting:** `WON_STATUSES = ["sold"]`. The insights card is now "Sold" (conversion = sold ÷ customers), the salesmen table column is "Sold", and the day panel says "N sold" (Advance paid is still listed and in the outcome bar, just not a sale).
 - **Where it shows:** the day's customer list (name · mobile under a Sold row), the edit form, and the CSV (new Customer and Mobile columns). The API answer includes the two fields.
 **Consequences:** Customer phone numbers are now stored. They're personal data: they stay behind the admin login + Showroom PIN (ADR-143) and are never shown publicly. Editing an older Sold lead (logged before this) needs the name and mobile filled in to save. A Sold lead queued on a phone with the old app version (no customer fields) is refused (400) after deploy; the app tells the salesman to log it again.
+
+### ADR-145 — Sold leads record the sale price
+**Date:** 2026-12-18 · **Status:** Accepted (extends ADR-144)
+**Context:** The owner wants the price of every Sold customer, to see sales in Taka, not just the number sold.
+**Decision:**
+- The Customer step is compact: no labels above the fields; each field's hint is its placeholder ("Customer name", "01XXXXXXXXX", "Price ৳") and its name is kept for screen readers (aria-label). Name on its own row, mobile and price side by side on phones.
+- Sold's "Customer" step also asks **Sold price (৳)**: required, whole Taka, 1 to 50,000,000 (`MAX_SOLD_PRICE`, a typo guard). "৳ 45,000", "45 000" and "Tk 45000" are accepted and cleaned to 45000. Stored in the existing `ShowroomLead.amount` column (ADR-112), so no migration; null for every other status (Advance paid still asks nothing).
+- Same schema for the admin form and `POST /api/showroom/leads` (`soldPrice`); `LEAD_OPTIONS_VERSION` → 4. The app shows Submit only once the price is filled in.
+- **Shown:** under each Sold customer in the day list (name · mobile · ৳ price), the day's total beside "N sold", the insights Sold card (period total) and the salesmen table (each salesman's total), and a "Sold price (Tk)" CSV column.
+**Consequences:** Sold leads logged before this have no price: they count as sold but add nothing to the Taka totals, and editing one needs a price to save.

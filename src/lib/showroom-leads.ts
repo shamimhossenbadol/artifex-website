@@ -9,7 +9,7 @@ import { z } from "zod";
 import { normalizeSalesman } from "@/lib/showroom";
 
 /** Bumped whenever a list below changes, so the app knows to refresh its cached copy. */
-export const LEAD_OPTIONS_VERSION = 3;
+export const LEAD_OPTIONS_VERSION = 4;
 
 export const MAX_LEAD_BODY_BYTES = 8_192;
 
@@ -35,7 +35,8 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
 export const WON_STATUSES: readonly LeadStatus[] = ["sold"];
 
 /**
- * The questions a status asks (ADR-116). Sold asks for the customer's name and mobile (ADR-144);
+ * The questions a status asks (ADR-116). Sold asks for the customer's name and mobile (ADR-144)
+ * and the sale price (ADR-145);
  * Advance paid asks nothing more.
  */
 export type LeadQuestion = "customer" | "interests" | "waitingFor" | "lostReason";
@@ -114,6 +115,14 @@ export function normalizeMobile(value: string): string {
   return value.replace(/[\s\-.()]/g, "").replace(/^\+?88(?=01)/, "");
 }
 
+/** Highest sold price accepted (whole Taka), a guard against typos. */
+export const MAX_SOLD_PRICE = 50_000_000;
+
+/** "৳ 45,000", "45 000", "Tk 45000" → "45000" (whole Taka; anything else is left to fail). */
+export function normalizePrice(value: string): string {
+  return value.replace(/৳|tk\.?|taka|[\s,]/gi, "");
+}
+
 /** The fields a lead is made of (create, or the merged result of an update). */
 const leadFields = z.object({
   salesman: z
@@ -158,6 +167,15 @@ const leadFields = z.object({
       .pipe(z.string().regex(BD_MOBILE, "Type an 11-digit mobile number, like 01712345678"))
       .optional(),
   ),
+  soldPrice: z.preprocess(
+    (v) => (typeof v === "string" ? blank(normalizePrice(v)) : blank(v)),
+    z.coerce
+      .number({ error: "Type the price in Taka, like 45000" })
+      .int("Type the price in whole Taka")
+      .min(1, "Type the price in Taka, like 45000")
+      .max(MAX_SOLD_PRICE, "That price looks too high")
+      .optional(),
+  ),
 });
 
 /** A validated lead, ready to store: only the answers its status asks for are kept. */
@@ -171,6 +189,8 @@ export type LeadData = {
   customerName: string | null;
   /** Sold only (ADR-144): 01XXXXXXXXX. */
   customerPhone: string | null;
+  /** Sold only: the sale price, whole Taka. */
+  soldPrice: number | null;
 };
 
 /**
@@ -194,6 +214,13 @@ export function leadSchema() {
           code: "custom",
           message: "Type the customer's mobile number",
           path: ["customerPhone"],
+        });
+      }
+      if (asks(lead.status, "customer") && lead.soldPrice === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Type the price in Taka, like 45000",
+          path: ["soldPrice"],
         });
       }
       if (asks(lead.status, "interests") && !lead.interests?.length) {
@@ -226,6 +253,7 @@ export function leadSchema() {
       lostReason: asks(lead.status, "lostReason") ? (lead.lostReason ?? null) : null,
       customerName: asks(lead.status, "customer") ? (lead.customerName ?? null) : null,
       customerPhone: asks(lead.status, "customer") ? (lead.customerPhone ?? null) : null,
+      soldPrice: asks(lead.status, "customer") ? (lead.soldPrice ?? null) : null,
     }));
 }
 

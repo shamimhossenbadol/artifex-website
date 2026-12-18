@@ -36,6 +36,7 @@ describe("lead schema", () => {
       lostReason: null,
       customerName: null,
       customerPhone: null,
+      soldPrice: null,
     });
     // Answers the status doesn't ask for are dropped.
     expect(
@@ -46,33 +47,47 @@ describe("lead schema", () => {
         lostReason: "size",
         customerName: "Rina",
         customerPhone: "01712345678",
+        soldPrice: 45000,
       }),
-    ).toMatchObject({ interests: [], lostReason: null, customerName: null, customerPhone: null });
+    ).toMatchObject({
+      interests: [],
+      lostReason: null,
+      customerName: null,
+      customerPhone: null,
+      soldPrice: null,
+    });
   });
 
-  it("Sold needs the customer's name and a Bangladeshi mobile number (ADR-144)", () => {
-    expect(issues({ salesman: "K", status: "sold" })).toEqual(["customerName", "customerPhone"]);
+  it("Sold needs the customer's name, a Bangladeshi mobile and the price (ADR-144, ADR-145)", () => {
+    expect(issues({ salesman: "K", status: "sold" })).toEqual([
+      "customerName",
+      "customerPhone",
+      "soldPrice",
+    ]);
     expect(
       ok({
         salesman: "K",
         status: "sold",
         customerName: "  Rina   Akter ",
         customerPhone: "+880 1712-345678",
+        soldPrice: "৳ 45,000",
         interests: ["sofa"],
       }),
     ).toMatchObject({
       customerName: "Rina Akter",
       customerPhone: "01712345678",
+      soldPrice: 45000,
       interests: [],
     });
-    expect(
-      ok({ salesman: "K", status: "sold", customerName: "R", customerPhone: "8801912345678" })
-        .customerPhone,
-    ).toBe("01912345678");
+    const sold = { salesman: "K", status: "sold", customerName: "R", soldPrice: 1200 };
+    expect(ok({ ...sold, customerPhone: "8801912345678" }).customerPhone).toBe("01912345678");
     for (const bad of ["0171234567", "02712345678", "017123456789", "phone"]) {
-      expect(
-        issues({ salesman: "K", status: "sold", customerName: "R", customerPhone: bad }),
-      ).toEqual(["customerPhone"]);
+      expect(issues({ ...sold, customerPhone: bad })).toEqual(["customerPhone"]);
+    }
+    for (const bad of [0, -5, 12.5, "abc", 50_000_001]) {
+      expect(issues({ ...sold, customerPhone: "01712345678", soldPrice: bad })).toEqual([
+        "soldPrice",
+      ]);
     }
   });
 
@@ -106,6 +121,7 @@ describe("lead schema", () => {
       status: "sold",
       customerName: "Rina",
       customerPhone: "01712345678",
+      soldPrice: 45000,
     };
     expect(parseLeadCreate(body).ok).toBe(true);
     expect(parseLeadCreate({ ...body, clientId: "x" }).ok).toBe(false);
@@ -160,7 +176,7 @@ describe("leadStats", () => {
 
   it("counts outcomes, demand, fixable lost sales, the matrix and salesmen", () => {
     const s = leadStats([
-      fact({ status: "sold", interests: [] }),
+      fact({ status: "sold", interests: [], soldPrice: 45000 }),
       fact({ status: "advance", interests: [], salesmanKey: "rahim", salesman: "Rahim" }),
       fact({ status: "lost", lostReason: "price_high", interests: ["sofa"] }),
       fact({ status: "lost", lostReason: "price_high", interests: ["sofa", "bed"] }),
@@ -172,6 +188,8 @@ describe("leadStats", () => {
     // Only Sold is a sale; Advance paid isn't counted (ADR-144).
     expect(s).toMatchObject({ leads: 8, won: 1, lost: 3, hot: 1, followUp: 1, conversion: 13 });
     expect(s.salesmen.find((r) => r.salesman === "Rahim")).toMatchObject({ won: 0 });
+    expect(s.soldAmount).toBe(45000);
+    expect(s.salesmen.find((r) => r.salesman === "Karim")).toMatchObject({ soldAmount: 45000 });
     expect(s.lossRate).toBe(38);
     expect(s.fixableLost).toBe(2);
     expect(s.fixableShare).toBe(67);
@@ -340,7 +358,7 @@ describe("salesmen's app API", () => {
     const res = await leadsRoute.GET(req("/api/showroom/leads"));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 3 });
+    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 4 });
   });
 
   it("logs a lead under the phone's salesman, whatever the body says", async () => {

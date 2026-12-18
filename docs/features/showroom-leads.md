@@ -4,7 +4,7 @@
 
 > **ADR-143 (2026-12-13):** the admin report (`/admin/showroom`, CSV, admin save actions) needs the 6-digit Showroom PIN on top of the admin login; see 09 §2. The salesmen's app and `/api/showroom/*` are unchanged.
 
-> **ADR-144 (2026-12-18):** Sold asks for the customer's name and mobile number; **only Sold counts as a sale** (Advance paid is listed but not counted).
+> **ADR-144, ADR-145 (2026-12-18):** Sold asks for the customer's name, mobile number and sold price (৳); **only Sold counts as a sale** (Advance paid is listed but not counted).
 
 ## 1. The record
 
@@ -12,7 +12,7 @@ One lead is **one customer who walked in**, counted for the salesman who served 
 
 | Lead status | Asks |
 |---|---|
-| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Stored in `name` / `phone` |
+| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Sold price (required, whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Stored in `name` / `phone` / `amount` |
 | Advance paid | nothing more |
 | Hot | what they came for (one or more) |
 | Follow-up | what they're waiting for (one) |
@@ -29,16 +29,16 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
 
 ## 2. Admin (`/admin/showroom`)
 
-- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows the customer's name · mobile) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
+- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows the customer's name · mobile · ৳ price, and the day shows its ৳ total) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
 - **Explore visitors:** unchanged (period, grouping, salesman, compare); the Breakdown table shows the newest 10 rows, then **Show all** (ADR-117).
 - **Customer insights** (follows the explorer's period and salesman):
-  - Cards: customers logged (vs previous), sold % (Sold only, ADR-144; vs previous in points), lost % (and the fixable share), still to win (hot + follow-up).
+  - Cards: customers logged (vs previous), sold % (Sold only, ADR-144; vs previous in points) with the period's ৳ total (ADR-145), lost % (and the fixable share), still to win (hot + follow-up).
   - Outcome bar of all six statuses.
   - What customers come for; why we lose sales (fixable reasons marked).
   - **Where we lose:** a matrix of what they came for × why they left (lost customers), darker = more, plus lost/asked per product.
   - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
-  - What follow-ups wait for; salesmen scorecard (customers, sold, conversion, lost with fixable, still to win).
-  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, customer, mobile, came for, waiting for, lost reason, logged by).
+  - What follow-ups wait for; salesmen scorecard (customers, sold with ৳ total, conversion, lost with fixable, still to win).
+  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, customer, mobile, sold price (Tk), came for, waiting for, lost reason, logged by).
 - **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman from the pill-shaped field in the panel header (right side; its own row on phones, ADR-119); **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
 ## 3. The salesmen's app (`/lead`)

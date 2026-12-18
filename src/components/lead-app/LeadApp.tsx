@@ -19,6 +19,7 @@ import {
   LEAD_INTERESTS,
   LEAD_STATUSES,
   LOST_REASONS,
+  MAX_SOLD_PRICE,
   WAITING_FOR,
   asks,
   normalizeMobile,
@@ -39,6 +40,9 @@ const STORE = {
 /** How long a failed send stays in the pill (ms). */
 const NOTICE_MS = 3000;
 const SENDING_TEXT = "Sending data to server";
+/** A Sold customer's text field: the hint is its placeholder (no label above, ADR-145). */
+const FIELD =
+  "border-line bg-surface text-ink placeholder:text-muted focus-visible:focus-ring h-12 w-full min-w-0 rounded-2xl border px-4 text-base";
 
 /**
  * The status pill (ADR-123): ready → "Sending data to server" while a request runs → back to
@@ -55,6 +59,7 @@ type Lead = {
   /** Sold only (ADR-144). */
   customerName: string | null;
   customerPhone: string | null;
+  soldPrice: number | null;
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -272,6 +277,7 @@ export function LeadApp() {
   const [lostReason, setLostReason] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
+  const [soldPrice, setSoldPrice] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Customers still on the phone, for the status pill. */
   const [waiting, setWaiting] = useState(0);
@@ -385,9 +391,14 @@ export function LeadApp() {
 
   const phoneDigits = normalizeMobile(customerPhone);
   const phoneOk = BD_MOBILE.test(phoneDigits);
+  // Flag the number only once it's long enough to be finished.
+  const phoneWrong = !phoneOk && phoneDigits.length >= 11;
+  const price = Number(soldPrice);
+  const priceOk =
+    soldPrice !== "" && Number.isInteger(price) && price >= 1 && price <= MAX_SOLD_PRICE;
   const complete =
     status !== null &&
-    (!asks(status, "customer") || (customerName.trim() !== "" && phoneOk)) &&
+    (!asks(status, "customer") || (customerName.trim() !== "" && phoneOk && priceOk)) &&
     (!asks(status, "interests") || interests.length > 0) &&
     (!asks(status, "waitingFor") || waitingFor !== null) &&
     (!asks(status, "lostReason") || lostReason !== null);
@@ -402,6 +413,7 @@ export function LeadApp() {
       lostReason: asks(status, "lostReason") ? lostReason : null,
       customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
       customerPhone: asks(status, "customer") ? phoneDigits : null,
+      soldPrice: asks(status, "customer") ? price : null,
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
@@ -417,6 +429,7 @@ export function LeadApp() {
     setLostReason(null);
     setCustomerName("");
     setCustomerPhone("");
+    setSoldPrice("");
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
@@ -578,44 +591,46 @@ export function LeadApp() {
                 <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
                 <span className="text-ink text-base font-semibold">Customer</span>
               </legend>
-              <div className="flex flex-col gap-3">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-ink-soft text-sm font-medium">Name</span>
-                  <input
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    maxLength={80}
-                    autoComplete="off"
-                    autoCapitalize="words"
-                    className="border-line bg-surface text-ink focus-visible:focus-ring h-12 rounded-2xl border px-4 text-base"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-ink-soft text-sm font-medium">Mobile number</span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    maxLength={20}
-                    autoComplete="off"
-                    placeholder="01XXXXXXXXX"
-                    aria-invalid={customerPhone !== "" && !phoneOk ? true : undefined}
-                    aria-describedby="customer-phone-hint"
-                    className="border-line bg-surface text-ink focus-visible:focus-ring h-12 rounded-2xl border px-4 text-base tabular-nums"
-                  />
-                  <span
-                    id="customer-phone-hint"
-                    className={cn(
-                      "text-xs",
-                      customerPhone !== "" && !phoneOk && phoneDigits.length >= 11
-                        ? "text-danger"
-                        : "text-muted",
-                    )}
-                  >
-                    11 digits, starting with 01
-                  </span>
-                </label>
+              {/* Compact: the hint is the placeholder, the label is for screen readers. */}
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  aria-label="Name"
+                  placeholder="Customer name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  maxLength={80}
+                  autoComplete="off"
+                  autoCapitalize="words"
+                  className={cn(FIELD, "col-span-2")}
+                />
+                <input
+                  aria-label="Mobile number"
+                  placeholder="01XXXXXXXXX"
+                  type="tel"
+                  inputMode="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  maxLength={20}
+                  autoComplete="off"
+                  aria-invalid={phoneWrong ? true : undefined}
+                  aria-describedby={phoneWrong ? "customer-phone-error" : undefined}
+                  className={cn(FIELD, "tabular-nums", phoneWrong && "border-danger")}
+                />
+                <input
+                  aria-label="Sold price (৳)"
+                  placeholder="Price ৳"
+                  inputMode="numeric"
+                  value={soldPrice}
+                  onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  className={cn(FIELD, "tabular-nums")}
+                />
+                {phoneWrong && (
+                  <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
+                    Mobile number: 11 digits, starting with 01
+                  </p>
+                )}
               </div>
             </fieldset>
           )}

@@ -2,7 +2,7 @@
 // Log or edit one customer (ADR-116): pick the salesman (or type a new name), pick the lead
 // status, answer the one question that status asks, save. Taps only, except a new name and a
 // Sold customer's details.
-//   Sold → customer's name and mobile (ADR-144) · Advance paid → nothing more
+//   Sold → customer's name, mobile (ADR-144) and sold price (ADR-145) · Advance paid → nothing more
 //   Hot, Just browsing → came for · Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
 import { X } from "lucide-react";
@@ -108,8 +108,8 @@ export function ShowroomLeadForm({
   const [lostReason, setLostReason] = useState(lead?.lostReason ?? "");
   const [customerName, setCustomerName] = useState(lead?.customerName ?? "");
   const [customerPhone, setCustomerPhone] = useState(lead?.customerPhone ?? "");
-  const customerNameId = useId();
-  const customerPhoneId = useId();
+  const [soldPrice, setSoldPrice] = useState(lead?.soldPrice ? String(lead.soldPrice) : "");
+  const customerId = useId();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const err = (key: string) => errors[key]?.[0];
@@ -136,6 +136,7 @@ export function ShowroomLeadForm({
           lostReason,
           customerName,
           customerPhone,
+          soldPrice,
         },
       });
       if (!result.ok) {
@@ -211,46 +212,54 @@ export function ShowroomLeadForm({
         </Question>
 
         {status && asks(status, "customer") && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <label htmlFor={customerNameId} className="text-ink text-sm font-semibold">
-                Customer name
-              </label>
+          // Compact: the hint is each field's placeholder; the label is for screen readers.
+          <div role="group" aria-labelledby={customerId} className="flex flex-col gap-2.5">
+            <p id={customerId} className="text-ink text-sm font-semibold">
+              Customer
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1.4fr_1fr_0.8fr]">
               <Input
-                id={customerNameId}
+                aria-label="Customer name"
+                placeholder="Customer name"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 maxLength={80}
                 autoComplete="off"
                 aria-invalid={err("customerName") ? true : undefined}
+                className="col-span-2 sm:col-span-1"
               />
-              {err("customerName") && (
-                <p role="alert" className="text-small text-danger">
-                  {err("customerName")}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-col gap-2">
-              <label htmlFor={customerPhoneId} className="text-ink text-sm font-semibold">
-                Mobile number
-              </label>
               <Input
-                id={customerPhoneId}
+                aria-label="Mobile number"
+                placeholder="01XXXXXXXXX"
                 type="tel"
                 inputMode="tel"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 maxLength={20}
                 autoComplete="off"
-                placeholder="01XXXXXXXXX"
                 aria-invalid={err("customerPhone") ? true : undefined}
+                className="tabular-nums"
               />
-              {err("customerPhone") && (
-                <p role="alert" className="text-small text-danger">
-                  {err("customerPhone")}
-                </p>
-              )}
+              <Input
+                aria-label="Sold price (৳)"
+                placeholder="Price ৳"
+                inputMode="numeric"
+                value={soldPrice}
+                onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
+                maxLength={9}
+                autoComplete="off"
+                aria-invalid={err("soldPrice") ? true : undefined}
+                className="tabular-nums"
+              />
             </div>
+            {(["customerName", "customerPhone", "soldPrice"] as const).map(
+              (key) =>
+                err(key) && (
+                  <p key={key} role="alert" className="text-small text-danger">
+                    {err(key)}
+                  </p>
+                ),
+            )}
           </div>
         )}
 

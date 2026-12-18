@@ -26,6 +26,7 @@ const LEAD_SELECT = {
   lostReason: true,
   name: true,
   phone: true,
+  amount: true,
   details: true,
   createdBy: true,
   createdAt: true,
@@ -61,6 +62,7 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
     // Sold leads only (ADR-144); ADR-112 rows of other statuses may still hold old values.
     customerName: row.status === "sold" ? row.name : null,
     customerPhone: row.status === "sold" ? row.phone : null,
+    soldPrice: row.status === "sold" ? row.amount : null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -68,9 +70,10 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
 }
 
 /**
- * Columns written from validated lead data. The amount and date columns of ADR-112 are no longer
+ * Columns written from validated lead data. The product and date columns of ADR-112 are no longer
  * used (ADR-116) and are cleared, so an edited old lead holds only what the form shows. Name and
- * phone hold the customer of a Sold lead (ADR-144), null for every other status.
+ * phone hold the customer of a Sold lead (ADR-144) and amount its price (ADR-145), null for
+ * every other status.
  */
 function columns(lead: LeadData) {
   const { key } = normalizeSalesman(lead.salesman);
@@ -85,7 +88,7 @@ function columns(lead: LeadData) {
     phone: lead.customerPhone,
     productId: null,
     productName: null,
-    amount: null,
+    amount: lead.soldPrice,
     followUpAt: null,
     source: null,
     budget: null,

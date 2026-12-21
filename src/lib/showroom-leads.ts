@@ -67,22 +67,24 @@ export const LOST_REASONS = opts([
 /**
  * The products: what a Sold customer bought, or what others came for. ADR-146 widened the list.
  * Stored values never change, so old leads keep theirs ("lighting" is the Chandelier value).
+ * Ordered so the chips fill 5 lines on a 360 px phone (Curtain Fabric Sofa Bed on the first;
+ * ADR-147): keep that in mind before reordering.
  */
 export const LEAD_INTERESTS = opts([
   { value: "curtain", label: "Curtain" },
   { value: "fabric", label: "Fabric" },
   { value: "sofa", label: "Sofa" },
-  { value: "cushion", label: "Cushion" },
   { value: "bed", label: "Bed" },
+  { value: "cushion", label: "Cushion" },
   { value: "mattress", label: "Mattress" },
+  { value: "wardrobe", label: "Wardrobe" },
   { value: "dining", label: "Dining" },
   { value: "chair", label: "Chair" },
-  { value: "almira", label: "Almira" },
-  { value: "wardrobe", label: "Wardrobe" },
   { value: "dressing_table", label: "Dressing table" },
-  { value: "center_table", label: "Center table" },
+  { value: "almira", label: "Almira" },
   { value: "side_table", label: "Side table" },
   { value: "lighting", label: "Chandelier" },
+  { value: "center_table", label: "Center table" },
   { value: "other", label: "Other" },
 ]);
 export type LeadInterest = (typeof LEAD_INTERESTS)[number]["value"];
@@ -129,7 +131,7 @@ export function normalizeMobile(value: string): string {
 export const MAX_SOLD_PRICE = 50_000_000;
 
 /**
- * Advance paid's invoice number (ADR-146): optional free text as written on the paper invoice,
+ * Advance paid's invoice number (ADR-146, digits only since ADR-147): optional, as written on the paper invoice,
  * not linked to the admin invoice maker.
  */
 export const MAX_INVOICE_NUMBER = 20;
@@ -186,10 +188,10 @@ const leadFields = z.object({
   soldPrice: z.preprocess(
     (v) => (typeof v === "string" ? blank(normalizePrice(v)) : blank(v)),
     z.coerce
-      .number({ error: "Type the price in Taka, like 45000" })
-      .int("Type the price in whole Taka")
-      .min(1, "Type the price in Taka, like 45000")
-      .max(MAX_SOLD_PRICE, "That price looks too high")
+      .number({ error: "Type the amount in Taka, like 45000" })
+      .int("Type the amount in whole Taka")
+      .min(1, "Type the amount in Taka, like 45000")
+      .max(MAX_SOLD_PRICE, "That amount looks too high")
       .optional(),
   ),
   advanceAmount: z.preprocess(
@@ -204,9 +206,9 @@ const leadFields = z.object({
   invoiceNumber: z.preprocess(
     (v) => (typeof v === "string" ? blank(v.trim()) : blank(v)),
     z
-      .string({ error: "Type the invoice number as text" })
-      .transform((v) => v.replace(/\s+/g, " "))
-      .pipe(z.string().max(MAX_INVOICE_NUMBER, "Keep the invoice number under 20 characters"))
+      .string({ error: "Type the invoice number in digits" })
+      .regex(/^\d+$/, "Invoice number: digits only")
+      .max(MAX_INVOICE_NUMBER, "Keep the invoice number under 20 digits")
       .optional(),
   ),
 });
@@ -257,7 +259,7 @@ export function leadSchema() {
       if (asks(lead.status, "customer") && lead.soldPrice === undefined) {
         ctx.addIssue({
           code: "custom",
-          message: "Type the price in Taka, like 45000",
+          message: "Type the amount in Taka, like 45000",
           path: ["soldPrice"],
         });
       }
@@ -269,7 +271,7 @@ export function leadSchema() {
       ) {
         ctx.addIssue({
           code: "custom",
-          message: "The advance can't be more than the price",
+          message: "The advance can't be more than the amount",
           path: ["advanceAmount"],
         });
       }

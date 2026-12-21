@@ -530,8 +530,8 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
   // (ADR-144..146): Submit waits for all of them.
   await phone.getByLabel("Name", { exact: true }).fill("E2E Buyer");
   await phone.getByLabel("Mobile number").fill("+880 1712-345678");
-  await phone.getByLabel("Sold price (৳)").fill("45000");
-  await phone.getByLabel("Advance paid (৳, optional)").fill("10000");
+  await phone.getByLabel("Amount (৳)").fill("45000");
+  await phone.getByLabel("Advance (৳)", { exact: true }).fill("10000");
   await expect(phone.getByRole("button", { name: "Submit" })).toHaveCount(0);
   await phone.getByRole("button", { name: "Cushion", exact: true }).click();
   await phone.getByRole("button", { name: "Submit" }).click();

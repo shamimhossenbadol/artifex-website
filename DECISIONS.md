@@ -1191,3 +1191,12 @@ The measured free space now runs from the end of everything after the items (tot
 - **Shown:** day list (Sold: name · mobile · ৳ price · advance ৳ · products; Advance paid: ৳ amount paid · Invoice no.), CSV (new Advance (Tk), Invoice no. and "Products (bought / came for)" columns). Fields stay compact (placeholders, labels for screen readers).
 - No "paid by" method and no money-received cards (the owner chose not to, 2026-12-21).
 **Consequences:** Editing an older Sold lead needs products picked; an older Advance paid lead needs the amount. A lead queued on a phone with the previous app version fails validation after deploy and the app asks to log it again.
+
+### ADR-147 — Compact Sold fields, products ordered to pack, digits-only invoice number
+**Date:** 2026-12-21 · **Status:** Accepted (refines ADR-146)
+**Context:** On the phone the Sold fields and the product chips took more room than needed, and invoice numbers are always numeric.
+**Decision:**
+- **Sold fields:** customer name on its own line, mobile on the next, then **Amount** and **Advance** side by side ("Sold price" is now "Amount"; no "(if any)" in the hint). Same in the admin form.
+- **Product order** (`LEAD_INTERESTS`) is chosen so the chips fill 5 lines on a 360–375 px phone instead of 6: Curtain, Fabric, Sofa, Bed / Cushion, Mattress, Wardrobe / Dining, Chair, Dressing table / Almira, Side table, Chandelier / Center table, Other. Stored values are unchanged; only the order moved.
+- **Invoice number** (Advance paid, still optional): digits only, up to 20. The input opens the number keypad and drops anything else; the server refuses non-digits.
+**Consequences:** No migration. A stored non-digit invoice number from ADR-146 (deployed earlier the same day) must be fixed if that lead is edited.

@@ -15,13 +15,13 @@ One lead is **one customer who walked in**, counted for the salesman who served 
 | Lead status | Asks |
 |---|---|
 | Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Sold price (required, whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Advance (optional, ≤ the price; ADR-146). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `amount` / `details.advance` / `interests` |
-| Advance paid | the amount paid (required, whole Taka) and the invoice number (optional free text, ≤ 20; not linked to the invoice maker). Stored in `details.advance` / `details.invoiceNumber` (ADR-146) |
+| Advance paid | the amount paid (required, whole Taka) and the invoice number (optional, digits only, ≤ 20; not linked to the invoice maker; ADR-147). Stored in `details.advance` / `details.invoiceNumber` (ADR-146) |
 | Hot | what they came for (one or more) |
 | Follow-up | what they're waiting for (one) |
 | Just browsing | what they came for (one or more) |
 | Lost | why the sale was lost (one), and what they came for (one or more) |
 
-- **Products** (what a Sold customer bought, or what others came for; ADR-146): Curtain, Fabric, Sofa, Cushion, Bed, Mattress, Dining, Chair, Almira, Wardrobe, Dressing table, Center table, Side table, Chandelier, Other. Stored values never change (Chandelier is stored as `lighting`).
+- **Products** (what a Sold customer bought, or what others came for; ADR-146), in this order so they fill 5 lines on a phone (ADR-147): Curtain, Fabric, Sofa, Bed, Cushion, Mattress, Wardrobe, Dining, Chair, Dressing table, Almira, Side table, Chandelier, Center table, Other. Stored values never change (Chandelier is stored as `lighting`).
 - **Waiting for:** Family decision, Salary / budget, Comparing shops, Home measurement, Other.
 - **Lost reasons:** Price too high, Size didn't fit, Design not found, Colour / fabric not available, Delivery too slow, Quality concern, Bought elsewhere, Just comparing, Custom request we can't do, Other. The first seven, plus "custom", are **fixable** (range, price, stock, service: ours to solve). "Bought elsewhere", "Just comparing" and "Other" are the market.
 

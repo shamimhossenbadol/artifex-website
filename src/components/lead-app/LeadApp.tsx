@@ -622,7 +622,7 @@ export function LeadApp() {
                   maxLength={80}
                   autoComplete="off"
                   autoCapitalize="words"
-                  className={FIELD}
+                  className={cn(FIELD, "col-span-2")}
                 />
                 <input
                   aria-label="Mobile number"
@@ -635,11 +635,16 @@ export function LeadApp() {
                   autoComplete="off"
                   aria-invalid={phoneWrong ? true : undefined}
                   aria-describedby={phoneWrong ? "customer-phone-error" : undefined}
-                  className={cn(FIELD, "tabular-nums", phoneWrong && "border-danger")}
+                  className={cn(FIELD, "col-span-2 tabular-nums", phoneWrong && "border-danger")}
                 />
+                {phoneWrong && (
+                  <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
+                    Mobile number: 11 digits, starting with 01
+                  </p>
+                )}
                 <input
-                  aria-label="Sold price (৳)"
-                  placeholder="Price ৳"
+                  aria-label="Amount (৳)"
+                  placeholder="Amount ৳"
                   inputMode="numeric"
                   value={soldPrice}
                   onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
@@ -648,8 +653,8 @@ export function LeadApp() {
                   className={cn(FIELD, "tabular-nums")}
                 />
                 <input
-                  aria-label="Advance paid (৳, optional)"
-                  placeholder="Advance ৳ (if any)"
+                  aria-label="Advance (৳)"
+                  placeholder="Advance ৳"
                   inputMode="numeric"
                   value={advanceAmount}
                   onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
@@ -658,14 +663,9 @@ export function LeadApp() {
                   aria-invalid={advanceTooHigh ? true : undefined}
                   className={cn(FIELD, "tabular-nums", advanceTooHigh && "border-danger")}
                 />
-                {phoneWrong && (
-                  <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
-                    Mobile number: 11 digits, starting with 01
-                  </p>
-                )}
                 {advanceTooHigh && (
                   <p className="text-danger col-span-2 -mt-1 text-xs">
-                    The advance can&apos;t be more than the price
+                    The advance can&apos;t be more than the amount
                   </p>
                 )}
               </div>
@@ -693,10 +693,10 @@ export function LeadApp() {
                   aria-label="Invoice number (optional)"
                   placeholder="Invoice no."
                   value={invoiceNumber}
-                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  inputMode="numeric"
+                  onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
                   maxLength={MAX_INVOICE_NUMBER}
                   autoComplete="off"
-                  autoCapitalize="characters"
                   className={cn(FIELD, "tabular-nums")}
                 />
               </div>

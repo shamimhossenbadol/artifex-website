@@ -45,17 +45,23 @@ describe("lead schema", () => {
       },
     );
     expect(
-      ok({ salesman: "K", status: "advance", advanceAmount: 5000, invoiceNumber: "  Book 3 #12 " })
+      ok({ salesman: "K", status: "advance", advanceAmount: 5000, invoiceNumber: " 01234 " })
         .invoiceNumber,
-    ).toBe("Book 3 #12");
+    ).toBe("01234");
     expect(
       issues({
         salesman: "K",
         status: "advance",
         advanceAmount: 5000,
-        invoiceNumber: "x".repeat(21),
+        invoiceNumber: "1".repeat(21),
       }),
     ).toEqual(["invoiceNumber"]);
+    // ADR-147: the invoice number is digits only.
+    for (const bad of ["Book 3", "12A", "12-3", "#12"]) {
+      expect(
+        issues({ salesman: "K", status: "advance", advanceAmount: 5000, invoiceNumber: bad }),
+      ).toEqual(["invoiceNumber"]);
+    }
     // Answers the status doesn't ask for are dropped.
     expect(
       ok({

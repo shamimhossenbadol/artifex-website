@@ -175,6 +175,7 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10ad Sold leads record the customer's name and mobile; only Sold counts as a sale (ADR-144)
 - [x] 10ae Sold leads record the sold price; ৳ totals in the day, insights and CSV (ADR-145)
 - [x] 10af Full product list; Sold records products + advance; Advance paid records amount + optional invoice no. (ADR-146)
+- [x] 10ag Compact Sold fields (Amount + Advance on one line), products ordered to fit 5 lines, digits-only invoice no. (ADR-147)
 - [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)

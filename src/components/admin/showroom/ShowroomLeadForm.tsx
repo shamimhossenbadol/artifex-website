@@ -20,6 +20,7 @@ import {
   type LeadData,
   type LeadInterest,
   type LeadStatus,
+  MAX_INVOICE_NUMBER,
 } from "@/lib/showroom-leads";
 import { cn } from "@/lib/utils";
 import { saveLeadAction } from "@/server/actions/showroom-lead.actions";
@@ -234,6 +235,7 @@ export function ShowroomLeadForm({
                 maxLength={80}
                 autoComplete="off"
                 aria-invalid={err("customerName") ? true : undefined}
+                className="col-span-2"
               />
               <Input
                 aria-label="Mobile number"
@@ -245,11 +247,11 @@ export function ShowroomLeadForm({
                 maxLength={20}
                 autoComplete="off"
                 aria-invalid={err("customerPhone") ? true : undefined}
-                className="tabular-nums"
+                className="col-span-2 tabular-nums"
               />
               <Input
-                aria-label="Sold price (৳)"
-                placeholder="Price ৳"
+                aria-label="Amount (৳)"
+                placeholder="Amount ৳"
                 inputMode="numeric"
                 value={soldPrice}
                 onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
@@ -259,8 +261,8 @@ export function ShowroomLeadForm({
                 className="tabular-nums"
               />
               <Input
-                aria-label="Advance paid (৳, optional)"
-                placeholder="Advance ৳ (if any)"
+                aria-label="Advance (৳)"
+                placeholder="Advance ৳"
                 inputMode="numeric"
                 value={advanceAmount}
                 onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
@@ -302,10 +304,12 @@ export function ShowroomLeadForm({
                 aria-label="Invoice number (optional)"
                 placeholder="Invoice no."
                 value={invoiceNumber}
-                onChange={(e) => setInvoiceNumber(e.target.value)}
-                maxLength={20}
+                inputMode="numeric"
+                onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
+                maxLength={MAX_INVOICE_NUMBER}
                 autoComplete="off"
                 aria-invalid={err("invoiceNumber") ? true : undefined}
+                className="tabular-nums"
               />
             </div>
             {(["advanceAmount", "invoiceNumber"] as const).map(

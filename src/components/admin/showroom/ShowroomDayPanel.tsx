@@ -41,6 +41,17 @@ function answer(lead: LeadItem): string | null {
           lead.customerName,
           lead.customerPhone,
           lead.soldPrice !== null && `৳ ${number.format(lead.soldPrice)}`,
+          lead.advanceAmount !== null && `advance ৳ ${number.format(lead.advanceAmount)}`,
+          came,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      );
+    case "advance":
+      return (
+        [
+          lead.advanceAmount !== null && `৳ ${number.format(lead.advanceAmount)} paid`,
+          lead.invoiceNumber && `Invoice ${lead.invoiceNumber}`,
         ]
           .filter(Boolean)
           .join(" · ") || null

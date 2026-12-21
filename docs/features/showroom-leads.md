@@ -6,20 +6,22 @@
 
 > **ADR-144, ADR-145 (2026-12-18):** Sold asks for the customer's name, mobile number and sold price (৳); **only Sold counts as a sale** (Advance paid is listed but not counted).
 
+> **ADR-146 (2026-12-21):** fuller product list; Sold also asks the products bought and an optional advance; Advance paid asks the amount paid and an optional invoice number (free text, not linked to the invoice maker).
+
 ## 1. The record
 
-One lead is **one customer who walked in**, counted for the salesman who served them on that day (Dhaka). No amounts or dates; only a Sold lead holds customer details (ADR-144). A lead is:
+One lead is **one customer who walked in**, counted for the salesman who served them on that day (Dhaka). Only a Sold lead holds customer details (ADR-144). A lead is:
 
 | Lead status | Asks |
 |---|---|
-| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Sold price (required, whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Stored in `name` / `phone` / `amount` |
-| Advance paid | nothing more |
+| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Sold price (required, whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Advance (optional, ≤ the price; ADR-146). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `amount` / `details.advance` / `interests` |
+| Advance paid | the amount paid (required, whole Taka) and the invoice number (optional free text, ≤ 20; not linked to the invoice maker). Stored in `details.advance` / `details.invoiceNumber` (ADR-146) |
 | Hot | what they came for (one or more) |
 | Follow-up | what they're waiting for (one) |
 | Just browsing | what they came for (one or more) |
 | Lost | why the sale was lost (one), and what they came for (one or more) |
 
-- **Came for:** Sofa, Bed, Dining, Chair, Wardrobe & storage, Curtain, Chandelier & lighting, Other.
+- **Products** (what a Sold customer bought, or what others came for; ADR-146): Curtain, Fabric, Sofa, Cushion, Bed, Mattress, Dining, Chair, Almira, Wardrobe, Dressing table, Center table, Side table, Chandelier, Other. Stored values never change (Chandelier is stored as `lighting`).
 - **Waiting for:** Family decision, Salary / budget, Comparing shops, Home measurement, Other.
 - **Lost reasons:** Price too high, Size didn't fit, Design not found, Colour / fabric not available, Delivery too slow, Quality concern, Bought elsewhere, Just comparing, Custom request we can't do, Other. The first seven, plus "custom", are **fixable** (range, price, stock, service: ours to solve). "Bought elsewhere", "Just comparing" and "Other" are the market.
 
@@ -29,7 +31,7 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
 
 ## 2. Admin (`/admin/showroom`)
 
-- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows the customer's name · mobile · ৳ price, and the day shows its ৳ total) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
+- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows name · mobile · ৳ price · advance · products, an Advance paid row the ৳ amount paid · invoice no., and the day shows its ৳ sold total) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
 - **Explore visitors:** unchanged (period, grouping, salesman, compare); the Breakdown table shows the newest 10 rows, then **Show all** (ADR-117).
 - **Customer insights** (follows the explorer's period and salesman):
   - Cards: customers logged (vs previous), sold % (Sold only, ADR-144; vs previous in points) with the period's ৳ total (ADR-145), lost % (and the fixable share), still to win (hot + follow-up).
@@ -38,7 +40,7 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
   - **Where we lose:** a matrix of what they came for × why they left (lost customers), darker = more, plus lost/asked per product.
   - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
   - What follow-ups wait for; salesmen scorecard (customers, sold with ৳ total, conversion, lost with fixable, still to win).
-  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, customer, mobile, sold price (Tk), came for, waiting for, lost reason, logged by).
+  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, customer, mobile, sold price (Tk), advance (Tk), invoice no., products (bought / came for), waiting for, lost reason, logged by).
 - **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman from the pill-shaped field in the panel header (right side; its own row on phones, ADR-119); **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
 ## 3. The salesmen's app (`/lead`)

@@ -19,6 +19,7 @@ import {
   LEAD_INTERESTS,
   LEAD_STATUSES,
   LOST_REASONS,
+  MAX_INVOICE_NUMBER,
   MAX_SOLD_PRICE,
   WAITING_FOR,
   asks,
@@ -60,6 +61,9 @@ type Lead = {
   customerName: string | null;
   customerPhone: string | null;
   soldPrice: number | null;
+  /** ADR-146. */
+  advanceAmount?: number | null;
+  invoiceNumber?: string | null;
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -278,6 +282,8 @@ export function LeadApp() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
+  const [advanceAmount, setAdvanceAmount] = useState("");
+  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Customers still on the phone, for the status pill. */
   const [waiting, setWaiting] = useState(0);
@@ -396,9 +402,19 @@ export function LeadApp() {
   const price = Number(soldPrice);
   const priceOk =
     soldPrice !== "" && Number.isInteger(price) && price >= 1 && price <= MAX_SOLD_PRICE;
+  // The advance: optional on Sold (no more than the price), required on Advance paid (ADR-146).
+  const advance = Number(advanceAmount);
+  const advanceValid =
+    advanceAmount !== "" && Number.isInteger(advance) && advance >= 1 && advance <= MAX_SOLD_PRICE;
+  const advanceTooHigh = advanceValid && priceOk && advance > price;
   const complete =
     status !== null &&
-    (!asks(status, "customer") || (customerName.trim() !== "" && phoneOk && priceOk)) &&
+    (!asks(status, "customer") ||
+      (customerName.trim() !== "" &&
+        phoneOk &&
+        priceOk &&
+        (advanceAmount === "" || (advanceValid && !advanceTooHigh)))) &&
+    (!asks(status, "advance") || advanceValid) &&
     (!asks(status, "interests") || interests.length > 0) &&
     (!asks(status, "waitingFor") || waitingFor !== null) &&
     (!asks(status, "lostReason") || lostReason !== null);
@@ -414,6 +430,9 @@ export function LeadApp() {
       customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
       customerPhone: asks(status, "customer") ? phoneDigits : null,
       soldPrice: asks(status, "customer") ? price : null,
+      advanceAmount:
+        (asks(status, "customer") || asks(status, "advance")) && advanceValid ? advance : null,
+      invoiceNumber: asks(status, "advance") ? invoiceNumber.trim() || null : null,
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
@@ -430,6 +449,8 @@ export function LeadApp() {
     setCustomerName("");
     setCustomerPhone("");
     setSoldPrice("");
+    setAdvanceAmount("");
+    setInvoiceNumber("");
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
@@ -601,7 +622,7 @@ export function LeadApp() {
                   maxLength={80}
                   autoComplete="off"
                   autoCapitalize="words"
-                  className={cn(FIELD, "col-span-2")}
+                  className={FIELD}
                 />
                 <input
                   aria-label="Mobile number"
@@ -626,11 +647,58 @@ export function LeadApp() {
                   autoComplete="off"
                   className={cn(FIELD, "tabular-nums")}
                 />
+                <input
+                  aria-label="Advance paid (৳, optional)"
+                  placeholder="Advance ৳ (if any)"
+                  inputMode="numeric"
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  aria-invalid={advanceTooHigh ? true : undefined}
+                  className={cn(FIELD, "tabular-nums", advanceTooHigh && "border-danger")}
+                />
                 {phoneWrong && (
                   <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
                     Mobile number: 11 digits, starting with 01
                   </p>
                 )}
+                {advanceTooHigh && (
+                  <p className="text-danger col-span-2 -mt-1 text-xs">
+                    The advance can&apos;t be more than the price
+                  </p>
+                )}
+              </div>
+            </fieldset>
+          )}
+
+          {status && asks(status, "advance") && (
+            <fieldset className="animate-rise">
+              <legend className="mb-3 flex w-full items-baseline gap-2">
+                <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
+                <span className="text-ink text-base font-semibold">Advance</span>
+              </legend>
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  aria-label="Advance amount (৳)"
+                  placeholder="Amount ৳"
+                  inputMode="numeric"
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  className={cn(FIELD, "tabular-nums")}
+                />
+                <input
+                  aria-label="Invoice number (optional)"
+                  placeholder="Invoice no."
+                  value={invoiceNumber}
+                  onChange={(e) => setInvoiceNumber(e.target.value)}
+                  maxLength={MAX_INVOICE_NUMBER}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  className={cn(FIELD, "tabular-nums")}
+                />
               </div>
             </fieldset>
           )}
@@ -664,7 +732,11 @@ export function LeadApp() {
           )}
 
           {status && asks(status, "interests") && (
-            <Question step={step++} label="What did they come for?" hint="Pick one or more">
+            <Question
+              step={step++}
+              label={status === "sold" ? "What did they buy?" : "What did they come for?"}
+              hint="Pick one or more"
+            >
               {LEAD_INTERESTS.map((o) => (
                 <Chip
                   key={o.value}

@@ -2,7 +2,8 @@
 // Log or edit one customer (ADR-116): pick the salesman (or type a new name), pick the lead
 // status, answer the one question that status asks, save. Taps only, except a new name and a
 // Sold customer's details.
-//   Sold → customer's name, mobile (ADR-144) and sold price (ADR-145) · Advance paid → nothing more
+//   Sold → customer (name, mobile, price, any advance) and products bought (ADR-144..146)
+//   Advance paid → amount, and an optional invoice number (free text, ADR-146)
 //   Hot, Just browsing → came for · Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
 import { X } from "lucide-react";
@@ -109,7 +110,12 @@ export function ShowroomLeadForm({
   const [customerName, setCustomerName] = useState(lead?.customerName ?? "");
   const [customerPhone, setCustomerPhone] = useState(lead?.customerPhone ?? "");
   const [soldPrice, setSoldPrice] = useState(lead?.soldPrice ? String(lead.soldPrice) : "");
+  const [advanceAmount, setAdvanceAmount] = useState(
+    lead?.advanceAmount ? String(lead.advanceAmount) : "",
+  );
+  const [invoiceNumber, setInvoiceNumber] = useState(lead?.invoiceNumber ?? "");
   const customerId = useId();
+  const advanceId = useId();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const err = (key: string) => errors[key]?.[0];
@@ -137,6 +143,8 @@ export function ShowroomLeadForm({
           customerName,
           customerPhone,
           soldPrice,
+          advanceAmount,
+          invoiceNumber,
         },
       });
       if (!result.ok) {
@@ -217,7 +225,7 @@ export function ShowroomLeadForm({
             <p id={customerId} className="text-ink text-sm font-semibold">
               Customer
             </p>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1.4fr_1fr_0.8fr]">
+            <div className="grid grid-cols-2 gap-2.5">
               <Input
                 aria-label="Customer name"
                 placeholder="Customer name"
@@ -226,7 +234,6 @@ export function ShowroomLeadForm({
                 maxLength={80}
                 autoComplete="off"
                 aria-invalid={err("customerName") ? true : undefined}
-                className="col-span-2 sm:col-span-1"
               />
               <Input
                 aria-label="Mobile number"
@@ -251,8 +258,57 @@ export function ShowroomLeadForm({
                 aria-invalid={err("soldPrice") ? true : undefined}
                 className="tabular-nums"
               />
+              <Input
+                aria-label="Advance paid (৳, optional)"
+                placeholder="Advance ৳ (if any)"
+                inputMode="numeric"
+                value={advanceAmount}
+                onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                maxLength={9}
+                autoComplete="off"
+                aria-invalid={err("advanceAmount") ? true : undefined}
+                className="tabular-nums"
+              />
             </div>
-            {(["customerName", "customerPhone", "soldPrice"] as const).map(
+            {(["customerName", "customerPhone", "soldPrice", "advanceAmount"] as const).map(
+              (key) =>
+                err(key) && (
+                  <p key={key} role="alert" className="text-small text-danger">
+                    {err(key)}
+                  </p>
+                ),
+            )}
+          </div>
+        )}
+
+        {status && asks(status, "advance") && (
+          <div role="group" aria-labelledby={advanceId} className="flex flex-col gap-2.5">
+            <p id={advanceId} className="text-ink text-sm font-semibold">
+              Advance
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Input
+                aria-label="Advance amount (৳)"
+                placeholder="Amount ৳"
+                inputMode="numeric"
+                value={advanceAmount}
+                onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                maxLength={9}
+                autoComplete="off"
+                aria-invalid={err("advanceAmount") ? true : undefined}
+                className="tabular-nums"
+              />
+              <Input
+                aria-label="Invoice number (optional)"
+                placeholder="Invoice no."
+                value={invoiceNumber}
+                onChange={(e) => setInvoiceNumber(e.target.value)}
+                maxLength={20}
+                autoComplete="off"
+                aria-invalid={err("invoiceNumber") ? true : undefined}
+              />
+            </div>
+            {(["advanceAmount", "invoiceNumber"] as const).map(
               (key) =>
                 err(key) && (
                   <p key={key} role="alert" className="text-small text-danger">
@@ -292,7 +348,10 @@ export function ShowroomLeadForm({
         )}
 
         {status && asks(status, "interests") && (
-          <Question label="What did they come for?" error={err("interests")}>
+          <Question
+            label={status === "sold" ? "What did they buy?" : "What did they come for?"}
+            error={err("interests")}
+          >
             {LEAD_INTERESTS.map((o) => (
               <Chip
                 key={o.value}

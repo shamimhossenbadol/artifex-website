@@ -1179,3 +1179,15 @@ The measured free space now runs from the end of everything after the items (tot
 - Same schema for the admin form and `POST /api/showroom/leads` (`soldPrice`); `LEAD_OPTIONS_VERSION` → 4. The app shows Submit only once the price is filled in.
 - **Shown:** under each Sold customer in the day list (name · mobile · ৳ price), the day's total beside "N sold", the insights Sold card (period total) and the salesmen table (each salesman's total), and a "Sold price (Tk)" CSV column.
 **Consequences:** Sold leads logged before this have no price: they count as sold but add nothing to the Taka totals, and editing one needs a price to save.
+
+### ADR-146 — Full product list; Sold records products and advance; Advance paid records amount and invoice no.
+**Date:** 2026-12-21 · **Status:** Accepted (extends ADR-144, ADR-145)
+**Context:** The product chips (the "came for" list) missed much of what the showroom sells, and the owner wants Sold and Advance paid leads to record the money and what was sold.
+**Decision:**
+- **Product list** (`LEAD_INTERESTS`, used everywhere: Sold, Hot, Just browsing, Lost): Curtain, Fabric, Sofa, Cushion, Bed, Mattress, Dining, Chair, Almira, Wardrobe, Dressing table, Center table, Side table, Chandelier, Other. Stored values never change: old ones are kept ("lighting" is now labelled Chandelier, "wardrobe" just Wardrobe) and new ones only added.
+- **Sold** asks the customer (name, mobile, sold price, and an optional advance that can't be more than the price) and **the products bought** (one or more, "What did they buy?"). Sold products count in the insights' product chart, now "Products customers want (bought or came for)".
+- **Advance paid** asks the **amount paid** (required, whole Taka) and an **invoice number** (optional free text, ≤ 20 characters). The invoice number is only what's written on the paper invoice: it is not linked to the admin invoice maker.
+- **Storage:** no migration. The advance and invoice number go in `ShowroomLead.details` JSON (`advance`, `invoiceNumber`) beside `waitingFor`; products in `interests`. `LEAD_OPTIONS_VERSION` → 5.
+- **Shown:** day list (Sold: name · mobile · ৳ price · advance ৳ · products; Advance paid: ৳ amount paid · Invoice no.), CSV (new Advance (Tk), Invoice no. and "Products (bought / came for)" columns). Fields stay compact (placeholders, labels for screen readers).
+- No "paid by" method and no money-received cards (the owner chose not to, 2026-12-21).
+**Consequences:** Editing an older Sold lead needs products picked; an older Advance paid lead needs the amount. A lead queued on a phone with the previous app version fails validation after deploy and the app asks to log it again.

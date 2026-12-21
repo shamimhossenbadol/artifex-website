@@ -220,8 +220,8 @@ export function ShowroomInsights({
 
           <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <section>
-              <h3 className={H3}>What customers come for</h3>
-              <p className="text-small text-muted mb-3">Hot, browsing and lost customers</p>
+              <h3 className={H3}>Products customers want (bought or came for)</h3>
+              <p className="text-small text-muted mb-3">Sold, hot, browsing and lost customers</p>
               <Bars rows={stats.demand} empty="Nothing recorded yet." barClass="bg-gold" />
             </section>
             <section>

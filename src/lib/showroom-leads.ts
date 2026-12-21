@@ -9,7 +9,7 @@ import { z } from "zod";
 import { normalizeSalesman } from "@/lib/showroom";
 
 /** Bumped whenever a list below changes, so the app knows to refresh its cached copy. */
-export const LEAD_OPTIONS_VERSION = 4;
+export const LEAD_OPTIONS_VERSION = 5;
 
 export const MAX_LEAD_BODY_BYTES = 8_192;
 
@@ -35,14 +35,14 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
 export const WON_STATUSES: readonly LeadStatus[] = ["sold"];
 
 /**
- * The questions a status asks (ADR-116). Sold asks for the customer's name and mobile (ADR-144)
- * and the sale price (ADR-145);
- * Advance paid asks nothing more.
+ * The questions a status asks (ADR-116). Sold asks for the customer (name, mobile, sold price and
+ * any advance; ADR-144..146) and the products bought; Advance paid asks the amount paid and,
+ * optionally, the invoice number (ADR-146).
  */
-export type LeadQuestion = "customer" | "interests" | "waitingFor" | "lostReason";
+export type LeadQuestion = "customer" | "advance" | "interests" | "waitingFor" | "lostReason";
 export const LEAD_STATUS_QUESTIONS: Record<LeadStatus, readonly LeadQuestion[]> = {
-  sold: ["customer"],
-  advance: [],
+  sold: ["customer", "interests"],
+  advance: ["advance"],
   hot: ["interests"],
   follow_up: ["waitingFor"],
   browsing: ["interests"],
@@ -64,15 +64,25 @@ export const LOST_REASONS = opts([
   { value: "other", label: "Other" },
 ]);
 
-/** "Came for". */
+/**
+ * The products: what a Sold customer bought, or what others came for. ADR-146 widened the list.
+ * Stored values never change, so old leads keep theirs ("lighting" is the Chandelier value).
+ */
 export const LEAD_INTERESTS = opts([
+  { value: "curtain", label: "Curtain" },
+  { value: "fabric", label: "Fabric" },
   { value: "sofa", label: "Sofa" },
+  { value: "cushion", label: "Cushion" },
   { value: "bed", label: "Bed" },
+  { value: "mattress", label: "Mattress" },
   { value: "dining", label: "Dining" },
   { value: "chair", label: "Chair" },
-  { value: "wardrobe", label: "Wardrobe & storage" },
-  { value: "curtain", label: "Curtain" },
-  { value: "lighting", label: "Chandelier & lighting" },
+  { value: "almira", label: "Almira" },
+  { value: "wardrobe", label: "Wardrobe" },
+  { value: "dressing_table", label: "Dressing table" },
+  { value: "center_table", label: "Center table" },
+  { value: "side_table", label: "Side table" },
+  { value: "lighting", label: "Chandelier" },
   { value: "other", label: "Other" },
 ]);
 export type LeadInterest = (typeof LEAD_INTERESTS)[number]["value"];
@@ -117,6 +127,12 @@ export function normalizeMobile(value: string): string {
 
 /** Highest sold price accepted (whole Taka), a guard against typos. */
 export const MAX_SOLD_PRICE = 50_000_000;
+
+/**
+ * Advance paid's invoice number (ADR-146): optional free text as written on the paper invoice,
+ * not linked to the admin invoice maker.
+ */
+export const MAX_INVOICE_NUMBER = 20;
 
 /** "৳ 45,000", "45 000", "Tk 45000" → "45000" (whole Taka; anything else is left to fail). */
 export function normalizePrice(value: string): string {
@@ -176,6 +192,23 @@ const leadFields = z.object({
       .max(MAX_SOLD_PRICE, "That price looks too high")
       .optional(),
   ),
+  advanceAmount: z.preprocess(
+    (v) => (typeof v === "string" ? blank(normalizePrice(v)) : blank(v)),
+    z.coerce
+      .number({ error: "Type the advance in Taka, like 10000" })
+      .int("Type the advance in whole Taka")
+      .min(1, "Type the advance in Taka, like 10000")
+      .max(MAX_SOLD_PRICE, "That advance looks too high")
+      .optional(),
+  ),
+  invoiceNumber: z.preprocess(
+    (v) => (typeof v === "string" ? blank(v.trim()) : blank(v)),
+    z
+      .string({ error: "Type the invoice number as text" })
+      .transform((v) => v.replace(/\s+/g, " "))
+      .pipe(z.string().max(MAX_INVOICE_NUMBER, "Keep the invoice number under 20 characters"))
+      .optional(),
+  ),
 });
 
 /** A validated lead, ready to store: only the answers its status asks for are kept. */
@@ -191,11 +224,16 @@ export type LeadData = {
   customerPhone: string | null;
   /** Sold only: the sale price, whole Taka. */
   soldPrice: number | null;
+  /** Sold (optional, ≤ the sold price) or Advance paid (required): the advance paid, Taka. */
+  advanceAmount: number | null;
+  /** Advance paid only, optional free text (ADR-146). */
+  invoiceNumber: string | null;
 };
 
 /**
- * The lead schema. The status's questions are required (Sold: the customer's name and mobile;
- * Hot and Just browsing: what they came
+ * The lead schema. The status's questions are required (Sold: the customer's name, mobile and
+ * sold price, and the products bought, the advance optional; Advance paid: the amount, the
+ * invoice number optional; Hot and Just browsing: what they came
  * for; Follow-up: what they're waiting for; Lost: the reason and what they came for); answers to
  * questions the status doesn't ask are dropped.
  */
@@ -223,10 +261,32 @@ export function leadSchema() {
           path: ["soldPrice"],
         });
       }
+      if (
+        asks(lead.status, "customer") &&
+        lead.advanceAmount !== undefined &&
+        lead.soldPrice !== undefined &&
+        lead.advanceAmount > lead.soldPrice
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          message: "The advance can't be more than the price",
+          path: ["advanceAmount"],
+        });
+      }
+      if (asks(lead.status, "advance") && lead.advanceAmount === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Type the advance in Taka, like 10000",
+          path: ["advanceAmount"],
+        });
+      }
       if (asks(lead.status, "interests") && !lead.interests?.length) {
         ctx.addIssue({
           code: "custom",
-          message: "Pick at least one thing they came for",
+          message:
+            lead.status === "sold"
+              ? "Pick at least one product they bought"
+              : "Pick at least one thing they came for",
           path: ["interests"],
         });
       }
@@ -254,6 +314,11 @@ export function leadSchema() {
       customerName: asks(lead.status, "customer") ? (lead.customerName ?? null) : null,
       customerPhone: asks(lead.status, "customer") ? (lead.customerPhone ?? null) : null,
       soldPrice: asks(lead.status, "customer") ? (lead.soldPrice ?? null) : null,
+      advanceAmount:
+        asks(lead.status, "customer") || asks(lead.status, "advance")
+          ? (lead.advanceAmount ?? null)
+          : null,
+      invoiceNumber: asks(lead.status, "advance") ? (lead.invoiceNumber ?? null) : null,
     }));
 }
 
@@ -298,6 +363,24 @@ export function readWaitingFor(details: unknown): string | null {
   // ADR-112 rows kept it under followUp.
   const value = d.waitingFor ?? d.followUp?.waitingFor;
   return typeof value === "string" ? value : null;
+}
+
+/** The advance (Taka) and invoice number stored in the lead's `details` JSON (ADR-146). */
+export function readAdvanceDetails(details: unknown): {
+  advanceAmount: number | null;
+  invoiceNumber: string | null;
+} {
+  const d =
+    details && typeof details === "object" && !Array.isArray(details)
+      ? (details as { advance?: unknown; invoiceNumber?: unknown })
+      : {};
+  return {
+    advanceAmount:
+      typeof d.advance === "number" && Number.isInteger(d.advance) && d.advance > 0
+        ? d.advance
+        : null,
+    invoiceNumber: typeof d.invoiceNumber === "string" ? d.invoiceNumber : null,
+  };
 }
 
 /** Parses the stored interests JSON (unknown values dropped). */

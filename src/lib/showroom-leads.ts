@@ -35,8 +35,8 @@ export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
 export const WON_STATUSES: readonly LeadStatus[] = ["sold"];
 
 /**
- * The questions a status asks (ADR-116). Sold asks for the customer (name, mobile, sold price and
- * any advance; ADR-144..146) and the products bought; Advance paid asks the amount paid and,
+ * The questions a status asks (ADR-116). Sold asks for the customer (name, mobile, and an optional
+ * amount and advance; ADR-144..148) and the products bought; Advance paid asks the amount paid and,
  * optionally, the invoice number (ADR-146).
  */
 export type LeadQuestion = "customer" | "advance" | "interests" | "waitingFor" | "lostReason";
@@ -233,8 +233,8 @@ export type LeadData = {
 };
 
 /**
- * The lead schema. The status's questions are required (Sold: the customer's name, mobile and
- * sold price, and the products bought, the advance optional; Advance paid: the amount, the
+ * The lead schema. The status's questions are required (Sold: the customer's name and mobile
+ * and the products bought, the amount and advance optional (ADR-148); Advance paid: the amount, the
  * invoice number optional; Hot and Just browsing: what they came
  * for; Follow-up: what they're waiting for; Lost: the reason and what they came for); answers to
  * questions the status doesn't ask are dropped.
@@ -256,13 +256,7 @@ export function leadSchema() {
           path: ["customerPhone"],
         });
       }
-      if (asks(lead.status, "customer") && lead.soldPrice === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Type the amount in Taka, like 45000",
-          path: ["soldPrice"],
-        });
-      }
+      // The Sold amount is optional (ADR-148); when given, it is checked above and caps the advance.
       if (
         asks(lead.status, "customer") &&
         lead.advanceAmount !== undefined &&

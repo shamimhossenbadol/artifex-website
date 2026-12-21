@@ -83,11 +83,10 @@ describe("lead schema", () => {
     });
   });
 
-  it("Sold needs the customer, the price and the products; the advance is optional", () => {
+  it("Sold needs the customer and the products; the amount and advance are optional (ADR-148)", () => {
     expect(issues({ salesman: "K", status: "sold" })).toEqual([
       "customerName",
       "customerPhone",
-      "soldPrice",
       "interests",
     ]);
     expect(
@@ -131,6 +130,13 @@ describe("lead schema", () => {
     expect(issues({ ...sold, customerPhone: "01712345678", advanceAmount: 1500 })).toEqual([
       "advanceAmount",
     ]);
+    // ADR-148: no amount is fine, and then any advance is accepted.
+    const noAmount = { ...sold, customerPhone: "01712345678", soldPrice: "" };
+    expect(ok(noAmount).soldPrice).toBeNull();
+    expect(ok({ ...noAmount, advanceAmount: 5000 })).toMatchObject({
+      soldPrice: null,
+      advanceAmount: 5000,
+    });
   });
 
   it("asks each status its own question", () => {

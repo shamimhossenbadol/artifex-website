@@ -14,7 +14,7 @@ One lead is **one customer who walked in**, counted for the salesman who served 
 
 | Lead status | Asks |
 |---|---|
-| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Sold price (required, whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Advance (optional, ≤ the price; ADR-146). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `amount` / `details.advance` / `interests` |
+| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Amount (optional since ADR-148; whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Advance (optional, ≤ the amount when one is given; ADR-146). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `amount` / `details.advance` / `interests` |
 | Advance paid | the amount paid (required, whole Taka) and the invoice number (optional, digits only, ≤ 20; not linked to the invoice maker; ADR-147). Stored in `details.advance` / `details.invoiceNumber` (ADR-146) |
 | Hot | what they came for (one or more) |
 | Follow-up | what they're waiting for (one) |

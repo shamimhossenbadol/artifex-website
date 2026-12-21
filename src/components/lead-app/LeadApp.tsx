@@ -400,13 +400,15 @@ export function LeadApp() {
   // Flag the number only once it's long enough to be finished.
   const phoneWrong = !phoneOk && phoneDigits.length >= 11;
   const price = Number(soldPrice);
-  const priceOk =
+  // The Sold amount is optional (ADR-148): empty or a valid price.
+  const priceValid =
     soldPrice !== "" && Number.isInteger(price) && price >= 1 && price <= MAX_SOLD_PRICE;
-  // The advance: optional on Sold (no more than the price), required on Advance paid (ADR-146).
+  const priceOk = soldPrice === "" || priceValid;
+  // The advance: optional on Sold (no more than the amount, if given), required on Advance paid.
   const advance = Number(advanceAmount);
   const advanceValid =
     advanceAmount !== "" && Number.isInteger(advance) && advance >= 1 && advance <= MAX_SOLD_PRICE;
-  const advanceTooHigh = advanceValid && priceOk && advance > price;
+  const advanceTooHigh = advanceValid && priceValid && advance > price;
   const complete =
     status !== null &&
     (!asks(status, "customer") ||
@@ -429,7 +431,7 @@ export function LeadApp() {
       lostReason: asks(status, "lostReason") ? lostReason : null,
       customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
       customerPhone: asks(status, "customer") ? phoneDigits : null,
-      soldPrice: asks(status, "customer") ? price : null,
+      soldPrice: asks(status, "customer") && priceValid ? price : null,
       advanceAmount:
         (asks(status, "customer") || asks(status, "advance")) && advanceValid ? advance : null,
       invoiceNumber: asks(status, "advance") ? invoiceNumber.trim() || null : null,

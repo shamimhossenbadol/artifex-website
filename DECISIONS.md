@@ -1200,3 +1200,9 @@ The measured free space now runs from the end of everything after the items (tot
 - **Product order** (`LEAD_INTERESTS`) is chosen so the chips fill 5 lines on a 360–375 px phone instead of 6: Curtain, Fabric, Sofa, Bed / Cushion, Mattress, Wardrobe / Dining, Chair, Dressing table / Almira, Side table, Chandelier / Center table, Other. Stored values are unchanged; only the order moved.
 - **Invoice number** (Advance paid, still optional): digits only, up to 20. The input opens the number keypad and drops anything else; the server refuses non-digits.
 **Consequences:** No migration. A stored non-digit invoice number from ADR-146 (deployed earlier the same day) must be fixed if that lead is edited.
+
+### ADR-148 — The Sold amount is optional
+**Date:** 2026-12-21 · **Status:** Accepted (amends ADR-145)
+**Context:** The salesman doesn't always know the final amount when logging a sale.
+**Decision:** On a Sold lead the amount (`ShowroomLead.amount`) is optional, like the advance. When given it is still checked (whole Taka, 1–50,000,000) and the advance can't be more than it; without it any advance is accepted. The customer's name, mobile and the products bought stay required.
+**Consequences:** No migration. ৳ sold totals (day, insights, salesmen table) count only the leads with an amount; a Sold lead without one still counts as a sale.

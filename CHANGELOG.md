@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-21 — Showroom: the lead form fields (name, mobile, amount, advance, invoice no.) have small icons (ADR-149).
 - 2026-12-21 — Showroom: the amount on a Sold lead is optional; ৳ totals count only Sold leads that have one (ADR-148).
 - 2026-12-21 — Showroom: Sold shows name, then mobile, then Amount and Advance on one line; products reordered to fit 5 lines on a phone (Curtain, Fabric, Sofa, Bed first); the invoice number is digits only (ADR-147).
 - 2026-12-13 — Chandeliers (web address `chandelier`) now shows the chandelier icon: icons match by keyword, so singular, plural and longer names work (ADR-142).

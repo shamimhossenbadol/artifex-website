@@ -1206,3 +1206,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The salesman doesn't always know the final amount when logging a sale.
 **Decision:** On a Sold lead the amount (`ShowroomLead.amount`) is optional, like the advance. When given it is still checked (whole Taka, 1–50,000,000) and the advance can't be more than it; without it any advance is accepted. The customer's name, mobile and the products bought stay required.
 **Consequences:** No migration. ৳ sold totals (day, insights, salesmen table) count only the leads with an amount; a Sold lead without one still counts as a sale.
+
+### ADR-149 — Leading icons in the showroom lead fields
+**Date:** 2026-12-21 · **Status:** Accepted
+**Context:** The owner wants the lead form fields to look more premium.
+**Decision:** A small shared primitive `src/components/ui/WithIcon.tsx` puts a decorative Lucide icon (16 px, stroke 1.75, `text-muted`, `walnut` while the field has focus) at the start of a field; the input gets left padding. Used in the salesmen's app and the admin lead form: name (UserRound), mobile (Smartphone), amount (Banknote), advance (HandCoins), invoice no. (ReceiptText). Icons are `aria-hidden`; the inputs keep their labels. No new dependency (lucide-react is approved).
+**Consequences:** Other forms can reuse `WithIcon`; it is not applied site-wide.

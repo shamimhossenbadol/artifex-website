@@ -6,10 +6,11 @@
 //   Advance paid → amount, and an optional invoice number (free text, ADR-146)
 //   Hot, Just browsing → came for · Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
-import { X } from "lucide-react";
+import { Banknote, HandCoins, ReceiptText, Smartphone, UserRound, X } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { WithIcon } from "@/components/ui/WithIcon";
 import { normalizeSalesman } from "@/lib/showroom";
 import {
   LEAD_INTERESTS,
@@ -227,50 +228,58 @@ export function ShowroomLeadForm({
               Customer
             </p>
             <div className="grid grid-cols-2 gap-2.5">
-              <Input
-                aria-label="Customer name"
-                placeholder="Customer name"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                maxLength={80}
-                autoComplete="off"
-                aria-invalid={err("customerName") ? true : undefined}
-                className="col-span-2"
-              />
-              <Input
-                aria-label="Mobile number"
-                placeholder="01XXXXXXXXX"
-                type="tel"
-                inputMode="tel"
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                maxLength={20}
-                autoComplete="off"
-                aria-invalid={err("customerPhone") ? true : undefined}
-                className="col-span-2 tabular-nums"
-              />
-              <Input
-                aria-label="Amount (৳)"
-                placeholder="Amount ৳"
-                inputMode="numeric"
-                value={soldPrice}
-                onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
-                maxLength={9}
-                autoComplete="off"
-                aria-invalid={err("soldPrice") ? true : undefined}
-                className="tabular-nums"
-              />
-              <Input
-                aria-label="Advance (৳)"
-                placeholder="Advance ৳"
-                inputMode="numeric"
-                value={advanceAmount}
-                onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                maxLength={9}
-                autoComplete="off"
-                aria-invalid={err("advanceAmount") ? true : undefined}
-                className="tabular-nums"
-              />
+              <WithIcon icon={UserRound} className="col-span-2">
+                <Input
+                  aria-label="Customer name"
+                  placeholder="Customer name"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  maxLength={80}
+                  autoComplete="off"
+                  aria-invalid={err("customerName") ? true : undefined}
+                  className="pl-10"
+                />
+              </WithIcon>
+              <WithIcon icon={Smartphone} className="col-span-2">
+                <Input
+                  aria-label="Mobile number"
+                  placeholder="01XXXXXXXXX"
+                  type="tel"
+                  inputMode="tel"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  maxLength={20}
+                  autoComplete="off"
+                  aria-invalid={err("customerPhone") ? true : undefined}
+                  className="pl-10 tabular-nums"
+                />
+              </WithIcon>
+              <WithIcon icon={Banknote}>
+                <Input
+                  aria-label="Amount (৳)"
+                  placeholder="Amount ৳"
+                  inputMode="numeric"
+                  value={soldPrice}
+                  onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  aria-invalid={err("soldPrice") ? true : undefined}
+                  className="pl-10 tabular-nums"
+                />
+              </WithIcon>
+              <WithIcon icon={HandCoins}>
+                <Input
+                  aria-label="Advance (৳)"
+                  placeholder="Advance ৳"
+                  inputMode="numeric"
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  aria-invalid={err("advanceAmount") ? true : undefined}
+                  className="pl-10 tabular-nums"
+                />
+              </WithIcon>
             </div>
             {(["customerName", "customerPhone", "soldPrice", "advanceAmount"] as const).map(
               (key) =>
@@ -289,28 +298,32 @@ export function ShowroomLeadForm({
               Advance
             </p>
             <div className="grid grid-cols-2 gap-2.5">
-              <Input
-                aria-label="Advance amount (৳)"
-                placeholder="Amount ৳"
-                inputMode="numeric"
-                value={advanceAmount}
-                onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                maxLength={9}
-                autoComplete="off"
-                aria-invalid={err("advanceAmount") ? true : undefined}
-                className="tabular-nums"
-              />
-              <Input
-                aria-label="Invoice number (optional)"
-                placeholder="Invoice no."
-                value={invoiceNumber}
-                inputMode="numeric"
-                onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
-                maxLength={MAX_INVOICE_NUMBER}
-                autoComplete="off"
-                aria-invalid={err("invoiceNumber") ? true : undefined}
-                className="tabular-nums"
-              />
+              <WithIcon icon={HandCoins}>
+                <Input
+                  aria-label="Advance amount (৳)"
+                  placeholder="Amount ৳"
+                  inputMode="numeric"
+                  value={advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={9}
+                  autoComplete="off"
+                  aria-invalid={err("advanceAmount") ? true : undefined}
+                  className="pl-10 tabular-nums"
+                />
+              </WithIcon>
+              <WithIcon icon={ReceiptText}>
+                <Input
+                  aria-label="Invoice number (optional)"
+                  placeholder="Invoice no."
+                  value={invoiceNumber}
+                  inputMode="numeric"
+                  onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
+                  maxLength={MAX_INVOICE_NUMBER}
+                  autoComplete="off"
+                  aria-invalid={err("invoiceNumber") ? true : undefined}
+                  className="pl-10 tabular-nums"
+                />
+              </WithIcon>
             </div>
             {(["advanceAmount", "invoiceNumber"] as const).map(
               (key) =>

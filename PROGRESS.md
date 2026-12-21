@@ -87,6 +87,7 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-21 — ADR-149: WithIcon primitive; icons in the lead app and admin lead form fields; checked at 360 px. — components/ui/WithIcon, LeadApp, admin lead form, docs
 - 2026-12-21 — ADR-148: Sold amount optional (schema, phone app, tests); advance capped only when an amount is given. — lib/showroom-leads, LeadApp, tests, docs
 - 2026-12-21 — ADR-147: Sold fields name / mobile / Amount + Advance; product chips reordered to 5 lines at 360–375 px; invoice no. digits only (form + schema). — lib/showroom-leads, LeadApp, admin lead form, tests, docs
 - 2026-12-21 — ADR-146: product list widened (cushion, fabric, mattress, almira, dressing/center/side table added; lighting → "Chandelier"); Sold asks products bought + optional advance (≤ price); Advance paid asks amount + optional free-text invoice no. (not linked to the invoice maker); stored in details JSON (no migration), LEAD_OPTIONS_VERSION 5; day list, CSV, insights product heading; unit + e2e tests updated. Owner dropped the money-received cards idea. — lib/showroom-leads, lead repo/service, LeadApp, admin form/day panel/insights, CSV route, tests, docs

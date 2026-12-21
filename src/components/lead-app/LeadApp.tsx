@@ -11,9 +11,20 @@
 // every question is answered. ADR-121..123: a fixed status pill on the header card's bottom edge
 // rests on "Ready for the next customer", shows "Sending data to server" while a request runs,
 // and only a failure gets its own message.
-import { ArrowRight, Check, CloudOff, LoaderCircle } from "lucide-react";
+import {
+  ArrowRight,
+  Banknote,
+  Check,
+  CloudOff,
+  HandCoins,
+  LoaderCircle,
+  ReceiptText,
+  Smartphone,
+  UserRound,
+} from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_BAR, LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
+import { WithIcon } from "@/components/ui/WithIcon";
 import {
   BD_MOBILE,
   LEAD_INTERESTS,
@@ -616,55 +627,63 @@ export function LeadApp() {
               </legend>
               {/* Compact: the hint is the placeholder, the label is for screen readers. */}
               <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  aria-label="Name"
-                  placeholder="Customer name"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  maxLength={80}
-                  autoComplete="off"
-                  autoCapitalize="words"
-                  className={cn(FIELD, "col-span-2")}
-                />
-                <input
-                  aria-label="Mobile number"
-                  placeholder="01XXXXXXXXX"
-                  type="tel"
-                  inputMode="tel"
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  maxLength={20}
-                  autoComplete="off"
-                  aria-invalid={phoneWrong ? true : undefined}
-                  aria-describedby={phoneWrong ? "customer-phone-error" : undefined}
-                  className={cn(FIELD, "col-span-2 tabular-nums", phoneWrong && "border-danger")}
-                />
+                <WithIcon icon={UserRound} className="col-span-2">
+                  <input
+                    aria-label="Name"
+                    placeholder="Customer name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    className={cn(FIELD, "pl-11")}
+                  />
+                </WithIcon>
+                <WithIcon icon={Smartphone} className="col-span-2">
+                  <input
+                    aria-label="Mobile number"
+                    placeholder="01XXXXXXXXX"
+                    type="tel"
+                    inputMode="tel"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    maxLength={20}
+                    autoComplete="off"
+                    aria-invalid={phoneWrong ? true : undefined}
+                    aria-describedby={phoneWrong ? "customer-phone-error" : undefined}
+                    className={cn(FIELD, "pl-11 tabular-nums", phoneWrong && "border-danger")}
+                  />
+                </WithIcon>
                 {phoneWrong && (
                   <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
                     Mobile number: 11 digits, starting with 01
                   </p>
                 )}
-                <input
-                  aria-label="Amount (৳)"
-                  placeholder="Amount ৳"
-                  inputMode="numeric"
-                  value={soldPrice}
-                  onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  className={cn(FIELD, "tabular-nums")}
-                />
-                <input
-                  aria-label="Advance (৳)"
-                  placeholder="Advance ৳"
-                  inputMode="numeric"
-                  value={advanceAmount}
-                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  aria-invalid={advanceTooHigh ? true : undefined}
-                  className={cn(FIELD, "tabular-nums", advanceTooHigh && "border-danger")}
-                />
+                <WithIcon icon={Banknote}>
+                  <input
+                    aria-label="Amount (৳)"
+                    placeholder="Amount ৳"
+                    inputMode="numeric"
+                    value={soldPrice}
+                    onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
+                    maxLength={9}
+                    autoComplete="off"
+                    className={cn(FIELD, "pl-11 tabular-nums")}
+                  />
+                </WithIcon>
+                <WithIcon icon={HandCoins}>
+                  <input
+                    aria-label="Advance (৳)"
+                    placeholder="Advance ৳"
+                    inputMode="numeric"
+                    value={advanceAmount}
+                    onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                    maxLength={9}
+                    autoComplete="off"
+                    aria-invalid={advanceTooHigh ? true : undefined}
+                    className={cn(FIELD, "pl-11 tabular-nums", advanceTooHigh && "border-danger")}
+                  />
+                </WithIcon>
                 {advanceTooHigh && (
                   <p className="text-danger col-span-2 -mt-1 text-xs">
                     The advance can&apos;t be more than the amount
@@ -681,26 +700,30 @@ export function LeadApp() {
                 <span className="text-ink text-base font-semibold">Advance</span>
               </legend>
               <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  aria-label="Advance amount (৳)"
-                  placeholder="Amount ৳"
-                  inputMode="numeric"
-                  value={advanceAmount}
-                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  className={cn(FIELD, "tabular-nums")}
-                />
-                <input
-                  aria-label="Invoice number (optional)"
-                  placeholder="Invoice no."
-                  value={invoiceNumber}
-                  inputMode="numeric"
-                  onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={MAX_INVOICE_NUMBER}
-                  autoComplete="off"
-                  className={cn(FIELD, "tabular-nums")}
-                />
+                <WithIcon icon={HandCoins}>
+                  <input
+                    aria-label="Advance amount (৳)"
+                    placeholder="Amount ৳"
+                    inputMode="numeric"
+                    value={advanceAmount}
+                    onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
+                    maxLength={9}
+                    autoComplete="off"
+                    className={cn(FIELD, "pl-11 tabular-nums")}
+                  />
+                </WithIcon>
+                <WithIcon icon={ReceiptText}>
+                  <input
+                    aria-label="Invoice number (optional)"
+                    placeholder="Invoice no."
+                    value={invoiceNumber}
+                    inputMode="numeric"
+                    onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
+                    maxLength={MAX_INVOICE_NUMBER}
+                    autoComplete="off"
+                    className={cn(FIELD, "pl-11 tabular-nums")}
+                  />
+                </WithIcon>
               </div>
             </fieldset>
           )}

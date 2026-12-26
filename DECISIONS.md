@@ -1226,3 +1226,15 @@ The measured free space now runs from the end of everything after the items (tot
 - CI runs the migration on sample leads (`scripts/ci-check-three-statuses.mjs`) before every deploy, because CI's own database is empty when migrations run.
 - "Still to win" now counts Follow-up only. The app shows the three statuses in one row.
 **Consequences:** The deleted leads can only come back from the backup the deploy takes just before migrating (last 10 kept). Past visitor totals drop by the deleted customers, and past lost % rises by the Just browsing ones. A removed status still queued on a phone, or sent from an app page opened before the deploy, is refused (400) and the app asks to log it again: salesmen should close and reopen the app.
+
+### ADR-151 — Sold asks no amount or advance
+**Date:** 2026-12-26 · **Status:** Accepted (supersedes ADR-145 and ADR-148; amends ADR-146, ADR-147, ADR-150)
+**Context:** The owner wants the Sold form to keep only the customer's name and mobile number, without money fields.
+**Decision:** The amount and advance are removed from the app, the admin form, the API, the day list, the insights (৳ totals per period, day and salesman) and the CSV. The products bought stay: they are a separate question and feed the product insights. `LEAD_OPTIONS_VERSION` → 7. A `soldPrice` or `advanceAmount` sent by an app page opened earlier is ignored, so that lead still saves.
+**Consequences:** No migration. Amounts and advances already saved stay in the database (`amount`, `details.advance`) but are shown nowhere, and are cleared if that lead is edited.
+
+### ADR-152 — The showroom CSV is a report
+**Date:** 2026-12-26 · **Status:** Accepted (amends ADR-112)
+**Context:** The owner shows the export to others and wants it to look professional, not like a data dump.
+**Decision:** `src/lib/showroom-report.ts` builds the file: business name, title, period and time made, a summary (customers, then Sold, Follow-up and Lost with counts and %), then a numbered table. Dates read "26 Dec 2026", times are 12-hour, mobiles are written 01712-345678 so spreadsheets keep the first 0, "Logged by" says Phone app or Admin. File name `artifex-showroom-report-<from>-to-<to>.csv`.
+**Consequences:** The table no longer starts on the first line, so a program importing the file must skip the heading rows. A CSV can't carry colours, bold text or column widths; that needs an Excel or PDF export.

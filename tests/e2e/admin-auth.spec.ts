@@ -532,12 +532,9 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
     "Lost",
   ]);
   await phone.getByRole("button", { name: "Sold", exact: true }).click();
-  // Sold asks for the customer, the price, an optional advance and the products bought
-  // (ADR-144..146): Submit waits for all of them.
+  // Sold asks for the customer and the products bought (ADR-144, ADR-151): Submit waits for all of them.
   await phone.getByLabel("Name", { exact: true }).fill("E2E Buyer");
   await phone.getByLabel("Mobile number").fill("+880 1712-345678");
-  await phone.getByLabel("Amount (৳)").fill("45000");
-  await phone.getByLabel("Advance (৳)", { exact: true }).fill("10000");
   await expect(phone.getByRole("button", { name: "Submit" })).toHaveCount(0);
   await phone.getByRole("button", { name: "Cushion", exact: true }).click();
   await phone.getByRole("button", { name: "Submit" }).click();
@@ -563,7 +560,7 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
       .filter({ hasText: "E2E Phone Man" }),
   ).toContainText("1 sold");
   await expect(page.getByRole("list", { name: /^Customers on / })).toContainText(
-    "E2E Buyer · 01712345678 · ৳ 45,000 · advance ৳ 10,000 · Cushion",
+    "E2E Buyer · 01712345678 · Cushion",
   );
   await page.getByRole("button", { name: "Remove E2E Phone Man", exact: true }).click();
   await page

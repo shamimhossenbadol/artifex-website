@@ -5,7 +5,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { dateToDay, dayToDate, normalizeSalesman, type DayRange } from "@/lib/showroom";
 import {
-  readAdvance,
   readLeadInterests,
   readWaitingFor,
   type LeadData,
@@ -27,7 +26,6 @@ const LEAD_SELECT = {
   lostReason: true,
   name: true,
   phone: true,
-  amount: true,
   details: true,
   createdBy: true,
   createdAt: true,
@@ -63,8 +61,6 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
     // Sold leads only (ADR-144); ADR-112 rows of other statuses may still hold old values.
     customerName: row.status === "sold" ? row.name : null,
     customerPhone: row.status === "sold" ? row.phone : null,
-    soldPrice: row.status === "sold" ? row.amount : null,
-    advanceAmount: row.status === "sold" ? readAdvance(row.details) : null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -72,10 +68,10 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
 }
 
 /**
- * Columns written from validated lead data. The product and date columns of ADR-112 are no longer
- * used (ADR-116) and are cleared, so an edited old lead holds only what the form shows. Name and
- * phone hold the customer of a Sold lead (ADR-144) and amount its price (ADR-145), null for
- * every other status. `details` holds waitingFor, and a Sold lead's advance (ADR-146).
+ * Columns written from validated lead data. The product and date columns of ADR-112 (ADR-116) and
+ * the amount and advance of a Sold lead (ADR-151) are no longer used and are cleared, so an edited
+ * old lead holds only what the form shows. Name and phone hold the customer of a Sold lead
+ * (ADR-144), null for every other status. `details` holds waitingFor.
  */
 function columns(lead: LeadData) {
   const { key } = normalizeSalesman(lead.salesman);
@@ -87,13 +83,12 @@ function columns(lead: LeadData) {
     lostReason: lead.lostReason,
     details: {
       ...(lead.waitingFor ? { waitingFor: lead.waitingFor } : {}),
-      ...(lead.advanceAmount !== null ? { advance: lead.advanceAmount } : {}),
     } as Prisma.InputJsonValue,
     name: lead.customerName,
     phone: lead.customerPhone,
     productId: null,
     productName: null,
-    amount: lead.soldPrice,
+    amount: null,
     followUpAt: null,
     source: null,
     budget: null,

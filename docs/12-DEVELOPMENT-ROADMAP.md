@@ -179,6 +179,8 @@ Each phase ends with a short manual review of the phase's acceptance checks.
 - [x] 10ah Sold amount optional (ADR-148)
 - [x] 10ai Icons in the lead form fields (ADR-149)
 - [x] 10aj Three lead statuses: Sold, Follow-up, Lost; old leads migrated (ADR-150)
+- [x] 10ak Sold asks only name, mobile and products; amount and advance removed (ADR-151)
+- [x] 10al Showroom CSV laid out as a report (ADR-152)
 - [x] 10s Sales activity card per product (ADR-129), image-only banner-shaped hero (ADR-130), "ARTIFEX" header on phones (ADR-131)
 - [x] 10r Challan/invoice print: one print copy at a time (blank challan fix), errors under the fields, darker printer palette, print rule book (ADR-128)
 - [x] 10p Review and coupon pages redesigned for phones (coupon ticket in a centred dialog, admin Coupons without "How it works"); fields 16 px on phones (ADR-126)

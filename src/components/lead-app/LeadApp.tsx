@@ -11,16 +11,7 @@
 // every question is answered. ADR-121..123: a fixed status pill on the header card's bottom edge
 // rests on "Ready for the next customer", shows "Sending data to server" while a request runs,
 // and only a failure gets its own message.
-import {
-  ArrowRight,
-  Banknote,
-  Check,
-  CloudOff,
-  HandCoins,
-  LoaderCircle,
-  Smartphone,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, Check, CloudOff, LoaderCircle, Smartphone, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LEAD_STATUS_BAR, LEAD_STATUS_TONE } from "@/components/admin/showroom/lead-ui";
 import { WithIcon } from "@/components/ui/WithIcon";
@@ -29,7 +20,6 @@ import {
   LEAD_INTERESTS,
   LEAD_STATUSES,
   LOST_REASONS,
-  MAX_SOLD_PRICE,
   WAITING_FOR,
   asks,
   normalizeMobile,
@@ -69,9 +59,6 @@ type Lead = {
   /** Sold only (ADR-144). */
   customerName: string | null;
   customerPhone: string | null;
-  soldPrice: number | null;
-  /** ADR-146. */
-  advanceAmount?: number | null;
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -289,8 +276,6 @@ export function LeadApp() {
   const [lostReason, setLostReason] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [soldPrice, setSoldPrice] = useState("");
-  const [advanceAmount, setAdvanceAmount] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Customers still on the phone, for the status pill. */
   const [waiting, setWaiting] = useState(0);
@@ -406,23 +391,9 @@ export function LeadApp() {
   const phoneOk = BD_MOBILE.test(phoneDigits);
   // Flag the number only once it's long enough to be finished.
   const phoneWrong = !phoneOk && phoneDigits.length >= 11;
-  const price = Number(soldPrice);
-  // The Sold amount is optional (ADR-148): empty or a valid price.
-  const priceValid =
-    soldPrice !== "" && Number.isInteger(price) && price >= 1 && price <= MAX_SOLD_PRICE;
-  const priceOk = soldPrice === "" || priceValid;
-  // The advance is optional too, and no more than the amount when one is given.
-  const advance = Number(advanceAmount);
-  const advanceValid =
-    advanceAmount !== "" && Number.isInteger(advance) && advance >= 1 && advance <= MAX_SOLD_PRICE;
-  const advanceTooHigh = advanceValid && priceValid && advance > price;
   const complete =
     status !== null &&
-    (!asks(status, "customer") ||
-      (customerName.trim() !== "" &&
-        phoneOk &&
-        priceOk &&
-        (advanceAmount === "" || (advanceValid && !advanceTooHigh)))) &&
+    (!asks(status, "customer") || (customerName.trim() !== "" && phoneOk)) &&
     (!asks(status, "interests") || interests.length > 0) &&
     (!asks(status, "waitingFor") || waitingFor !== null) &&
     (!asks(status, "lostReason") || lostReason !== null);
@@ -437,8 +408,6 @@ export function LeadApp() {
       lostReason: asks(status, "lostReason") ? lostReason : null,
       customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
       customerPhone: asks(status, "customer") ? phoneDigits : null,
-      soldPrice: asks(status, "customer") && priceValid ? price : null,
-      advanceAmount: asks(status, "customer") && advanceValid ? advance : null,
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
@@ -454,8 +423,6 @@ export function LeadApp() {
     setLostReason(null);
     setCustomerName("");
     setCustomerPhone("");
-    setSoldPrice("");
-    setAdvanceAmount("");
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
@@ -618,8 +585,8 @@ export function LeadApp() {
                 <span className="text-ink text-base font-semibold">Customer</span>
               </legend>
               {/* Compact: the hint is the placeholder, the label is for screen readers. */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <WithIcon icon={UserRound} className="col-span-2">
+              <div className="grid gap-2.5">
+                <WithIcon icon={UserRound}>
                   <input
                     aria-label="Name"
                     placeholder="Customer name"
@@ -631,7 +598,7 @@ export function LeadApp() {
                     className={cn(FIELD, "pl-11")}
                   />
                 </WithIcon>
-                <WithIcon icon={Smartphone} className="col-span-2">
+                <WithIcon icon={Smartphone}>
                   <input
                     aria-label="Mobile number"
                     placeholder="01XXXXXXXXX"
@@ -647,38 +614,8 @@ export function LeadApp() {
                   />
                 </WithIcon>
                 {phoneWrong && (
-                  <p id="customer-phone-error" className="text-danger col-span-2 -mt-1 text-xs">
+                  <p id="customer-phone-error" className="text-danger -mt-1 text-xs">
                     Mobile number: 11 digits, starting with 01
-                  </p>
-                )}
-                <WithIcon icon={Banknote}>
-                  <input
-                    aria-label="Amount (৳)"
-                    placeholder="Amount ৳"
-                    inputMode="numeric"
-                    value={soldPrice}
-                    onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
-                    maxLength={9}
-                    autoComplete="off"
-                    className={cn(FIELD, "pl-11 tabular-nums")}
-                  />
-                </WithIcon>
-                <WithIcon icon={HandCoins}>
-                  <input
-                    aria-label="Advance (৳)"
-                    placeholder="Advance ৳"
-                    inputMode="numeric"
-                    value={advanceAmount}
-                    onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                    maxLength={9}
-                    autoComplete="off"
-                    aria-invalid={advanceTooHigh ? true : undefined}
-                    className={cn(FIELD, "pl-11 tabular-nums", advanceTooHigh && "border-danger")}
-                  />
-                </WithIcon>
-                {advanceTooHigh && (
-                  <p className="text-danger col-span-2 -mt-1 text-xs">
-                    The advance can&apos;t be more than the amount
                   </p>
                 )}
               </div>

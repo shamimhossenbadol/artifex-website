@@ -10,13 +10,15 @@
 
 > **ADR-150 (2026-12-26):** only three statuses: **Sold, Follow-up, Lost**. Advance paid, Hot and Just browsing are gone, with the invoice number. This supersedes what the notes above say about Advance paid.
 
+> **ADR-151 (2026-12-26):** Sold no longer asks the amount or the advance: only the name, mobile number and products. All ৳ totals are gone.
+
 ## 1. The record
 
 One lead is **one customer who walked in**, counted for the salesman who served them on that day (Dhaka). Only a Sold lead holds customer details (ADR-144). A lead is:
 
 | Lead status | Asks |
 |---|---|
-| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). Amount (optional since ADR-148; whole Taka, 1–50,000,000; "৳ 45,000" is cleaned to 45000; ADR-145). Advance (optional, ≤ the amount when one is given; ADR-146). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `amount` / `details.advance` / `interests` |
+| Sold | the customer: name (required, ≤ 80) and mobile (required, `01XXXXXXXXX`; `+880`/`880`, spaces and dashes are cleaned up). **What they bought** (one or more products; ADR-146). Stored in `name` / `phone` / `interests` |
 | Follow-up | what they're waiting for (one) |
 | Lost | why the sale was lost (one), and what they came for (one or more) |
 
@@ -30,16 +32,16 @@ Answers a status doesn't ask for are dropped. Lists and rules live in `src/lib/s
 
 ## 2. Admin (`/admin/showroom`)
 
-- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows name · mobile · ৳ price · advance · products, and the day shows its ৳ sold total) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
+- **Day:** date picker and **Log customer** (side sheet: salesman chips or a typed new name, status, the status's question, Submit). The day's customers per salesman (with how many sold; a Sold row shows name · mobile · products) and the list of customers, newest first, each with edit and delete; the first 6 show, then **Show all N customers** (no inner scroll area, ADR-117).
 - **Explore visitors:** unchanged (period, grouping, salesman, compare); the Breakdown table shows the newest 10 rows, then **Show all** (ADR-117).
 - **Customer insights** (follows the explorer's period and salesman):
-  - Cards: customers logged (vs previous), sold % (Sold only, ADR-144; vs previous in points) with the period's ৳ total (ADR-145), lost % (and the fixable share), still to win (follow-up).
+  - Cards: customers logged (vs previous), sold % (Sold only, ADR-144; vs previous in points), lost % (and the fixable share), still to win (follow-up).
   - Outcome bar of the three statuses.
   - What customers come for; why we lose sales (fixable reasons marked).
   - **Where we lose:** a matrix of what they came for × why they left (lost customers), darker = more, plus lost/asked per product.
   - **When customers come:** weekday (Saturday first) × hour heatmap in Dhaka time, from when each customer was logged.
-  - What follow-ups wait for; salesmen scorecard (customers, sold with ৳ total, conversion, lost with fixable, still to win).
-  - CSV: `/admin/showroom/leads.csv?from=&to=` (date, time, salesman, status, customer, mobile, sold price (Tk), advance (Tk), products (bought / came for), waiting for, lost reason, logged by).
+  - What follow-ups wait for; salesmen scorecard (customers, sold, conversion, lost with fixable, still to win).
+  - CSV report: `/admin/showroom/leads.csv?from=&to=` (ADR-152): title, period, when it was made, a summary (customers, and each status with its %), then the table (no., date, time, salesman, status, customer, mobile, products (bought / came for), waiting for, lost reason, logged by).
 - **Salesmen & phones:** a grid of compact salesman cards (initials, phone count, **+ Phone**, remove; connected phones as chips with their own remove, connected/last-used on hover). Add a salesman from the pill-shaped field in the panel header (right side; its own row on phones, ADR-119); **+ Phone** shows a one-time 6-digit code (15 minutes); each connected phone is listed (type, connected, last used) and can be removed on its own; removing a salesman disconnects their phones and keeps their customers.
 
 ## 3. The salesmen's app (`/lead`)
@@ -62,7 +64,7 @@ Never cached; JSON only; no cookies.
 |---|---|---|---|
 | `POST /api/showroom/pair` | none | `{ "code": "123456" }` | `200 { token, salesman }`; `400` wrong or expired code; `429` too many wrong codes |
 | `GET /api/showroom/leads` | `Bearer <token>` | | `200 { version, salesman, statuses[{value,label,asks[]}], interests[], waitingFor[], lostReasons[] }`; `401` |
-| `POST /api/showroom/leads` | `Bearer <token>` | `{ clientId (UUID), status, interests?, waitingFor?, lostReason?, customerName?, customerPhone?, soldPrice?, advanceAmount? }` | `201 { created: true, lead }`; same clientId again `200 { created: false, lead }`; `400 { error, issues[{path,message}] }`; `401`; `413` over 8 KB |
+| `POST /api/showroom/leads` | `Bearer <token>` | `{ clientId (UUID), status, interests?, waitingFor?, lostReason?, customerName?, customerPhone? }` | `201 { created: true, lead }`; same clientId again `200 { created: false, lead }`; `400 { error, issues[{path,message}] }`; `401`; `413` over 8 KB |
 
 - The salesman is always the phone's (a `salesman` in the body is ignored). The day is always today in Dhaka (a `date` in the body is refused).
 - **Codes:** 6 digits from `crypto.randomInt`, stored as SHA-256, valid 15 minutes, single use (one conditional update), a new code for the same salesman cancels the unused one. **Attempt limit:** 10 wrong codes in 15 minutes pause connecting for everyone (table `ShowroomPairFailure`, rows older than a day cleared).

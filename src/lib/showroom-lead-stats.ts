@@ -20,15 +20,9 @@ export type LeadStatInput = {
   interests: LeadInterest[];
   waitingFor: string | null;
   lostReason: string | null;
-  /** Sold only (ADR-145): the sale price in Taka; null on Sold leads logged before it. */
-  soldPrice?: number | null;
   /** When it was logged: the visit time, near enough (the app logs as the customer leaves). */
   createdAt: Date;
 };
-
-/** Taka sold by these leads (Sold only; leads without a price add nothing). */
-const soldSum = (facts: readonly LeadStatInput[]) =>
-  facts.reduce((sum, f) => sum + (f.status === "sold" ? (f.soldPrice ?? 0) : 0), 0);
 
 /** Lost reasons the showroom can act on (range, price, stock, service); the rest are the market. */
 export const FIXABLE_REASONS: readonly string[] = [
@@ -51,8 +45,6 @@ export type SalesmanRow = {
   salesman: string;
   leads: number;
   won: number;
-  /** Taka sold (ADR-145). */
-  soldAmount: number;
   lost: number;
   /** Lost for a reason we could fix. */
   fixableLost: number;
@@ -64,8 +56,6 @@ export type SalesmanRow = {
 export type LeadStats = {
   leads: number;
   won: number;
-  /** Taka sold (ADR-145). */
-  soldAmount: number;
   lost: number;
   followUp: number;
   /** Won ÷ leads, whole percent. */
@@ -167,7 +157,6 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
       salesman: f.salesman,
       leads: 0,
       won: 0,
-      soldAmount: 0,
       lost: 0,
       fixableLost: 0,
       open: 0,
@@ -175,7 +164,6 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
     };
     row.leads += 1;
     if (isWon(f.status)) row.won += 1;
-    if (f.status === "sold") row.soldAmount += f.soldPrice ?? 0;
     if (f.status === "lost") row.lost += 1;
     if (f.status === "lost" && fixable(f.lostReason)) row.fixableLost += 1;
     if (f.status === "follow_up") row.open += 1;
@@ -185,7 +173,6 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
   return {
     leads: facts.length,
     won,
-    soldAmount: soldSum(facts),
     lost: lostFacts.length,
     followUp: count("follow_up"),
     conversion: percent(won, facts.length),

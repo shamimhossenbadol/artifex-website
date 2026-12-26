@@ -68,8 +68,6 @@ const leadItem = (l: ShowroomLeadRecord): LeadItem => ({
   lostReason: l.lostReason,
   customerName: l.customerName,
   customerPhone: l.customerPhone,
-  soldPrice: l.soldPrice,
-  advanceAmount: l.advanceAmount,
 });
 
 function Change({ change, versus }: { change: number | null; versus?: string }) {

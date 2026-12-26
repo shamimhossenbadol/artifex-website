@@ -2,10 +2,10 @@
 // Log or edit one customer (ADR-116): pick the salesman (or type a new name), pick the lead
 // status, answer the one question that status asks, save. Taps only, except a new name and a
 // Sold customer's details.
-//   Sold → customer (name, mobile, price, any advance) and products bought (ADR-144..146)
+//   Sold → customer (name, mobile) and products bought (ADR-144, ADR-151)
 //   Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
-import { Banknote, HandCoins, Smartphone, UserRound, X } from "lucide-react";
+import { Smartphone, UserRound, X } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -109,10 +109,6 @@ export function ShowroomLeadForm({
   const [lostReason, setLostReason] = useState(lead?.lostReason ?? "");
   const [customerName, setCustomerName] = useState(lead?.customerName ?? "");
   const [customerPhone, setCustomerPhone] = useState(lead?.customerPhone ?? "");
-  const [soldPrice, setSoldPrice] = useState(lead?.soldPrice ? String(lead.soldPrice) : "");
-  const [advanceAmount, setAdvanceAmount] = useState(
-    lead?.advanceAmount ? String(lead.advanceAmount) : "",
-  );
   const customerId = useId();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -140,8 +136,6 @@ export function ShowroomLeadForm({
           lostReason,
           customerName,
           customerPhone,
-          soldPrice,
-          advanceAmount,
         },
       });
       if (!result.ok) {
@@ -222,8 +216,8 @@ export function ShowroomLeadForm({
             <p id={customerId} className="text-ink text-sm font-semibold">
               Customer
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <WithIcon icon={UserRound} className="col-span-2">
+            <div className="grid gap-2.5">
+              <WithIcon icon={UserRound}>
                 <Input
                   aria-label="Customer name"
                   placeholder="Customer name"
@@ -235,7 +229,7 @@ export function ShowroomLeadForm({
                   className="pl-10"
                 />
               </WithIcon>
-              <WithIcon icon={Smartphone} className="col-span-2">
+              <WithIcon icon={Smartphone}>
                 <Input
                   aria-label="Mobile number"
                   placeholder="01XXXXXXXXX"
@@ -249,34 +243,8 @@ export function ShowroomLeadForm({
                   className="pl-10 tabular-nums"
                 />
               </WithIcon>
-              <WithIcon icon={Banknote}>
-                <Input
-                  aria-label="Amount (৳)"
-                  placeholder="Amount ৳"
-                  inputMode="numeric"
-                  value={soldPrice}
-                  onChange={(e) => setSoldPrice(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  aria-invalid={err("soldPrice") ? true : undefined}
-                  className="pl-10 tabular-nums"
-                />
-              </WithIcon>
-              <WithIcon icon={HandCoins}>
-                <Input
-                  aria-label="Advance (৳)"
-                  placeholder="Advance ৳"
-                  inputMode="numeric"
-                  value={advanceAmount}
-                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  aria-invalid={err("advanceAmount") ? true : undefined}
-                  className="pl-10 tabular-nums"
-                />
-              </WithIcon>
             </div>
-            {(["customerName", "customerPhone", "soldPrice", "advanceAmount"] as const).map(
+            {(["customerName", "customerPhone"] as const).map(
               (key) =>
                 err(key) && (
                   <p key={key} role="alert" className="text-small text-danger">

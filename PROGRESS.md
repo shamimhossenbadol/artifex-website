@@ -87,6 +87,8 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
 
+- 2026-12-26 — ADR-152: showroom CSV as a presentable report (lib/showroom-report, unit tested). — lib/showroom-report, leads.csv route, tests, docs
+- 2026-12-26 — ADR-151: amount and advance removed from Sold (lib, app, admin form, day list, insights ৳ totals, CSV); name, mobile and products stay; no migration, saved values left in the DB unused. — lib/showroom-leads, lead-stats, lead repo/service, LeadApp, admin showroom, tests, docs
 - 2026-12-26 — ADR-150: lead statuses cut to Sold, Follow-up, Lost (lib, app, admin, insights, CSV); invoice no. removed; data migration 20261226010000_showroom_three_statuses deletes Advance paid leads, Hot → Follow-up, Just browsing → Lost; CI checks it on sample leads. Deployed 2026-12-26 with owner approval (run 51926135997); migration applied, DB backup taken just before it. — lib/showroom-leads, lead-stats, lead repo, LeadApp, admin showroom, migration, ci.yml, tests, docs
 - 2026-12-21 — ADR-149: WithIcon primitive; icons in the lead app and admin lead form fields; checked at 360 px. — components/ui/WithIcon, LeadApp, admin lead form, docs
 - 2026-12-21 — ADR-148: Sold amount optional (schema, phone app, tests); advance capped only when an amount is given. — lib/showroom-leads, LeadApp, tests, docs

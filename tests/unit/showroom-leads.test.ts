@@ -5,7 +5,7 @@ import {
   leadOptions,
   parseLead,
   parseLeadCreate,
-  readAdvanceDetails,
+  readAdvance,
   readWaitingFor,
   type LeadData,
 } from "@/lib/showroom-leads";
@@ -28,45 +28,18 @@ const issues = (input: unknown) => {
 };
 
 describe("lead schema", () => {
-  it("Advance paid needs the amount; the invoice number is optional free text (ADR-146)", () => {
-    expect(issues({ salesman: "K", status: "advance" })).toEqual(["advanceAmount"]);
-    expect(ok({ salesman: "  Karim  Uddin ", status: "advance", advanceAmount: "10,000" })).toEqual(
-      {
-        salesman: "Karim Uddin",
-        status: "advance",
-        interests: [],
-        waitingFor: null,
-        lostReason: null,
-        customerName: null,
-        customerPhone: null,
-        soldPrice: null,
-        advanceAmount: 10000,
-        invoiceNumber: null,
-      },
-    );
-    expect(
-      ok({ salesman: "K", status: "advance", advanceAmount: 5000, invoiceNumber: " 01234 " })
-        .invoiceNumber,
-    ).toBe("01234");
-    expect(
-      issues({
-        salesman: "K",
-        status: "advance",
-        advanceAmount: 5000,
-        invoiceNumber: "1".repeat(21),
-      }),
-    ).toEqual(["invoiceNumber"]);
-    // ADR-147: the invoice number is digits only.
-    for (const bad of ["Book 3", "12A", "12-3", "#12"]) {
-      expect(
-        issues({ salesman: "K", status: "advance", advanceAmount: 5000, invoiceNumber: bad }),
-      ).toEqual(["invoiceNumber"]);
+  it("has three statuses; the removed ones are refused (ADR-150)", () => {
+    for (const status of ["advance", "hot", "browsing"]) {
+      expect(issues({ salesman: "K", status, advanceAmount: 5000, interests: ["sofa"] })).toEqual([
+        "status",
+      ]);
     }
     // Answers the status doesn't ask for are dropped.
     expect(
       ok({
-        salesman: "Karim",
-        status: "advance",
+        salesman: "  Karim  Uddin ",
+        status: "follow_up",
+        waitingFor: "budget",
         advanceAmount: 5000,
         interests: ["sofa"],
         lostReason: "size",
@@ -74,12 +47,16 @@ describe("lead schema", () => {
         customerPhone: "01712345678",
         soldPrice: 45000,
       }),
-    ).toMatchObject({
+    ).toEqual({
+      salesman: "Karim Uddin",
+      status: "follow_up",
       interests: [],
+      waitingFor: "budget",
       lostReason: null,
       customerName: null,
       customerPhone: null,
       soldPrice: null,
+      advanceAmount: null,
     });
   });
 
@@ -98,7 +75,6 @@ describe("lead schema", () => {
         soldPrice: "৳ 45,000",
         advanceAmount: "10000",
         interests: ["sofa", "cushion", "sofa"],
-        invoiceNumber: "12",
       }),
     ).toMatchObject({
       customerName: "Rina Akter",
@@ -106,7 +82,6 @@ describe("lead schema", () => {
       soldPrice: 45000,
       advanceAmount: 10000,
       interests: ["sofa", "cushion"],
-      invoiceNumber: null,
     });
     const sold = {
       salesman: "K",
@@ -140,8 +115,6 @@ describe("lead schema", () => {
   });
 
   it("asks each status its own question", () => {
-    expect(issues({ salesman: "K", status: "hot" })).toEqual(["interests"]);
-    expect(issues({ salesman: "K", status: "browsing", interests: [] })).toEqual(["interests"]);
     expect(issues({ salesman: "K", status: "follow_up" })).toEqual(["waitingFor"]);
     expect(issues({ salesman: "K", status: "lost" })).toEqual(["interests", "lostReason"]);
     expect(
@@ -155,9 +128,13 @@ describe("lead schema", () => {
   });
 
   it("refuses unknown values and a missing salesman or status", () => {
-    expect(issues({ salesman: " ", status: "hot", interests: ["bed"] })).toEqual(["salesman"]);
+    expect(issues({ salesman: " ", status: "follow_up", waitingFor: "family" })).toEqual([
+      "salesman",
+    ]);
     expect(issues({ salesman: "K" })).toEqual(["status"]);
-    expect(issues({ salesman: "K", status: "hot", interests: ["boat"] })).toEqual(["interests.0"]);
+    expect(
+      issues({ salesman: "K", status: "lost", lostReason: "size", interests: ["boat"] }),
+    ).toEqual(["interests.0"]);
     expect(issues({ salesman: "K", status: "lost", lostReason: "x", interests: ["bed"] })).toEqual([
       "lostReason",
     ]);
@@ -178,34 +155,21 @@ describe("lead schema", () => {
     expect(parseLeadCreate({ ...body, date: "2026-12-01" }).ok).toBe(false);
   });
 
-  it("reads waiting-for, advance and invoice number from stored details", () => {
+  it("reads waiting-for and the advance from stored details", () => {
     expect(readWaitingFor({ waitingFor: "budget" })).toBe("budget");
     expect(readWaitingFor({ followUp: { waitingFor: "family" } })).toBe("family");
     expect(readWaitingFor(null)).toBeNull();
-    expect(readAdvanceDetails({ advance: 5000, invoiceNumber: "12" })).toEqual({
-      advanceAmount: 5000,
-      invoiceNumber: "12",
-    });
-    expect(readAdvanceDetails({ advance: "x" })).toEqual({
-      advanceAmount: null,
-      invoiceNumber: null,
-    });
+    expect(readAdvance({ advance: 5000 })).toBe(5000);
+    expect(readAdvance({ advance: "x" })).toBeNull();
+    expect(readAdvance(null)).toBeNull();
   });
 
   it("serves the app the phone's salesman and every list", () => {
     const o = leadOptions("Karim");
     expect(o.salesman).toBe("Karim");
-    expect(o.statuses.map((s) => s.value)).toEqual([
-      "sold",
-      "advance",
-      "hot",
-      "follow_up",
-      "browsing",
-      "lost",
-    ]);
+    expect(o.statuses.map((s) => s.value)).toEqual(["sold", "follow_up", "lost"]);
     expect(o.statuses.find((s) => s.value === "lost")?.asks).toEqual(["lostReason", "interests"]);
     expect(o.statuses.find((s) => s.value === "sold")?.asks).toEqual(["customer", "interests"]);
-    expect(o.statuses.find((s) => s.value === "advance")?.asks).toEqual(["advance"]);
     // ADR-146: the full product list; old stored values are kept.
     const products = o.interests.map((i) => i.label);
     for (const p of ["Curtain", "Fabric", "Sofa", "Cushion", "Bed", "Mattress", "Dining", "Chair"])
@@ -226,7 +190,7 @@ const SAT_5PM = new Date("2026-12-05T11:30:00Z");
 const fact = (over: Partial<LeadStatInput>): LeadStatInput => ({
   salesmanKey: "karim",
   salesman: "Karim",
-  status: "browsing",
+  status: "lost",
   interests: ["sofa"],
   waitingFor: null,
   lostReason: null,
@@ -244,16 +208,27 @@ describe("leadStats", () => {
   it("counts outcomes, demand, fixable lost sales, the matrix and salesmen", () => {
     const s = leadStats([
       fact({ status: "sold", interests: [], soldPrice: 45000 }),
-      fact({ status: "advance", interests: [], salesmanKey: "rahim", salesman: "Rahim" }),
+      fact({
+        status: "follow_up",
+        interests: [],
+        waitingFor: "budget",
+        salesmanKey: "rahim",
+        salesman: "Rahim",
+      }),
       fact({ status: "lost", lostReason: "price_high", interests: ["sofa"] }),
       fact({ status: "lost", lostReason: "price_high", interests: ["sofa", "bed"] }),
       fact({ status: "lost", lostReason: "bought_elsewhere", interests: ["bed"] }),
       fact({ status: "follow_up", interests: [], waitingFor: "family" }),
-      fact({ status: "hot", interests: ["dining"] }),
-      fact({ status: "browsing", interests: ["sofa"] }),
+      fact({ status: "sold", interests: ["dining"] }),
+      fact({ status: "sold", interests: ["sofa"] }),
     ]);
-    // Only Sold is a sale; Advance paid isn't counted (ADR-144).
-    expect(s).toMatchObject({ leads: 8, won: 1, lost: 3, hot: 1, followUp: 1, conversion: 13 });
+    // Only Sold is a sale (ADR-144).
+    expect(s).toMatchObject({ leads: 8, won: 3, lost: 3, followUp: 2, conversion: 38 });
+    expect(s.byStatus.map((b) => [b.value, b.count])).toEqual([
+      ["sold", 3],
+      ["follow_up", 2],
+      ["lost", 3],
+    ]);
     expect(s.salesmen.find((r) => r.salesman === "Rahim")).toMatchObject({ won: 0 });
     expect(s.soldAmount).toBe(45000);
     expect(s.salesmen.find((r) => r.salesman === "Karim")).toMatchObject({ soldAmount: 45000 });
@@ -273,17 +248,18 @@ describe("leadStats", () => {
       [1, 1],
     ]);
     expect(s.waitingFor).toEqual([
-      { value: "family", label: "Family decision", count: 1, share: 100 },
+      { value: "family", label: "Family decision", count: 1, share: 50 },
+      { value: "budget", label: "Salary / budget", count: 1, share: 50 },
     ]);
     expect(s.heat[0]![17]).toBe(8);
     expect(s.byWeekday[0]).toBe(8);
     expect(s.salesmen[0]).toMatchObject({
       salesman: "Karim",
       leads: 7,
-      won: 1,
+      won: 3,
       lost: 3,
       fixableLost: 2,
-      open: 2,
+      open: 1,
     });
   });
 
@@ -425,7 +401,7 @@ describe("salesmen's app API", () => {
     const res = await leadsRoute.GET(req("/api/showroom/leads"));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 5 });
+    expect(await res.json()).toMatchObject({ salesman: "Karim", version: 6 });
   });
 
   it("logs a lead under the phone's salesman, whatever the body says", async () => {
@@ -454,7 +430,11 @@ describe("salesmen's app API", () => {
     const invalid = await leadsRoute.POST(
       req("/api/showroom/leads", {
         method: "POST",
-        body: { clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e", status: "hot" },
+        body: {
+          clientId: "6f1c2b0e-8a3d-4c55-9f7e-1d2a3b4c5d6e",
+          status: "lost",
+          lostReason: "size",
+        },
       }),
     );
     expect(invalid.status).toBe(400);

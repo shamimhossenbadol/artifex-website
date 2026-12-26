@@ -47,15 +47,6 @@ function answer(lead: LeadItem): string | null {
           .filter(Boolean)
           .join(" · ") || null
       );
-    case "advance":
-      return (
-        [
-          lead.advanceAmount !== null && `৳ ${number.format(lead.advanceAmount)} paid`,
-          lead.invoiceNumber && `Invoice ${lead.invoiceNumber}`,
-        ]
-          .filter(Boolean)
-          .join(" · ") || null
-      );
     case "lost":
       return [
         lead.lostReason && optionLabel(LOST_REASONS, lead.lostReason),
@@ -67,9 +58,6 @@ function answer(lead: LeadItem): string | null {
       return lead.waitingFor
         ? `Waiting for ${optionLabel(WAITING_FOR, lead.waitingFor).toLowerCase()}`
         : null;
-    case "hot":
-    case "browsing":
-      return came ? `Came for ${came}` : null;
     default:
       return null;
   }
@@ -171,7 +159,7 @@ export function ShowroomDayPanel({
   const close = () => sheetRef.current?.close();
   const [showAll, setShowAll] = useState(false);
   const top = entries[0]?.visitors ?? 0;
-  // Only Sold counts as a sale; Advance paid is listed but not counted (ADR-144).
+  // Only Sold counts as a sale (ADR-144).
   const won = leads.filter((l) => l.status === "sold").length;
   // The day's sales in Taka (ADR-145; Sold leads logged before it have no price).
   const soldTotal = leads.reduce(

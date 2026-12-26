@@ -295,8 +295,8 @@ model ShowroomLead {
   productId   Int?
   product     Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName String?             @db.VarChar(150) // what they bought / wanted (free text or catalogue title)
-  status      String              @db.VarChar(12) // lib/showroom-leads LEAD_STATUSES
-  amount      Int? // sold amount, or advance order total
+  status      String              @db.VarChar(12) // lib/showroom-leads LEAD_STATUSES: sold, follow_up, lost (ADR-150)
+  amount      Int? // Sold: the amount, Taka (ADR-145)
   lostReason  String?             @db.VarChar(20)
   followUpAt  DateTime?           @db.Date
   source      String?             @db.VarChar(12)
@@ -320,7 +320,7 @@ model ShowroomLeadEvent {
   lead       ShowroomLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   fromStatus String?      @db.VarChar(12)
   toStatus   String       @db.VarChar(12)
-  by         String       @db.VarChar(10) // "app" | "admin"
+  by         String       @db.VarChar(10) // "app" | "admin" | "system" (ADR-150 conversion)
   at         DateTime     @default(now())
 
   @@index([leadId])

@@ -18,7 +18,6 @@ import {
   CloudOff,
   HandCoins,
   LoaderCircle,
-  ReceiptText,
   Smartphone,
   UserRound,
 } from "lucide-react";
@@ -30,7 +29,6 @@ import {
   LEAD_INTERESTS,
   LEAD_STATUSES,
   LOST_REASONS,
-  MAX_INVOICE_NUMBER,
   MAX_SOLD_PRICE,
   WAITING_FOR,
   asks,
@@ -74,7 +72,6 @@ type Lead = {
   soldPrice: number | null;
   /** ADR-146. */
   advanceAmount?: number | null;
-  invoiceNumber?: string | null;
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -294,7 +291,6 @@ export function LeadApp() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [soldPrice, setSoldPrice] = useState("");
   const [advanceAmount, setAdvanceAmount] = useState("");
-  const [invoiceNumber, setInvoiceNumber] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   /** Customers still on the phone, for the status pill. */
   const [waiting, setWaiting] = useState(0);
@@ -415,7 +411,7 @@ export function LeadApp() {
   const priceValid =
     soldPrice !== "" && Number.isInteger(price) && price >= 1 && price <= MAX_SOLD_PRICE;
   const priceOk = soldPrice === "" || priceValid;
-  // The advance: optional on Sold (no more than the amount, if given), required on Advance paid.
+  // The advance is optional too, and no more than the amount when one is given.
   const advance = Number(advanceAmount);
   const advanceValid =
     advanceAmount !== "" && Number.isInteger(advance) && advance >= 1 && advance <= MAX_SOLD_PRICE;
@@ -427,7 +423,6 @@ export function LeadApp() {
         phoneOk &&
         priceOk &&
         (advanceAmount === "" || (advanceValid && !advanceTooHigh)))) &&
-    (!asks(status, "advance") || advanceValid) &&
     (!asks(status, "interests") || interests.length > 0) &&
     (!asks(status, "waitingFor") || waitingFor !== null) &&
     (!asks(status, "lostReason") || lostReason !== null);
@@ -443,9 +438,7 @@ export function LeadApp() {
       customerName: asks(status, "customer") ? customerName.trim().replace(/\s+/g, " ") : null,
       customerPhone: asks(status, "customer") ? phoneDigits : null,
       soldPrice: asks(status, "customer") && priceValid ? price : null,
-      advanceAmount:
-        (asks(status, "customer") || asks(status, "advance")) && advanceValid ? advance : null,
-      invoiceNumber: asks(status, "advance") ? invoiceNumber.trim() || null : null,
+      advanceAmount: asks(status, "customer") && advanceValid ? advance : null,
     };
     const list = [...read<Lead[]>(STORE.queue, []), lead];
     write(STORE.queue, list);
@@ -463,7 +456,6 @@ export function LeadApp() {
     setCustomerPhone("");
     setSoldPrice("");
     setAdvanceAmount("");
-    setInvoiceNumber("");
     setInvalid(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     void flush(token).then((left) =>
@@ -586,7 +578,7 @@ export function LeadApp() {
               <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
               <span className="text-ink text-base font-semibold">Lead status</span>
             </legend>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2.5">
               {LEAD_STATUSES.map((o) => {
                 const pressed = status === o.value;
                 return (
@@ -596,7 +588,7 @@ export function LeadApp() {
                     aria-pressed={pressed}
                     onClick={() => setStatus(o.value)}
                     className={cn(
-                      "focus-visible:focus-ring flex h-14 items-center gap-2.5 rounded-2xl border px-4 text-left text-[15px] font-semibold transition-all duration-150 active:scale-[0.97]",
+                      "focus-visible:focus-ring flex h-18 flex-col items-center justify-center gap-2 rounded-2xl border px-2 text-[15px] font-semibold transition-all duration-150 active:scale-[0.97]",
                       pressed
                         ? cn(
                             LEAD_STATUS_TONE[o.value],
@@ -689,41 +681,6 @@ export function LeadApp() {
                     The advance can&apos;t be more than the amount
                   </p>
                 )}
-              </div>
-            </fieldset>
-          )}
-
-          {status && asks(status, "advance") && (
-            <fieldset className="animate-rise">
-              <legend className="mb-3 flex w-full items-baseline gap-2">
-                <span className="text-gold-dark text-xs font-semibold tabular-nums">0{step++}</span>
-                <span className="text-ink text-base font-semibold">Advance</span>
-              </legend>
-              <div className="grid grid-cols-2 gap-2.5">
-                <WithIcon icon={HandCoins}>
-                  <input
-                    aria-label="Advance amount (৳)"
-                    placeholder="Amount ৳"
-                    inputMode="numeric"
-                    value={advanceAmount}
-                    onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                    maxLength={9}
-                    autoComplete="off"
-                    className={cn(FIELD, "pl-11 tabular-nums")}
-                  />
-                </WithIcon>
-                <WithIcon icon={ReceiptText}>
-                  <input
-                    aria-label="Invoice number (optional)"
-                    placeholder="Invoice no."
-                    value={invoiceNumber}
-                    inputMode="numeric"
-                    onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
-                    maxLength={MAX_INVOICE_NUMBER}
-                    autoComplete="off"
-                    className={cn(FIELD, "pl-11 tabular-nums")}
-                  />
-                </WithIcon>
               </div>
             </fieldset>
           )}

@@ -3,10 +3,9 @@
 // status, answer the one question that status asks, save. Taps only, except a new name and a
 // Sold customer's details.
 //   Sold → customer (name, mobile, price, any advance) and products bought (ADR-144..146)
-//   Advance paid → amount, and an optional invoice number (free text, ADR-146)
-//   Hot, Just browsing → came for · Follow-up → waiting for · Lost → why, and came for.
+//   Follow-up → waiting for · Lost → why, and came for.
 // The server validates with the same schema as the app API; its messages show under each question.
-import { Banknote, HandCoins, ReceiptText, Smartphone, UserRound, X } from "lucide-react";
+import { Banknote, HandCoins, Smartphone, UserRound, X } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -21,7 +20,6 @@ import {
   type LeadData,
   type LeadInterest,
   type LeadStatus,
-  MAX_INVOICE_NUMBER,
 } from "@/lib/showroom-leads";
 import { cn } from "@/lib/utils";
 import { saveLeadAction } from "@/server/actions/showroom-lead.actions";
@@ -115,9 +113,7 @@ export function ShowroomLeadForm({
   const [advanceAmount, setAdvanceAmount] = useState(
     lead?.advanceAmount ? String(lead.advanceAmount) : "",
   );
-  const [invoiceNumber, setInvoiceNumber] = useState(lead?.invoiceNumber ?? "");
   const customerId = useId();
-  const advanceId = useId();
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const err = (key: string) => errors[key]?.[0];
@@ -146,7 +142,6 @@ export function ShowroomLeadForm({
           customerPhone,
           soldPrice,
           advanceAmount,
-          invoiceNumber,
         },
       });
       if (!result.ok) {
@@ -282,50 +277,6 @@ export function ShowroomLeadForm({
               </WithIcon>
             </div>
             {(["customerName", "customerPhone", "soldPrice", "advanceAmount"] as const).map(
-              (key) =>
-                err(key) && (
-                  <p key={key} role="alert" className="text-small text-danger">
-                    {err(key)}
-                  </p>
-                ),
-            )}
-          </div>
-        )}
-
-        {status && asks(status, "advance") && (
-          <div role="group" aria-labelledby={advanceId} className="flex flex-col gap-2.5">
-            <p id={advanceId} className="text-ink text-sm font-semibold">
-              Advance
-            </p>
-            <div className="grid grid-cols-2 gap-2.5">
-              <WithIcon icon={HandCoins}>
-                <Input
-                  aria-label="Advance amount (৳)"
-                  placeholder="Amount ৳"
-                  inputMode="numeric"
-                  value={advanceAmount}
-                  onChange={(e) => setAdvanceAmount(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={9}
-                  autoComplete="off"
-                  aria-invalid={err("advanceAmount") ? true : undefined}
-                  className="pl-10 tabular-nums"
-                />
-              </WithIcon>
-              <WithIcon icon={ReceiptText}>
-                <Input
-                  aria-label="Invoice number (optional)"
-                  placeholder="Invoice no."
-                  value={invoiceNumber}
-                  inputMode="numeric"
-                  onChange={(e) => setInvoiceNumber(e.target.value.replace(/[^\d]/g, ""))}
-                  maxLength={MAX_INVOICE_NUMBER}
-                  autoComplete="off"
-                  aria-invalid={err("invoiceNumber") ? true : undefined}
-                  className="pl-10 tabular-nums"
-                />
-              </WithIcon>
-            </div>
-            {(["advanceAmount", "invoiceNumber"] as const).map(
               (key) =>
                 err(key) && (
                   <p key={key} role="alert" className="text-small text-danger">

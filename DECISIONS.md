@@ -1212,3 +1212,17 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner wants the lead form fields to look more premium.
 **Decision:** A small shared primitive `src/components/ui/WithIcon.tsx` puts a decorative Lucide icon (16 px, stroke 1.75, `text-muted`, `walnut` while the field has focus) at the start of a field; the input gets left padding. Used in the salesmen's app and the admin lead form: name (UserRound), mobile (Smartphone), amount (Banknote), advance (HandCoins), invoice no. (ReceiptText). Icons are `aria-hidden`; the inputs keep their labels. No new dependency (lucide-react is approved).
 **Consequences:** Other forms can reuse `WithIcon`; it is not applied site-wide.
+
+### ADR-150 — Three lead statuses: Sold, Follow-up, Lost
+**Date:** 2026-12-26 · **Status:** Accepted (amends ADR-116, ADR-144, ADR-146, ADR-147)
+**Context:** Six statuses were too many for the salesmen. The owner wants only Sold, Follow-up and Lost, and the Advance paid data removed.
+**Decision:**
+- `LEAD_STATUSES` = sold, follow_up, lost, in the app, the admin form, the API, the insights and the CSV. The questions each one asks are unchanged. The invoice number, which only Advance paid asked for, is gone. Sold keeps its optional advance: it is part of the sale, not a lead type. `LEAD_OPTIONS_VERSION` → 6.
+- **Old leads** (migration `20261226010000_showroom_three_statuses`, data only, one transaction):
+  - Advance paid: deleted, and taken off the salesman's day count, as deleting in the admin does (owner's request).
+  - Hot → Follow-up, waiting for "Other" when no answer was stored.
+  - Just browsing → Lost, "Just comparing" (a market reason, so it doesn't raise the fixable share).
+  - Each converted lead gets a `ShowroomLeadEvent` with its old status and `by = 'system'`, so the conversion can be traced or undone.
+- CI runs the migration on sample leads (`scripts/ci-check-three-statuses.mjs`) before every deploy, because CI's own database is empty when migrations run.
+- "Still to win" now counts Follow-up only. The app shows the three statuses in one row.
+**Consequences:** The deleted leads can only come back from the backup the deploy takes just before migrating (last 10 kept). Past visitor totals drop by the deleted customers, and past lost % rises by the Just browsing ones. A removed status still queued on a phone, or sent from an app page opened before the deploy, is refused (400) and the app asks to log it again: salesmen should close and reopen the app.

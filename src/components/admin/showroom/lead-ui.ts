@@ -4,20 +4,14 @@ import type { LeadStatus } from "@/lib/showroom-leads";
 /** Status pill colours (design tokens only). */
 export const LEAD_STATUS_TONE: Record<LeadStatus, string> = {
   sold: "bg-success text-white",
-  advance: "bg-success/12 text-success",
-  hot: "bg-sale/12 text-sale",
   follow_up: "bg-gold/18 text-gold-dark",
-  browsing: "bg-sand text-ink-soft",
   lost: "bg-danger/10 text-danger",
 };
 
 /** Bar colours for the status breakdown. */
 export const LEAD_STATUS_BAR: Record<LeadStatus, string> = {
   sold: "bg-success",
-  advance: "bg-success/60",
-  hot: "bg-sale",
   follow_up: "bg-gold",
-  browsing: "bg-line",
   lost: "bg-danger",
 };
 

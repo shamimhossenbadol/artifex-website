@@ -70,6 +70,10 @@ jobs:
       - name: Apply migrations (MariaDB 11.4)
         run: npx prisma migrate deploy
 
+      # The migration deletes/converts live leads; check its effect on sample ones (ADR-150).
+      - name: Check the three-status lead migration
+        run: node scripts/ci-check-three-statuses.mjs
+
       - name: Seed twice (must be idempotent)
         run: |
           npm run db:seed

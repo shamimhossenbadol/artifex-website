@@ -525,6 +525,12 @@ test("showroom: PIN lock, then log a customer in the admin and from a phone (ADR
   await phone.getByRole("button", { name: "Connect this phone" }).click();
   await expect(phone.getByText("Lead status")).toBeVisible();
   await expect(phone.getByText("E2E Phone Man")).toBeVisible();
+  // Three statuses only (ADR-150).
+  await expect(phone.getByRole("group", { name: /Lead status/ }).getByRole("button")).toHaveText([
+    "Sold",
+    "Follow-up",
+    "Lost",
+  ]);
   await phone.getByRole("button", { name: "Sold", exact: true }).click();
   // Sold asks for the customer, the price, an optional advance and the products bought
   // (ADR-144..146): Submit waits for all of them.

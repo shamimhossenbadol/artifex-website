@@ -102,7 +102,6 @@ export function ShowroomInsights({
   hint: string;
   exportHref: string;
 }) {
-  const open = stats.hot + stats.followUp;
   const { matrix } = stats;
   const matrixTop = Math.max(0, ...matrix.cells.flat());
   // Hours shown: opening hours, widened to any hour with customers.
@@ -175,9 +174,11 @@ export function ShowroomInsights({
         <div className={STAT}>
           <dt className="text-small text-muted">Still to win</dt>
           <dd>
-            <span className="text-h2 block lining-nums tabular-nums">{number.format(open)}</span>
+            <span className="text-h2 block lining-nums tabular-nums">
+              {number.format(stats.followUp)}
+            </span>
             <span className="text-small text-muted block">
-              {stats.hot} hot · {stats.followUp} follow-up
+              follow-up {stats.followUp === 1 ? "customer" : "customers"}
             </span>
           </dd>
         </div>
@@ -221,7 +222,7 @@ export function ShowroomInsights({
           <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
             <section>
               <h3 className={H3}>Products customers want (bought or came for)</h3>
-              <p className="text-small text-muted mb-3">Sold, hot, browsing and lost customers</p>
+              <p className="text-small text-muted mb-3">Sold and lost customers</p>
               <Bars rows={stats.demand} empty="Nothing recorded yet." barClass="bg-gold" />
             </section>
             <section>
@@ -452,8 +453,7 @@ export function ShowroomInsights({
               </table>
             </div>
             <p className="text-small text-muted mt-3">
-              Sold counts Sold only (advance paid isn&apos;t a sale) · conversion = sold ÷ customers
-              · to win = hot + follow-up.
+              Conversion = sold ÷ customers · to win = follow-up.
             </p>
           </section>
         </>

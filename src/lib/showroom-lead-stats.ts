@@ -56,7 +56,7 @@ export type SalesmanRow = {
   lost: number;
   /** Lost for a reason we could fix. */
   fixableLost: number;
-  /** Hot + Follow-up: still to win. */
+  /** Follow-up: still to win. */
   open: number;
   conversion: number | null;
 };
@@ -67,15 +67,13 @@ export type LeadStats = {
   /** Taka sold (ADR-145). */
   soldAmount: number;
   lost: number;
-  hot: number;
   followUp: number;
-  browsing: number;
   /** Won ÷ leads, whole percent. */
   conversion: number | null;
   /** Lost ÷ leads, whole percent. */
   lossRate: number | null;
   byStatus: CountRow[];
-  /** What customers came for (Hot, Just browsing and Lost leads), most asked first. */
+  /** Products customers bought (Sold) or came for (Lost), most asked first. */
   demand: CountRow[];
   lostReasons: (CountRow & { fixable: boolean })[];
   /** Lost sales we could have saved, and their share of all lost. */
@@ -180,7 +178,7 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
     if (f.status === "sold") row.soldAmount += f.soldPrice ?? 0;
     if (f.status === "lost") row.lost += 1;
     if (f.status === "lost" && fixable(f.lostReason)) row.fixableLost += 1;
-    if (f.status === "hot" || f.status === "follow_up") row.open += 1;
+    if (f.status === "follow_up") row.open += 1;
     salesmen.set(f.salesmanKey, row);
   }
 
@@ -189,9 +187,7 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
     won,
     soldAmount: soldSum(facts),
     lost: lostFacts.length,
-    hot: count("hot"),
     followUp: count("follow_up"),
-    browsing: count("browsing"),
     conversion: percent(won, facts.length),
     lossRate: percent(lostFacts.length, facts.length),
     byStatus: LEAD_STATUSES.map((s) => {

@@ -118,7 +118,6 @@ export function leadJson(lead: ShowroomLeadRecord) {
     customerPhone: lead.customerPhone,
     soldPrice: lead.soldPrice,
     advanceAmount: lead.advanceAmount,
-    invoiceNumber: lead.invoiceNumber,
     createdAt: lead.createdAt.toISOString(),
   };
 }

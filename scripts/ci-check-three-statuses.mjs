@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// CI check (ci.yml, ADR-150): runs the three-status migration on sample leads and compares the
-// result. That migration deletes and converts live showroom leads, and CI's database is empty when
-// migrations are applied, so this is the only place its effect is seen. Test databases only.
+// CI check (ci.yml, ADR-150, ADR-153): runs the three-status migration, then the one deleting the
+// amounts and advances, on sample leads and compares the result. They delete and convert live showroom data, and CI's database is empty when
+// migrations are applied, so this is the only place their effect is seen. Test databases only.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import mariadb from "mariadb";
@@ -15,6 +15,14 @@ if (!/_test$/.test(database)) {
 const sql = await readFile(
   new URL(
     "../prisma/migrations/20261226010000_showroom_three_statuses/migration.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
+const dropAmounts = await readFile(
+  new URL(
+    "../prisma/migrations/20261226020000_showroom_drop_amounts/migration.sql",
     import.meta.url,
   ),
   "utf8",
@@ -74,8 +82,11 @@ try {
   const oldHot = await lead(DAY, "a", "hot", { details: '{"followUp":{"waitingFor":"family"}}' });
   const browsing = await lead(DAY, "a", "browsing");
   const followUp = await lead(DAY, "a", "follow_up", { details: '{"waitingFor":"budget"}' });
+  const oldSold = await lead(DAY, "a", "sold", {
+    details: '{"sold":{"amount":45000,"deliveryDate":"2001-01-09"}}',
+  });
   const lost = await lead(DAY, "c", "lost", { lostReason: "size" });
-  await visits(DAY, "a", 7);
+  await visits(DAY, "a", 8);
   await visits(DAY, "b", 1); // only an advance: the day goes
   await visits(DAY, "c", 1);
   await visits(OTHER_DAY, "a", 4); // no advance leads: untouched
@@ -90,7 +101,7 @@ try {
       [DAY],
     );
     const got = new Map(rows.map((r) => [Number(r.id), r]));
-    assert.equal(got.size, 6, "only the advance leads are deleted");
+    assert.equal(got.size, 7, "only the advance leads are deleted");
     for (const id of advance) assert.ok(!got.has(id));
     const is = (id, status, lostReason, waitingFor) => {
       const r = got.get(id);
@@ -104,7 +115,7 @@ try {
     is(followUp, "follow_up", null, "budget");
     is(lost, "lost", "size", null);
 
-    assert.equal(await count(DAY, "a"), 5);
+    assert.equal(await count(DAY, "a"), 6);
     assert.equal(await count(DAY, "b"), undefined);
     assert.equal(await count(DAY, "c"), 1);
     assert.equal(await count(OTHER_DAY, "a"), 4);
@@ -129,6 +140,26 @@ try {
     assert.equal(Number(orphans.n), 0, "deleted leads take their history with them");
   }
   console.log("Three-status migration: sample leads converted as expected.");
+
+  // Twice again: the second run has nothing left to remove.
+  for (let run = 1; run <= 2; run += 1) {
+    await conn.query(dropAmounts);
+    const details = new Map(
+      (
+        await conn.query(
+          "SELECT id, CAST(details AS CHAR) AS json FROM ShowroomLead WHERE day = ?",
+          [DAY],
+        )
+      ).map((r) => [Number(r.id), JSON.parse(r.json)]),
+    );
+    assert.equal(details.size, 7, "no lead is deleted");
+    assert.deepEqual(details.get(sold), {}, "the advance is gone");
+    assert.deepEqual(details.get(oldSold), { sold: { deliveryDate: "2001-01-09" } });
+    assert.deepEqual(details.get(followUp), { waitingFor: "budget" }, "other answers stay");
+    const columns = await conn.query("SHOW COLUMNS FROM ShowroomLead LIKE 'amount'");
+    assert.equal(columns.length, 0, "the amount column is gone");
+  }
+  console.log("Drop-amounts migration: amounts and advances removed, everything else kept.");
 } finally {
   await cleanUp();
   await conn.end();

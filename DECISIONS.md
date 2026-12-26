@@ -1238,3 +1238,9 @@ The measured free space now runs from the end of everything after the items (tot
 **Context:** The owner shows the export to others and wants it to look professional, not like a data dump.
 **Decision:** `src/lib/showroom-report.ts` builds the file: business name, title, period and time made, a summary (customers, then Sold, Follow-up and Lost with counts and %), then a numbered table. Dates read "26 Dec 2026", times are 12-hour, mobiles are written 01712-345678 so spreadsheets keep the first 0, "Logged by" says Phone app or Admin. File name `artifex-showroom-report-<from>-to-<to>.csv`.
 **Consequences:** The table no longer starts on the first line, so a program importing the file must skip the heading rows. A CSV can't carry colours, bold text or column widths; that needs an Excel or PDF export.
+
+### ADR-153 — Saved lead amounts and advances are deleted
+**Date:** 2026-12-26 · **Status:** Accepted (completes ADR-151)
+**Context:** ADR-151 stopped asking the amount and advance but left the saved ones in the database. The owner doesn't need them and wants the database to match the app.
+**Decision:** Migration `20261226020000_showroom_drop_amounts` drops `ShowroomLead.amount` and removes `advance` and the ADR-112 `sold.amount` from `details`. The leads and everything else on them stay. CI checks it on sample leads with the ADR-150 migration.
+**Consequences:** The values can only come back from a database backup taken before the deploy. The previous release writes the dropped column, so for the seconds between migration and release (or after a rollback to it) saving a lead fails with a server error; the app keeps the lead on the phone and sends it later.

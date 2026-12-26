@@ -68,10 +68,10 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
 }
 
 /**
- * Columns written from validated lead data. The product and date columns of ADR-112 (ADR-116) and
- * the amount and advance of a Sold lead (ADR-151) are no longer used and are cleared, so an edited
- * old lead holds only what the form shows. Name and phone hold the customer of a Sold lead
- * (ADR-144), null for every other status. `details` holds waitingFor.
+ * Columns written from validated lead data. The product and date columns of ADR-112 are no longer
+ * used (ADR-116) and are cleared, so an edited old lead holds only what the form shows. Name and
+ * phone hold the customer of a Sold lead (ADR-144), null for every other status. `details` holds
+ * waitingFor.
  */
 function columns(lead: LeadData) {
   const { key } = normalizeSalesman(lead.salesman);
@@ -88,7 +88,6 @@ function columns(lead: LeadData) {
     phone: lead.customerPhone,
     productId: null,
     productName: null,
-    amount: null,
     followUpAt: null,
     source: null,
     budget: null,

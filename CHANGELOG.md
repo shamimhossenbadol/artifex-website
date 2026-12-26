@@ -16,6 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 - 2026-12-09 — The challan printed a blank page after a visit to the invoice page: both print copies stayed in the page and hid each other. Each page now adds its print copy only while it is on screen, and never prints a blank page (ADR-128).
 
 ### Changed
+- 2026-12-26 — Showroom: the amounts and advances saved on older Sold customers are deleted from the database (ADR-153).
 - 2026-12-26 — Showroom CSV is laid out as a report: title, period and a summary on top, then a numbered table with readable dates, 12-hour times and mobile numbers that keep their first 0 in Excel (ADR-152).
 - 2026-12-26 — Showroom: a Sold customer asks only for the name, mobile number and products. The amount and advance fields are removed, with the ৳ totals in the report and the CSV (ADR-151).
 - 2026-12-26 — Showroom: a lead is now Sold, Follow-up or Lost. Advance paid, Hot and Just browsing are removed from the salesmen's app, the admin form, the insights and the CSV. Saved Advance paid leads are deleted; Hot became Follow-up and Just browsing became Lost, "Just comparing" (ADR-150).

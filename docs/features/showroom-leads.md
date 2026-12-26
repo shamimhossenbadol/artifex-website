@@ -10,7 +10,7 @@
 
 > **ADR-150 (2026-12-26):** only three statuses: **Sold, Follow-up, Lost**. Advance paid, Hot and Just browsing are gone, with the invoice number. This supersedes what the notes above say about Advance paid.
 
-> **ADR-151 (2026-12-26):** Sold no longer asks the amount or the advance: only the name, mobile number and products. All ৳ totals are gone.
+> **ADR-151 (2026-12-26):** Sold no longer asks the amount or the advance: only the name, mobile number and products. All ৳ totals are gone, and ADR-153 deleted the saved values from the database.
 
 ## 1. The record
 
@@ -80,5 +80,5 @@ Never cached; JSON only; no cookies.
 
 ## 6. Not built
 
-- Columns from ADR-112 (name, phone, product, amount, follow-up date, source, budget, note) stay in `ShowroomLead`, unused and cleared on edit; dropping them is a later migration.
+- Columns from ADR-112 (product, follow-up date, source, budget, note) stay in `ShowroomLead`, unused and cleared on edit; dropping them is a later migration.
 - No per-salesman PIN: the phone is the credential. Lost phone → remove it in the admin.

@@ -28,6 +28,14 @@ const dropAmounts = await readFile(
   "utf8",
 );
 
+const addAmounts = await readFile(
+  new URL(
+    "../prisma/migrations/20261228010000_showroom_lead_amounts/migration.sql",
+    import.meta.url,
+  ),
+  "utf8",
+);
+
 const conn = await mariadb.createConnection({
   host: url.hostname,
   port: Number(url.port || 3306),
@@ -160,7 +168,26 @@ try {
     assert.equal(columns.length, 0, "the amount column is gone");
   }
   console.log("Drop-amounts migration: amounts and advances removed, everything else kept.");
+
+  // Restore the final schema with ADR-154's migration (run twice to verify idempotency).
+  for (let run = 1; run <= 2; run += 1) {
+    await conn.query(addAmounts);
+    const amountCol = await conn.query("SHOW COLUMNS FROM ShowroomLead LIKE 'amount'");
+    const advanceCol = await conn.query("SHOW COLUMNS FROM ShowroomLead LIKE 'advance'");
+    assert.equal(amountCol.length, 1, "the amount column exists");
+    assert.equal(amountCol[0].Null, "YES", "the amount column is nullable");
+    assert.equal(advanceCol.length, 1, "the advance column exists");
+    assert.equal(advanceCol[0].Null, "YES", "the advance column is nullable");
+    const [nonNull] = await conn.query(
+      "SELECT COUNT(*) AS n FROM ShowroomLead WHERE day = ? AND (amount IS NOT NULL OR advance IS NOT NULL)",
+      [DAY],
+    );
+    assert.equal(Number(nonNull.n), 0, "existing leads stay NULL");
+  }
+  console.log("Add-amounts migration: amount and advance columns added safely.");
 } finally {
+  // Always leave the CI test DB with ADR-154's columns intact if an earlier assertion threw.
+  await conn.query(addAmounts);
   await cleanUp();
   await conn.end();
 }

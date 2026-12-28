@@ -22,6 +22,8 @@ const LEAD_SELECT = {
   salesmanKey: true,
   visitors: true,
   status: true,
+  amount: true,
+  advance: true,
   interests: true,
   lostReason: true,
   name: true,
@@ -61,6 +63,8 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
     // Sold leads only (ADR-144); ADR-112 rows of other statuses may still hold old values.
     customerName: row.status === "sold" ? row.name : null,
     customerPhone: row.status === "sold" ? row.phone : null,
+    soldPrice: row.status === "sold" ? row.amount : null,
+    advanceAmount: row.status === "sold" ? row.advance : null,
     createdBy: row.createdBy,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -70,8 +74,8 @@ function toRecord(row: LeadRow): ShowroomLeadRecord {
 /**
  * Columns written from validated lead data. The product and date columns of ADR-112 are no longer
  * used (ADR-116) and are cleared, so an edited old lead holds only what the form shows. Name and
- * phone hold the customer of a Sold lead (ADR-144), null for every other status. `details` holds
- * waitingFor.
+ * phone hold the customer of a Sold lead (ADR-144), and amount/advance hold the optional Taka
+ * figures (ADR-154), null for every other status. `details` holds waitingFor.
  */
 function columns(lead: LeadData) {
   const { key } = normalizeSalesman(lead.salesman);
@@ -79,6 +83,8 @@ function columns(lead: LeadData) {
     salesman: lead.salesman,
     salesmanKey: key,
     status: lead.status,
+    amount: lead.soldPrice,
+    advance: lead.advanceAmount,
     interests: lead.interests as Prisma.InputJsonValue,
     lostReason: lead.lostReason,
     details: {

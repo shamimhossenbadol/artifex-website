@@ -37,6 +37,14 @@ export function leadReportCsv(
   { from, to, now }: { from: string; to: string; now: Date },
 ): string {
   const period = from === to ? longDay(from) : `${longDay(from)} to ${longDay(to)}`;
+  const totalAmount = leads.reduce(
+    (sum, l) => sum + (l.status === "sold" ? (l.soldPrice ?? 0) : 0),
+    0,
+  );
+  const totalAdvance = leads.reduce(
+    (sum, l) => sum + (l.status === "sold" ? (l.advanceAmount ?? 0) : 0),
+    0,
+  );
   return toCsv([
     ["Artifex Furniture"],
     ["Showroom Customer Report"],
@@ -50,6 +58,8 @@ export function leadReportCsv(
       return [s.label, n, `${percent(n, leads.length) ?? 0}%`];
     }),
     ["Total", leads.length],
+    ["Total Amount (Tk)", totalAmount],
+    ["Total Advance (Tk)", totalAdvance],
     [],
     [
       "No.",
@@ -59,6 +69,8 @@ export function leadReportCsv(
       "Status",
       "Customer Name",
       "Mobile Number",
+      "Amount (Tk)",
+      "Advance (Tk)",
       "Products",
       "Waiting For",
       "Reason Lost",
@@ -72,6 +84,8 @@ export function leadReportCsv(
       optionLabel(LEAD_STATUSES, l.status),
       l.customerName,
       mobile(l.customerPhone),
+      l.soldPrice,
+      l.advanceAmount,
       l.interests.map((v) => optionLabel(LEAD_INTERESTS, v)).join(", "),
       l.waitingFor && optionLabel(WAITING_FOR, l.waitingFor),
       l.lostReason && optionLabel(LOST_REASONS, l.lostReason),

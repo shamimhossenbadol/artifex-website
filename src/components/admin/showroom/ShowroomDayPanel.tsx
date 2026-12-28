@@ -36,7 +36,17 @@ function answer(lead: LeadItem): string | null {
   const came = lead.interests.map((i) => optionLabel(LEAD_INTERESTS, i)).join(", ");
   switch (lead.status) {
     case "sold":
-      return [lead.customerName, lead.customerPhone, came].filter(Boolean).join(" · ") || null;
+      return (
+        [
+          lead.customerName,
+          lead.customerPhone,
+          lead.soldPrice !== null && `৳ ${number.format(lead.soldPrice)}`,
+          lead.advanceAmount !== null && `advance ৳ ${number.format(lead.advanceAmount)}`,
+          came,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null
+      );
     case "lost":
       return [
         lead.lostReason && optionLabel(LOST_REASONS, lead.lostReason),
@@ -151,6 +161,15 @@ export function ShowroomDayPanel({
   const top = entries[0]?.visitors ?? 0;
   // Only Sold counts as a sale (ADR-144).
   const won = leads.filter((l) => l.status === "sold").length;
+  // The day's sales and advances in Taka (ADR-154; older Sold leads without them add nothing).
+  const soldTotal = leads.reduce(
+    (sum, l) => sum + (l.status === "sold" ? (l.soldPrice ?? 0) : 0),
+    0,
+  );
+  const advanceTotal = leads.reduce(
+    (sum, l) => sum + (l.status === "sold" ? (l.advanceAmount ?? 0) : 0),
+    0,
+  );
   // Each salesman's sales that day, beside their customer count.
   const wonBy = new Map<string, number>();
   for (const l of leads) {
@@ -214,6 +233,8 @@ export function ShowroomDayPanel({
               <span className="text-small text-muted ml-2 font-normal">
                 {total === 1 ? "customer" : "customers"}
                 {won > 0 && ` · ${won} sold`}
+                {soldTotal > 0 && ` · ৳ ${number.format(soldTotal)}`}
+                {advanceTotal > 0 && ` · advance ৳ ${number.format(advanceTotal)}`}
               </span>
             </p>
             {entries.length === 0 ? (

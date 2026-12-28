@@ -150,6 +150,16 @@ export function ShowroomInsights({
                 {number.format(stats.won)} customers
               </span>
             )}
+            {stats.soldAmount > 0 && (
+              <span className="text-small text-success block font-medium tabular-nums">
+                ৳ {number.format(stats.soldAmount)}
+              </span>
+            )}
+            {stats.advanceAmount > 0 && (
+              <span className="text-small text-muted block tabular-nums">
+                advance ৳ {number.format(stats.advanceAmount)}
+              </span>
+            )}
           </dd>
         </div>
         <div className={STAT}>
@@ -415,6 +425,16 @@ export function ShowroomInsights({
                       <td className="py-2.5 text-right tabular-nums">{s.leads}</td>
                       <td className="text-success py-2.5 text-right font-medium tabular-nums">
                         {s.won}
+                        {s.soldAmount > 0 && (
+                          <span className="text-muted block text-xs font-normal">
+                            ৳ {number.format(s.soldAmount)}
+                          </span>
+                        )}
+                        {s.advanceAmount > 0 && (
+                          <span className="text-muted block text-xs font-normal">
+                            adv ৳ {number.format(s.advanceAmount)}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right">
                         <span className="inline-flex items-center justify-end gap-2">

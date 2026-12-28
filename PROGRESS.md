@@ -11,7 +11,7 @@
 |---|---|
 | **Current phase** | Phase 8: SEO, security & performance hardening (in progress; Phase 7 done, 7f skipped) |
 | **Overall state** | ✅ Phase 1 complete. Code is on GitHub (`shamimhossenbadol/artifex-website`, private); CI is green. ✅ **First deploy succeeded 2026-11-12**: https://artifex.codespherestudio.site serves the placeholder page with security headers (via Cloudflare). Migration applied; seed created 7 categories, settings, hero and the admin (`mustChangePassword = 1`); backup saved in `~/backups`. |
-| **Last updated** | 2026-12-26 |
+| **Last updated** | 2026-12-28 |
 | **Next action** | LIVE at https://artifexfurniturebd.com. Owner: add products, category photos and the Facebook Pixel ID; Search Console verification; Meta domain verification: the tag is live (ADR-139), click Verify in Business Manager; delete the old test site (owner's call: no redirect). Agent: check the occasional "failed to get redirect response … 127.0.0.1:3000" server log line (Server Action redirects under Passenger); accessibility pass (Phase 8). |
 
 ## Phase overview
@@ -86,6 +86,8 @@ Answer these by editing this list. Agents: use the **default** until an answer i
 ## Session log
 
 Add one line per session, newest first: `YYYY-MM-DD — summary — files touched`.
+
+- 2026-12-28 — ADR-154: added optional `amount` and `advance` columns (`ShowroomLead`, additive migration `20261228010000_showroom_lead_amounts`) to Sold leads in the lead app, admin form, day list/totals, insights KPI/salesmen table, and CSV report; updated unit/e2e tests and CI migration check. — prisma, lib/showroom-*, lead-repo/service, LeadApp, admin showroom, tests, scripts/ci-check-three-statuses, docs
 
 - 2026-12-26 — ADR-153: migration 20261226020000_showroom_drop_amounts deletes saved amounts (column dropped) and advances (details JSON); CI checks it on sample leads. Permanent on production at the Deploy that carries it. — migration, schema, lead repo, ci check, docs
 - 2026-12-26 — ADR-152: showroom CSV as a presentable report (lib/showroom-report, unit tested). — lib/showroom-report, leads.csv route, tests, docs

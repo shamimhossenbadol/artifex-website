@@ -296,6 +296,8 @@ model ShowroomLead {
   product     Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
   productName String?             @db.VarChar(150) // what they bought / wanted (free text or catalogue title)
   status      String              @db.VarChar(12) // lib/showroom-leads LEAD_STATUSES: sold, follow_up, lost (ADR-150)
+  amount      Int? // Sold: optional sale amount, whole Taka (ADR-154)
+  advance     Int? // Sold: optional advance paid, whole Taka (ADR-154)
   lostReason  String?             @db.VarChar(20)
   followUpAt  DateTime?           @db.Date
   source      String?             @db.VarChar(12)

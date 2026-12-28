@@ -22,7 +22,14 @@ export type LeadStatInput = {
   lostReason: string | null;
   /** When it was logged: the visit time, near enough (the app logs as the customer leaves). */
   createdAt: Date;
+  /** Sold only (ADR-154): optional sale amount in Taka. */
+  soldPrice?: number | null;
+  /** Sold only (ADR-154): optional advance paid in Taka. */
+  advanceAmount?: number | null;
 };
+
+const soldSum = (facts: readonly LeadStatInput[], field: "soldPrice" | "advanceAmount") =>
+  facts.reduce((sum, f) => sum + (f.status === "sold" ? (f[field] ?? 0) : 0), 0);
 
 /** Lost reasons the showroom can act on (range, price, stock, service); the rest are the market. */
 export const FIXABLE_REASONS: readonly string[] = [
@@ -45,6 +52,10 @@ export type SalesmanRow = {
   salesman: string;
   leads: number;
   won: number;
+  /** Taka sold (ADR-154). */
+  soldAmount: number;
+  /** Taka received as advance (ADR-154). */
+  advanceAmount: number;
   lost: number;
   /** Lost for a reason we could fix. */
   fixableLost: number;
@@ -56,6 +67,10 @@ export type SalesmanRow = {
 export type LeadStats = {
   leads: number;
   won: number;
+  /** Taka sold (ADR-154). */
+  soldAmount: number;
+  /** Taka received as advance (ADR-154). */
+  advanceAmount: number;
   lost: number;
   followUp: number;
   /** Won ÷ leads, whole percent. */
@@ -157,6 +172,8 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
       salesman: f.salesman,
       leads: 0,
       won: 0,
+      soldAmount: 0,
+      advanceAmount: 0,
       lost: 0,
       fixableLost: 0,
       open: 0,
@@ -164,6 +181,10 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
     };
     row.leads += 1;
     if (isWon(f.status)) row.won += 1;
+    if (f.status === "sold") {
+      row.soldAmount += f.soldPrice ?? 0;
+      row.advanceAmount += f.advanceAmount ?? 0;
+    }
     if (f.status === "lost") row.lost += 1;
     if (f.status === "lost" && fixable(f.lostReason)) row.fixableLost += 1;
     if (f.status === "follow_up") row.open += 1;
@@ -173,6 +194,8 @@ export function leadStats(facts: readonly LeadStatInput[]): LeadStats {
   return {
     leads: facts.length,
     won,
+    soldAmount: soldSum(facts, "soldPrice"),
+    advanceAmount: soldSum(facts, "advanceAmount"),
     lost: lostFacts.length,
     followUp: count("follow_up"),
     conversion: percent(won, facts.length),

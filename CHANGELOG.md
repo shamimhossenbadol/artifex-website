@@ -6,6 +6,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versio
 ## [Unreleased]
 
 ### Added
+- 2026-12-28 — Showroom: added optional Amount (৳) and Advance (৳) fields on Sold leads (lead app, admin form, day list + totals, Customer insights Sold card and Salesmen table, and CSV report) backed by nullable `ShowroomLead.amount` and `ShowroomLead.advance` columns (ADR-154).
 - 2026-12-21 — Showroom: fuller product list (Curtain, Fabric, Sofa, Cushion, Bed, Mattress, Dining, Chair, Almira, Wardrobe, Dressing table, Center table, Side table, Chandelier). Sold now records the products bought and an optional advance; Advance paid records the amount paid and an optional invoice number. Shown in the day list and the CSV (ADR-146).
 - 2026-12-18 — Showroom: a Sold customer also asks for the sold price (৳). It shows in the day's list with the day's total, in the insights (period and per salesman) and in the CSV (ADR-145).
 - 2026-12-18 — Showroom: a Sold customer now asks for the customer's name and mobile number (in the salesmen's app and the admin form). They show in the day's list and the CSV. Advance paid is no longer counted as a sale: only Sold counts (ADR-144).
